@@ -900,20 +900,49 @@ function ask(text) { if (!aiOn()) return run(text); bubble('me', esc(text)); CH.
 $('sayForm').onsubmit = (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; $('sayIn').value = ''; if (noteFor) { note(v, noteFor); closeChat(); } else ask(v); };
 
 /* ---------- голос: слушает, пока не выключишь, и отправляет фразу после паузы ---------- */
+// Распознавание речи внутри браузера есть только у Chrome и его сервера. В Arc, Brave, Opera и других оно отвечает network, там фразы записываем сами и расшифровываем через OpenAI.
+const NOMIC = () => (PANEL ? 'Allow the microphone in the tab I opened, then turn voice on again.' : 'No microphone access. Allow it in the address bar.');
+const micOn = () => { bar(); $('mic')?.classList.add('live'); tell(aiOn() ? 'Listening. Talk while you work, press the button to stop.' : 'Listening. Simple commands and notes for the brief. With a Claude key I understand any request.', true); };
+const micOff = (bad) => { rec = null; bar(); $('mic')?.classList.remove('live'); if (bad) { tell(bad); if (PANEL && bad === NOMIC()) openSite(chrome.runtime.getURL('app.html#mic')); } else if ($('say').textContent.startsWith('Listening')) $('say').hidden = true; };
+async function hear(blob) {
+  const type = blob.type.split(';')[0], lang = CFG.lang.slice(0, 2); let r;
+  if (CFG.oai) { const f = new FormData(); f.append('model', 'gpt-transcribe'); f.append('languages[]', lang); f.append('file', blob, 'voice.' + (type.split('/')[1] || 'webm')); r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { authorization: 'Bearer ' + CFG.oai }, body: f }); }
+  else r = await fetch(proxyBase() + '/api/voice?lang=' + lang, { method: 'POST', headers: { 'content-type': type, 'x-nabro-code': CFG.code }, body: blob });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); return String(j.text || '').trim();
+}
+const earSet = (on) => { ownEar = on; try { localStorage.ownEar = on ? '1' : ''; } catch {} };
+async function micOwn() {
+  const v = rec = { off: false, r: { stop: () => {} } }, no = 'Speech recognition in this browser is not responding. Open Nabro in Google Chrome or add an OpenAI key in Settings.'; bar();
+  if (!CFG.oai) { let st = 0; if (CFG.code) try { st = (await fetch(proxyBase() + '/api/voice', { method: 'POST', headers: { 'content-type': 'audio/webm', 'x-nabro-code': CFG.code } })).status; } catch {} if (st !== 400) { earSet(false); return micOff(no); } }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return micOff(no);
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (x) { return micOff(x.name === 'NotAllowedError' ? NOMIC() : 'The microphone did not respond. Try again.'); }
+  const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Float32Array(1024), mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)); an.fftSize = 1024; ac.createMediaStreamSource(st).connect(an); ac.resume().catch(() => {});
+  let mr, t0 = 0, talk = 0, last = 0, floor = .004, bad = '', line = Promise.resolve();
+  const say = (blob) => { line = line.then(async () => { try { const t = await hear(blob); if (t) ask(t); } catch (x) { console.warn(x); bad = x.status === 401 ? 'The key or access code was not accepted. Check it in Settings.' : 'Could not transcribe that. Try again or type instead.'; if (v.off) tell(bad); else v.r.stop(); } }); };
+  const cut = () => { const m = mr, spoke = talk >= 3; m.ondataavailable = (e) => { if (spoke && e.data.size) say(new Blob([e.data], { type: m.mimeType || mime })); }; if (m.state !== 'inactive') m.stop(); };
+  const fresh = () => { mr = new MediaRecorder(st, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 }); mr.start(); t0 = performance.now(); talk = last = 0; };
+  const tick = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; const rms = Math.sqrt(q / buf.length), now = performance.now(), loud = rms > Math.max(.01, floor * 3); if (!loud) floor = floor * .95 + rms * .05;
+    if (loud) { talk++; last = now; } if (talk < 3 ? now - t0 > 6000 && now - last > 900 : now - last > 900 || now - t0 > 45000) { cut(); fresh(); }
+  }, 60);
+  v.r.stop = () => { v.r.stop = () => {}; v.off = true; clearInterval(tick); cut(); st.getTracks().forEach((t) => t.stop()); ac.close(); micOff(bad); }; st.getTracks()[0].onended = () => v.r.stop();
+  earSet(true); fresh(); micOn(); if (v.off) v.r.stop();
+}
+let ownEar = false; try { ownEar = localStorage.ownEar === '1'; } catch {}
 function mic() {
   if (rec) { rec.off = true; try { rec.r.stop(); } catch {} return; }
-  const K = window.SpeechRecognition || window.webkitSpeechRecognition; if (!K) { openChat(); return tell('Voice works in Chrome. You can type here.'); }
+  const K = window.SpeechRecognition || window.webkitSpeechRecognition; if (!K || ownEar) return micOwn();
   const v = rec = { off: false, buf: '', t: 0, bad: '' };
   const flush = () => { const t = v.buf.trim(); v.buf = ''; if (t) { $('say').hidden = true; ask(t); } };
   const start = () => {
     const r = v.r = new K(); r.lang = CFG.lang; r.interimResults = true; r.continuous = true;
     r.onresult = (e) => { let tmp = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const x = e.results[k]; if (x.isFinal) v.buf = (v.buf + ' ' + x[0].transcript).trim(); else tmp += x[0].transcript; } clearTimeout(v.t); if (!tmp && v.buf) v.t = setTimeout(flush, 850); const live = (v.buf + ' ' + tmp).trim(); if (live) tell(live, true); };
-    r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return; v.off = true; v.bad = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? (PANEL ? 'Allow the microphone in the tab I opened, then turn voice on again.' : 'No microphone access. Allow it in the address bar.') : e.error === 'network' ? 'Speech recognition needs a network. Type instead.' : 'The microphone did not respond. Try again.'; };
-    r.onend = () => { if (!v.off && rec === v) return setTimeout(() => { if (!v.off && rec === v) try { start(); } catch { v.off = true; r.onend(); } }, 200); clearTimeout(v.t); rec = null; bar(); $('mic')?.classList.remove('live'); flush(); if (v.bad) { tell(v.bad); if (PANEL && /Allow the microphone in the tab/.test(v.bad)) openSite(chrome.runtime.getURL('app.html#mic')); } else if ($('say').textContent.startsWith('Listening')) $('say').hidden = true; };
+    r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return; v.off = true; v.bad = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? NOMIC() : e.error === 'network' ? (navigator.onLine ? 'own' : 'Speech recognition needs a network. Type instead.') : 'The microphone did not respond. Try again.'; };
+    r.onend = () => { if (!v.off && rec === v) return setTimeout(() => { if (!v.off && rec === v) try { start(); } catch { v.off = true; r.onend(); } }, 200); clearTimeout(v.t); flush(); if (v.bad !== 'own') return micOff(v.bad); rec = null; micOwn(); };
     r.start();
   };
   try { start(); } catch { rec = null; return tell('The microphone is busy, try again.'); }
-  bar(); $('mic')?.classList.add('live'); tell(aiOn() ? 'Listening. Talk while you work, press the button to stop.' : 'Listening. Simple commands and notes for the brief. With a Claude key I understand any request.', true);
+  micOn();
 }
 
 /* ---------- масштаб: кнопки для всех, щипок и сдвиг пальцем для телефона и планшета ---------- */
@@ -979,7 +1008,7 @@ async function stream(body, on) {
 }
 function see(v) { showMd(v === 'm'); if (v !== 'p') return; stage.hidden = true; $('page').hidden = false; $('vS').setAttribute('aria-pressed', false); $('vP').setAttribute('aria-pressed', true); pgDraw(); }
 function pgDraw() {
-  const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; pgErr.hidden = PG.busy || QZ.on || PG.err?.f !== cur; pgErr.textContent = pgErr.hidden ? '' : PG.err.t; pgAsk.hidden = !QZ.on || PG.busy; $('pgCtx0').hidden = !pjCtx(); if (!pgAsk.hidden) { $('pgNone').hidden = $('pgHave').hidden = true; return; } $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
+  const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; pgErr.hidden = PG.busy || PG.err?.f !== cur; pgErr.textContent = pgErr.hidden ? '' : PG.err.t; $('pgCtx0').hidden = !pjCtx(); $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
   const sec = Math.round((performance.now() - PG.t0) / 1000), body = /<body[^>]*>[\s\S]*\S/i.test(h); $('pgStat').textContent = PG.busy ? 'Building, seconds so far: ' + sec : ''; for (const b of ['pgRe', 'pgCopy', 'pgDl', 'pgIn']) $(b).disabled = PG.busy;
   $('pgV').setAttribute('aria-pressed', !PG.code); $('pgC').setAttribute('aria-pressed', PG.code); pgWait.hidden = !PG.busy || PG.code || body; pgWait.firstChild.textContent = h ? 'Claude is writing the page' : 'Claude is planning the page'; pgWait.lastChild.textContent = 'This usually takes one to three minutes. Seconds so far: ' + sec; $('pgFrame').hidden = PG.code || !pgWait.hidden; $('pgCode').hidden = !PG.code;
   if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = pgHtml(h); if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
@@ -1439,11 +1468,16 @@ const QF = [
   { k: 'goal', q: 'What should people do on the page?', options: ['Send a request', 'Buy', 'Sign up', 'Message me', 'Understand what we do'] },
   { k: 'style', q: 'What impression should the page leave?', options: ['Calm and precise', 'Bold and bright', 'Warm and human', 'Premium and restrained', 'Technical'], multi: true },
   { k: 'rules', q: 'What must not be on the page?', options: ['Gradients', 'Stock photos', 'Long texts', 'Marketing slogans', 'Dark background'], multi: true }];
-const QZ = { on: false, load: false, own: false, edit: false, from: 'art', step: 0, qs: [], ans: [], sum: null, more: '', run: 0 };
-const pgAsk = el('div', { id: 'pgAsk', hidden: true }); $('pgNone').before(pgAsk);
+// вопросы живут в попапе внизу, на месте строки чата: набросок виден и доступен
+const QZ = { on: false, load: false, own: false, edit: false, from: 'art', step: 0, qs: [], ans: [], sum: null, more: '', run: 0, f: 0, keep: '' };
+const pgAsk = el('div', { id: 'pgAsk', hidden: true, tabIndex: -1 }); pgAsk.setAttribute('role', 'region'); pgAsk.setAttribute('aria-label', 'Questions about the project'); $('board').append(pgAsk);
+new ResizeObserver(() => $('board').style.setProperty('--askh', pgAsk.offsetHeight + 'px')).observe(pgAsk);
+pgAsk.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); document.activeElement.blur(); } else if (!e.metaKey && !e.ctrlKey || /INPUT|TEXTAREA/.test(e.target.tagName)) e.stopPropagation(); });
 const pjNow = () => PJ.list.find((p) => p.id === PJ.cur), pjCtx = () => pjNow()?.ctx || null;
 function ctxLines() { return (pjCtx()?.list || []).map((c) => `- ${QG[c.k] || QG.project}. ${c.q ? c.q + ' ' : ''}${c.a.replace(/\s*\n\s*/g, ' ')}`); }
-function askStop() { QZ.run++; QZ.on = QZ.load = false; pgAsk.textContent = ''; }
+function askStop() { QZ.run++; QZ.on = QZ.load = false; QZ.keep = ''; pgAsk.textContent = ''; pgAsk.hidden = true; $('board').classList.remove('asking'); }
+function askHide() { const k = QZ.edit || QZ.load ? '' : PJ.cur + QZ.from; askStop(); QZ.keep = k; pgDraw(); }
+function askBuild() { const { from, f } = QZ; askStop(); if (by(f) && from === 'art') cur = f; buildPage(from, true); }
 async function askMade(from) {
   const f = by(cur), content = [{ type: 'text', text: `Проект «${pjName()}», страница «${f.name}», ширина ${f.w}px${f.m ? ', мобильный экран' : ''}.` }];
   if (from === 'tray') { content.push({ type: 'text', text: 'Наброска нет, дизайнер собрал только референсы:' }); for (const T of tray.filter((t) => !t.tmp).slice(0, 6)) try { const b = await small(face(T), 500); content.push({ type: 'text', text: T.name || 'Reference' }, b); } catch {} }
@@ -1457,36 +1491,38 @@ k это группа вопроса: project, audience, goal, content, style и
   return jsonArr((j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('')).filter((q) => q && q.q && Array.isArray(q.options)).map((q) => ({ k: QG[q.k] ? q.k : 'project', q: String(q.q).slice(0, 200), multi: !!q.multi, options: [...new Set(q.options.map((o) => String(o).slice(0, 80).trim()).filter(Boolean))].slice(0, 5) })).filter((q) => q.options.length > 1).slice(0, 6);
 }
 async function askStart(from) {
-  askStop(); const run = QZ.run; Object.assign(QZ, { on: true, load: true, own: false, edit: false, from, step: 0, qs: [], ans: [], sum: null, more: '' }); $('say').hidden = true; see('p'); askDraw();
+  $('vS').click(); QZ.f = cur; if (QZ.on && !QZ.edit && QZ.from === from) return askDraw(true);
+  if (QZ.keep === PJ.cur + from && QZ.qs.length) { QZ.on = true; QZ.keep = ''; return askDraw(true); }
+  askStop(); const run = QZ.run; Object.assign(QZ, { on: true, load: true, own: false, edit: false, from, step: 0, qs: [], ans: [], sum: null, more: '' }); $('say').hidden = true; askDraw(true);
   let l = [], bad = null; try { l = await askMade(from); } catch (x) { console.warn(x); bad = x; } if (run !== QZ.run) return;
   if (bad?.status === 401) { askStop(); pgFail(apiErr(bad)); return openCfg('key'); }
   QZ.load = false; QZ.own = l.length < 3; QZ.qs = QZ.own ? QF : l; QZ.ans = QZ.qs.map(() => ({ pick: [], own: '' })); askDraw();
 }
-function askOpen() { askStop(); const c = pjCtx(); Object.assign(QZ, { on: true, load: false, own: false, edit: true, from: 'art', step: 0, qs: [], ans: [], sum: (c?.list || []).map((x) => ({ ...x })), more: '' }); see('p'); askDraw(); }
+function askOpen() { askStop(); const c = pjCtx(); Object.assign(QZ, { on: true, load: false, own: false, edit: true, from: 'art', step: 0, qs: [], ans: [], sum: (c?.list || []).map((x) => ({ ...x })), more: '' }); askDraw(true); }
 const askText = (a) => [...a.pick, a.own.trim()].filter(Boolean).join(', ');
 function askSum() { QZ.sum = QZ.qs.map((q, n) => ({ k: q.k, q: q.q, a: askText(QZ.ans[n]) })).filter((x) => x.a); const o = Object.keys(QG); QZ.sum.sort((a, b) => o.indexOf(a.k) - o.indexOf(b.k)); }
 function askGo(n) { QZ.step = n; if (n >= QZ.qs.length) askSum(); else QZ.sum = null; askDraw(); }
 function askSave() { const p = pjNow(); if (!p) return; const list = QZ.sum.map((x) => ({ ...x, a: x.a.trim() })).filter((x) => x.a); if (QZ.more.trim()) list.push({ k: 'rules', q: '', a: QZ.more.trim() }); p.ctx = { ts: Date.now(), list }; pjSave(); if (!$('md').hidden) mdDraw(); }
-function askDraw() {
-  pgAsk.textContent = ''; const box = el('div', { className: 'qz' }), btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), skip = () => btn('qskip', 'Build without questions', () => { const from = QZ.from; askStop(); buildPage(from, true); }, 'askSkip'); pgAsk.append(box); let foc = null;
-  if (QZ.load) { const h = el('h2', { textContent: 'Claude is looking at the board' }); box.append(h, el('p', { textContent: 'It will ask a few questions about the project. The answers stay with the project, so you will not be asked twice.' }), el('div', { className: 'row' }, skip())); foc = h; }
+function askDraw(grab) {
+  const had = grab || pgAsk.contains(document.activeElement); pgAsk.textContent = ''; pgAsk.hidden = false; $('board').classList.add('asking');
+  const btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), row = (...k) => el('div', { className: 'row' }, ...k), h = el('h2', { tabIndex: -1 }), x = btn('qx', '×', askHide, 'askX'); x.title = 'Close'; x.setAttribute('aria-label', 'Close');
+  const top = (t) => el('div', { className: 'qtop' }, el('small', { textContent: t }), el('span', { className: 'sp' }), ...(QZ.edit ? [] : [btn('qskip', 'Build without questions', askBuild, 'askSkip')]), x);
+  if (QZ.load) { h.textContent = 'Claude is looking at the board'; pgAsk.append(top('Questions are on the way'), h); }
   else if (QZ.sum) {
-    const h = el('h2', { textContent: QZ.edit ? 'Project context' : 'Here is what I understood' }); foc = h;
-    box.append(h, el('p', { textContent: QZ.edit ? 'Claude relies on this in every build and in chat.' : 'Check it and fix anything. Claude builds the page from this.' })); let last = '';
-    for (const x of QZ.sum) { const t = el('textarea', { rows: 1, value: x.a, oninput: () => { x.a = t.value; } }); t.setAttribute('aria-label', x.q || QG[x.k] || QG.project); box.append(el('div', { className: 'qs' }, el('b', { textContent: x.k === last ? '' : QG[x.k] || QG.project }), el('div', {}, ...(x.q ? [el('small', { textContent: x.q })] : []), t))); last = x.k; }
-    const m = el('textarea', { id: 'askMore', rows: 2, value: QZ.more, placeholder: 'Facts, numbers, links, wishes', oninput: () => { QZ.more = m.value; } }); box.append(el('label', { className: 'qmore' }, 'Anything else that matters', m));
-    box.append(el('div', { className: 'row' }, ...(QZ.edit ? [btn('dark', 'Save', () => { askSave(); askStop(); pgDraw(); tell('Context saved. It applies to the next build.'); }, 'askSave'), btn('plain', 'Answer again', () => askStart('art')), btn('plain', 'Cancel', () => { askStop(); pgDraw(); })]
-      : [btn('dark', 'Build page', () => { const from = QZ.from; askSave(); askStop(); buildPage(from, true); }, 'askBuild'), btn('plain', 'Back to questions', () => askGo(QZ.qs.length - 1))])));
+    h.textContent = QZ.edit ? 'Project context' : 'Here is what I understood'; const list = el('div', { className: 'ql' }), line = (name, t, sub) => list.append(el('label', { className: 'qs' }, el('b', { textContent: name }), el('div', {}, ...(sub ? [el('small', { textContent: sub })] : []), t)));
+    for (const v of QZ.sum) { const t = el('textarea', { rows: 1, value: v.a, title: v.q, oninput: () => { v.a = t.value; } }); if (v.q) t.setAttribute('aria-label', v.q); line(QG[v.k] || QG.project, t, QZ.sum.filter((o) => o.k === v.k).length > 1 ? v.q : ''); }
+    const m = el('textarea', { id: 'askMore', rows: 1, value: QZ.more, placeholder: 'Facts, numbers, links, wishes', oninput: () => { QZ.more = m.value; } }); line('Anything else', m);
+    pgAsk.append(top(QZ.edit ? 'Claude uses this in every build and in chat' : 'Check and edit'), h, list, QZ.edit
+      ? row(btn('plain', 'Answer again', () => askStart('art')), el('span', { className: 'sp' }), btn('dark', 'Save', () => { askSave(); askStop(); pgDraw(); tell('Context saved. It applies to the next build.'); }, 'askSave'))
+      : row(btn('plain', 'Back', () => askGo(QZ.qs.length - 1), 'askBack'), el('span', { className: 'sp' }), btn('dark', 'Build page', () => { askSave(); askBuild(); }, 'askBuild')));
   } else {
-    const n = QZ.step, q = QZ.qs[n], a = QZ.ans[n], h = el('h2', { textContent: q.q }), next = btn('dark', '', () => askGo(n + 1), 'askNext'), lab = () => { const has = !!askText(a); next.textContent = has ? 'Next' : 'Skip'; next.className = has ? 'dark' : 'plain'; }; foc = h;
-    const bar = el('div', { className: 'qbar' }, ...QZ.qs.map((_, k) => el('i', { className: k <= n ? 'on' : '' }))); bar.setAttribute('aria-hidden', 'true');
-    box.append(bar, el('small', { className: 'qn', textContent: 'Question ' + (n + 1) + ' / ' + QZ.qs.length + (q.multi ? '. Pick any that fit' : '') }), h); if (QZ.own && !n) box.append(el('p', { textContent: 'Could not tailor the questions to the board, so these are general ones.' }));
+    const n = QZ.step, q = QZ.qs[n], a = QZ.ans[n], next = btn('dark', '', () => askGo(n + 1), 'askNext'), lab = () => { const has = !!askText(a); next.textContent = has ? 'Next' : 'Skip'; next.className = has ? 'dark' : 'plain'; }; h.textContent = q.q;
     const os = el('div', { className: 'qo' }); os.setAttribute('role', 'group'); os.setAttribute('aria-label', q.q); const mark = () => { [...os.children].forEach((b, k) => b.setAttribute('aria-pressed', a.pick.includes(q.options[k]))); lab(); };
     for (const o of q.options) os.append(btn('qb', o, () => { const has = a.pick.includes(o); if (q.multi) a.pick = has ? a.pick.filter((v) => v !== o) : [...a.pick, o]; else a.pick = has ? [] : [o]; mark(); if (!q.multi && !has && !a.own.trim()) { const run = QZ.run; setTimeout(() => { if (run === QZ.run && QZ.step === n && !QZ.sum && a.pick[0] === o && !a.own.trim()) askGo(n + 1); }, 260); } }));
     const own = el('input', { id: 'askOwn', autocomplete: 'off', value: a.own, placeholder: 'Your own answer', oninput: () => { a.own = own.value; lab(); } }); own.setAttribute('aria-label', 'Your own answer'); own.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); askGo(n + 1); } };
-    mark(); box.append(os, own, el('div', { className: 'row' }, next, ...(n ? [btn('plain', 'Back', () => askGo(n - 1))] : []), el('span', { className: 'sp' }), skip()));
+    mark(); pgAsk.append(top('Question ' + (n + 1) + ' / ' + QZ.qs.length + (q.multi ? '. Pick any that fit' : '')), h, ...(QZ.own && !n ? [el('small', { textContent: 'Could not tailor the questions to the board, so these are general ones.' })] : []), os, row(...(n ? [btn('plain', 'Back', () => askGo(n - 1), 'askBack')] : []), own, next));
   }
-  pgDraw(); if (foc) { foc.tabIndex = -1; foc.focus({ preventScroll: true }); } pgAsk.scrollTop = 0;
+  pgDraw(); if (had) h.focus({ preventScroll: true });
 }
 const pgCtx = el('button', { id: 'pgCtx', className: 'dd', title: 'What Claude knows about the project: view and edit', onclick: askOpen }, el('span', { textContent: 'Context' })); pgVer.before(pgCtx);
 $('pgCtx0').onclick = askOpen;

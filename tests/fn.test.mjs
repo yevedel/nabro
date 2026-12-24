@@ -1,6 +1,7 @@
 // unit test of the two functions with a stubbed upstream
 import claude from '../api/claude.js';
 import image from '../api/image.js';
+import voice from '../api/voice.js';
 let pass = 0, n = 0; const ok = (name, c, x) => { n++; if (c) pass++; console.log(c ? 'ok  ' : 'FAIL', name, c ? '' : JSON.stringify(x)); };
 const calls = []; const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => { calls.push({ url, init }); if (String(url).includes('anthropic')) return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('event: a\n\n')); c.enqueue(new TextEncoder().encode('event: b\n\n')); c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } }); return new Response(JSON.stringify({ data: [{ b64_json: 'AAA' }] }), { status: 200, headers: { 'content-type': 'application/json' } }); };
@@ -28,4 +29,10 @@ r = await image.fetch(req({ 'x-nabro-code': 'nope-nope' }, { model: 'gpt-image-2
 r = await image.fetch(req({ 'x-nabro-code': 'studio-2027' }, { model: 'dall-e', prompt: 'a cat' })); ok('images refuse another model family', r.status === 400 && calls.length === 2);
 r = await image.fetch(req({ 'x-nabro-code': 'studio-2027' }, { model: 'gpt-image-2.5-flare', prompt: 'a cat', size: '9999x9999', n: 8 })); const ib = JSON.parse(calls[2].init.body);
 ok('images go to OpenAI with the server key, one picture and a safe size', r.status === 200 && calls[2].url === 'https://api.openai.com/v1/images/generations' && calls[2].init.headers.authorization === 'Bearer sk-oai-unit-test' && ib.n === 1 && ib.size === '1024x1024' && (await r.json()).data[0].b64_json === 'AAA', ib);
+const say = (code, body, type = 'audio/webm;codecs=opus') => voice.fetch(new Request('https://x.test/api/voice?lang=ru', { method: 'POST', headers: { 'content-type': type, 'x-nabro-code': code }, body }));
+r = await say('nope-nope', 'abc'); ok('voice refuses a wrong code', r.status === 401 && calls.length === 3);
+r = await say('studio-2027', ''); ok('an empty recording is refused without a call, this is the readiness check', r.status === 400 && calls.length === 3);
+r = await say('studio-2027', 'abc', 'text/html'); ok('voice refuses anything but audio', r.status === 400 && calls.length === 3);
+r = await say('studio-2027', 'abc'); const vf = calls[3].init.body; ok('a phrase goes to transcription with the server key and the language', r.status === 200 && calls[3].url === 'https://api.openai.com/v1/audio/transcriptions' && calls[3].init.headers.authorization === 'Bearer sk-oai-unit-test' && vf.get('model') === 'gpt-transcribe' && vf.get('languages[]') === 'ru' && vf.get('file').name === 'voice.webm' && vf.get('file').size === 3);
+delete process.env.OPENAI_API_KEY; r = await say('studio-2027', ''); ok('voice says when there is no OpenAI key', r.status === 503);
 console.log(pass === n ? 'PASS' : 'FAILED', pass, '/', n);
