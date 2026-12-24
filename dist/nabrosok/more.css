@@ -361,5 +361,7 @@ body.rsz iframe{pointer-events:none}body.rsz{user-select:none;-webkit-user-selec
 #lnk ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}.lkc{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.lkc code{flex:1;min-width:0;max-height:76px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--soft);font:12px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
 #lnk .row{display:flex;align-items:center;gap:8px}#lnk .sp{flex:1}#lnk button{height:40px;padding:0 14px;border-radius:10px;font-weight:600;white-space:nowrap}#lnk .plain{background:var(--soft)}#lnk .dark{background:var(--ink);color:#fff}
 #lkSt{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}#lkSt::before,.lkb[data-s=on]::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#98a1a3}#lkSt[data-s=on]::before,.lkb[data-s=on]::before{background:#1f9d55}#lkSt[data-s=bad]::before{background:var(--hot)}.lkb[data-s=on]::before{display:inline-block;margin-right:6px}
+/* цель замены картинки на странице, взятой по ссылке */
+#webT{position:absolute;z-index:3;border:3px solid var(--hot,#ff5a36);background:rgba(255,90,54,.12);pointer-events:none}
 
 .hot span{display:none}

@@ -2,7 +2,7 @@
 
 A design tool that lives next to the browser: save references from any site, try them on an artboard, sketch the page, and hand the result to Claude as a brief or a built page. Ships as a Chrome extension and as a single HTML file with the same editor.
 
-Version 0.14. Prototype stage: the feature set is being settled before the final UI design.
+Version 0.21. Prototype stage: the feature set is being settled before the final UI design.
 
 ## Try it
 
@@ -15,6 +15,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 ## What is inside
 
 - Capture from sites: plus on images, Alt+click for a whole block as layers, Alt+Shift+S for an area with its fonts and colours (extension only).
+- A live page by its link: copy the address, paste it on the board, and the whole page lands as layers (live text, separate images, its fonts). Drop a reference on any image to swap it in place (extension only).
 - Shelf with categories and projects, Library with ready sections, charts, motion presets, clips and your own modules.
 - Artboard: blocks, shapes, text, placeholder text, comments with links and motion, rotation, clipping, grid, Figma paste.
 - Brief (`.md`) built from the artboard, editable in place; Result asks a few questions about the project once, then builds the page with Claude. `.md` files (a `CLAUDE.md`, a brief, notes) can be loaded into a project: Claude sorts them into the same editable points and asks only about the gaps, the full text goes with every build.
@@ -25,6 +26,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 - `src/base/` holds the frozen first version of the editor.
 - `src/more.js` holds everything added since. `src/patch2.py` applies replacements to `base/` and appends `more.js`.
 - `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`. `src/glass.js` draws the glass on floating parts (refraction in Chromium, blur elsewhere).
+- `src/web.js` imports a live page: opens it in its own window at 1440 (390 on a mobile artboard), and `src/extension/page.js` reads it into layers there. `tests/t35.py` runs the whole path in the real extension.
 - `src/extension/` is the Russian extension. `app.js`, `app.html` and `app.css` there are generated; `grab.js`, `bg.js`, `more.css` and `manifest.json` are edited by hand.
 - `src/build_html.py` makes the single-file build, `src/en.py` translates both builds to English.
 - `dist/` is the English build that gets shared.
