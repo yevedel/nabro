@@ -134,7 +134,7 @@ r('<script src="app.js"></script>','''<div id="cg" hidden></div>
 <label>Модель<select id="cModel"><option value="claude-sonnet-5-6">Sonnet 5.6, быстрый</option><option value="claude-opus-5-6">Opus 5.6, самый умный</option><option value="claude-haiku-5-5">Haiku 5.5, самый дешёвый</option></select></label>
 <label>Токен Figma<input id="cFig" type="password" autocomplete="off" spellcheck="false" placeholder="figd_..."><small>Для точной вставки артбордов и разбора на слои. В Figma: Settings, Security, Personal access tokens, право «File content: Read». <a href="https://www.figma.com/settings" target="_blank" rel="noopener">Открыть Figma</a></small></label>
 <label>Язык голоса<select id="cLang"><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="en-US">English</option></select></label>
-<p class="fine">Ключ и токен лежат только в этом браузере и уходят только в Claude API и Figma API.</p>
+<p class="fine">Ключ и токен лежат только в этом браузере и уходят только в Claude API и Figma API. С кодом доступа запросы к Claude и картинкам идут через сервер Nabro.</p>
 <div class="row"><button type="button" id="cNo" class="plain">Отмена</button><button value="ok" class="dark">Сохранить</button></div></form></dialog>
 <script src="app.js"></script>''')
 r('<li>Или просто перетащи картинку сюда</li>','<li>Или тащи картинку прямо на артборд, даже если сайт это запрещает</li>')
