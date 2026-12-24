@@ -1137,7 +1137,7 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.19', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.20', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
@@ -1417,7 +1417,7 @@ async function pjOpen(id, fresh) {
   if (d?.S?.items?.length) ({ S, nid, cur } = d); else { S = { items: [{ id: 1, t: 'frame', x: 0, y: 0, w: 1440, h: 2200, name: 'About 1' }], notes: [], skills: S.skills || [] }; nid = 2; cur = 1; }
   undoS = []; redoS = []; sel = new Set(); CH.msgs = []; CH.seen = ''; askStop(); $('vS').click(); draw(); fit(); save(); pjShow(); trayDraw(); tell('Проект: ' + pjName());
 }
-projBtn.onclick = () => menu(projBtn, [...PJ.list.map((p) => ({ text: p.name, key: p.id === PJ.cur ? '✓' : '', fn: () => { if (p.id !== PJ.cur) pjOpen(p.id); } })), null, { icon: 'chat', text: 'Контекст проекта и файлы MD', fn: () => askOpen() },
+projBtn.onclick = () => menu(projBtn, [...PJ.list.map((p) => ({ text: p.name, key: p.id === PJ.cur ? '✓' : '', fn: () => { if (p.id !== PJ.cur) pjOpen(p.id); } })), null, { icon: 'chat', text: 'Контекст проекта и файлы MD', fn: () => askOpen() }, { icon: 'link', text: 'Связь с Claude Code', fn: () => linkOpen() },
   { text: 'Новый проект', fn: async () => { const n = await askName('Название проекта', 'Проект ' + (PJ.list.length + 1)); if (!n) return; const id = 'p' + Date.now().toString(36); PJ.list.push({ id, name: n, ts: Date.now() }); await pjOpen(id, true); } },
   { text: 'Переименовать проект', fn: async () => { const n = await askName('Название проекта', pjName()); if (!n) return; PJ.list.find((p) => p.id === PJ.cur).name = n; pjSave(); pjShow(); } },
   ...(PJ.list.length > 1 ? [{ icon: 'trash', text: 'Удалить этот проект', fn: () => setTimeout(() => menu(projBtn, [{ icon: 'trash', text: 'Да, удалить «' + pjName() + '»', fn: async () => { const id = PJ.cur, to = PJ.list.find((p) => p.id !== id).id; await pjOpen(to); PJ.list = PJ.list.filter((p) => p.id !== id); await pjSave(); store('readwrite', (q) => q.delete('p:' + id)).catch(() => {}); } }, { text: 'Отмена', fn: () => {} }]), 0) }] : [])]);
@@ -1537,7 +1537,7 @@ function askDraw(grab) {
   const had = grab || pgAsk.contains(document.activeElement); pgAsk.textContent = ''; pgAsk.hidden = false; $('board').classList.add('asking');
   const btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), row = (...k) => el('div', { className: 'row' }, ...k), h = el('h2', { tabIndex: -1 }), x = btn('qx', '×', askHide, 'askX'); x.title = 'Закрыть'; x.setAttribute('aria-label', 'Закрыть');
   const top = (t) => el('div', { className: 'qtop' }, el('small', { textContent: t }), el('span', { className: 'sp' }), ...(QZ.edit ? [] : [btn('qskip', 'Собрать без вопросов', () => { if (!QZ.load && (QZ.have.length || QZ.files.length)) { if (!QZ.sum) askSum(); askSave(); } askBuild(); }, 'askSkip')]), x);
-  const docs = el('div', { className: 'qdocs' }, ...QZ.files.map((d) => { const c = btn('', '×', () => docDel(d.name)); c.title = 'Убрать файл'; c.setAttribute('aria-label', 'Убрать файл ' + d.name); return el('span', { className: 'qf' }, el('span', { textContent: d.name }), c); }), btn('qadd', QZ.files.length ? 'Добавить ещё' : 'Загрузить MD файл', docPick, 'askDoc'));
+  const docs = el('div', { className: 'qdocs' }, ...QZ.files.map((d) => { const c = btn('', '×', () => docDel(d.name)); c.title = 'Убрать файл'; c.setAttribute('aria-label', 'Убрать файл ' + d.name); return el('span', { className: 'qf' }, el('span', { textContent: d.name }), c); }), btn('qadd', QZ.files.length ? 'Добавить ещё' : 'Загрузить MD файл', docPick, 'askDoc'), linkBtn());
   if (QZ.load) { h.textContent = QZ.read ? 'Claude читает ' + QZ.read : 'Claude смотрит на набросок'; pgAsk.append(top(QZ.read ? 'Разложит по пунктам и спросит только недостающее' : 'Сейчас спросит о проекте'), h, ...(QZ.read ? [] : [docs])); }
   else if (QZ.sum) {
     h.textContent = QZ.edit ? 'Контекст проекта' : 'Вот что я понял о проекте'; const list = el('div', { className: 'ql' }), line = (name, t, sub) => list.append(el('label', { className: 'qs' }, el('b', { textContent: name }), el('div', {}, ...(sub ? [el('small', { textContent: sub })] : []), t)));
@@ -2272,4 +2272,60 @@ if (GL.on) {
   document.querySelectorAll(GLASS).forEach(add);
   new MutationObserver((l) => l.forEach((m) => { m.addedNodes.forEach(add); m.removedNodes.forEach((e) => { if (e._gl && !e.isConnected) { ro.unobserve(e); e._gl.f.remove(); e._gl = null; } }); })).observe(document.body, { childList: true });
 }
+
+// Связь с Claude Code. Он запускает у себя маленький сервер (src/mcp/nabro-mcp.mjs), а Набросок сам приходит к нему за заданиями по 127.0.0.1
+const LK = { ext: !!globalThis.chrome?.runtime?.id, ports: [47610, 47611, 47612, 47613, 47614, 47615], live: new Map(), bad: new Set(), busy: false, focus: Date.now(), d: null, ...(() => { try { return JSON.parse(localStorage.link || '{}'); } catch { return {}; } })() }, LK_SRC = 'Claude Code', LK_CMD = () => `node -v && mkdir -p ~/.nabro && curl -fsSL https://nabro-ledo.vercel.app/nabro-mcp.mjs -o ~/.nabro/nabro-mcp.mjs && { claude mcp remove -s user nabro >/dev/null 2>&1; claude mcp add -s user nabro -e NABRO_KEY=${LK.key} -- node ~/.nabro/nabro-mcp.mjs; }`;
+const lkSave = () => { try { localStorage.link = JSON.stringify({ on: LK.on, key: LK.key }); } catch {} };
+const lkFetch = (port, path, o = {}) => fetch(`http://127.0.0.1:${port}${path}`, { ...o, cache: 'no-store', headers: { 'x-nabro-key': LK.key } });
+// Каждый сеанс Claude Code это свой сервер на своём порту. Раз в несколько секунд ищем новые, с найденными держим открытый запрос
+async function lkScan() {
+  if (!LK.on || LK.busy) return; LK.busy = true;
+  await Promise.all(LK.ports.filter((p) => !LK.live.has(p)).map(async (p) => { try { const r = await lkFetch(p, '/hello'); if (r.status === 401) LK.bad.add(p); else { LK.bad.delete(p); if (r.status === 404 && LK.on && !LK.live.has(p)) lkLoop(p); } } catch { LK.bad.delete(p); } }));
+  LK.busy = false; lkShow();
+}
+async function lkLoop(p) {
+  const stop = new AbortController(), key = LK.key; LK.live.set(p, stop); lkShow();
+  try {
+    while (LK.on && LK.key === key) {
+      const r = await lkFetch(p, `/next?page=${ME}&focus=${LK.focus}`, { signal: stop.signal }); if (r.status === 204) continue; if (!r.ok) break;
+      const job = await r.json(); let out; try { out = { data: await lkDo(job.tool, job.args || {}) }; } catch (x) { out = { error: x.code || 'failed', names: x.names }; if (!x.code) console.warn(x); }
+      await lkFetch(p, '/reply', { method: 'POST', body: JSON.stringify({ id: job.id, ...out }) });
+    }
+  } catch {} if (LK.live.get(p) === stop) LK.live.delete(p); lkShow();
+}
+const lkErr = (code, names) => Object.assign(new Error(code), { code, names }), lkFind = (l, name, code) => { const n = String(name).trim().toLowerCase(), x = l.find((v) => v.name.trim().toLowerCase() === n); if (!x) throw lkErr(code, l.map((v) => v.name)); return x; };
+const lkPj = (a) => (a.project ? lkFind(PJ.list, a.project, 'project') : pjNow()), lkArt = (a) => (a.artboard ? lkFind(frames(), a.artboard, 'artboard') : by(cur));
+async function lkDo(tool, a) {
+  await pjReady;
+  if (tool === 'status') return { projects: PJ.list.map((p) => p.name), project: pjName(), artboards: frames().map((f) => ({ name: f.name, w: R(f.w), h: R(f.h), items: kids(f).length, built: !!f.page, open: f.id === cur })) };
+  if (tool === 'read_context') { const p = lkPj(a); return { project: p.name, points: (p.ctx?.list || []).map((v) => ({ group: v.k, question: v.q || '', text: v.a, from: v.src || '' })), files: (p.ctx?.files || []).map((f) => f.name) }; }
+  if (tool === 'set_context') return lkSet(lkPj(a), a.points || [], a.files || []);
+  // Бриф и картинка собираются для открытого артборда, поэтому на время сборки открытым считается запрошенный
+  if (tool === 'read_board') { const f = lkArt(a), was = cur; let text, pic; try { cur = f.id; text = brief(); pic = snapJpg(); } finally { cur = was; } return { artboard: f.name, brief: text, image: await pic.catch(() => '') }; }
+  if (tool === 'read_result') { const f = lkArt(a); if (!f.page) throw lkErr('empty'); return { artboard: f.name, html: pgHtml(f.page) }; }
+  throw lkErr('tool');
+}
+// Пункты от Claude Code помечены src, a0 хранит присланный текст: если дизайнер его поправил, новая отправка пункт не трогает
+function lkSet(p, points, files) {
+  if (QZ.on && QZ.load) throw lkErr('busy'); const here = p === pjNow(), open = here && QZ.on; if (open && QZ.edit) askSave();
+  const same = (d) => files.some((f) => f.name === d.name), mine = (v) => v.src === LK_SRC && (v.a0 === undefined || v.a === v.a0), old = p.ctx?.list || [], kept = old.filter((v) => v.src === LK_SRC && !mine(v)), fresh = points.filter((v) => QG[v.group] && !kept.some((o) => o.a0 === v.text)).map((v) => ({ k: v.group, q: '', a: v.text, a0: v.text, src: LK_SRC }));
+  const mix = (l) => askOrder([...l.filter((v) => !(points.length && mine(v))), ...fresh]), docs = [...(p.ctx?.files || []).filter((d) => !same(d)), ...files.map((f) => ({ name: f.name, body: f.body, ts: Date.now() }))];
+  p.ctx = { ts: Date.now(), list: mix(old), ...(docs.length ? { files: docs } : {}) }; pjSave();
+  if (open) { if (QZ.edit) askOpen(); else { QZ.have = mix(QZ.have); QZ.files = docs; if (QZ.sum) QZ.sum = mix(QZ.sum); askDraw(); } } if (here && !$('md').hidden) mdDraw(); pgDraw();
+  tell('Claude Code обновил контекст: ' + p.name); return { project: p.name, kept: kept.map((v) => v.a) };
+}
+const lkState = () => (!LK.on ? '' : LK.live.size ? 'on' : LK.bad.size ? 'bad' : 'wait');
+function lkShow() { const s = lkState(), b = $('lkSt'); if (b) { b.dataset.s = s; b.textContent = { on: 'Подключено', bad: 'Ключ не совпал. Скопируй команду и выполни её ещё раз', wait: 'Жду Claude Code', '': 'Выключено' }[s]; } const q = $('askLink'); if (q) q.dataset.s = s; }
+function linkBtn() { const b = el('button', { type: 'button', className: 'qadd lkb', id: 'askLink', textContent: 'Claude Code', title: 'Связь с Claude Code', onclick: () => linkOpen() }); b.dataset.s = lkState(); return b; }
+function linkOpen() {
+  if (LK.ext && !LK.on) { LK.on = true; LK.key = LK.key || [...crypto.getRandomValues(new Uint8Array(18))].map((v) => v.toString(16).padStart(2, '0')).join(''); lkSave(); lkScan(); }
+  if (!LK.d) { LK.d = el('dialog', { id: 'lnk' }); LK.d.setAttribute('aria-labelledby', 'lnkT'); document.body.append(LK.d); LK.d.addEventListener('pointerdown', (e) => { if (e.target === LK.d) LK.d.close(); }); }
+  const btn = (cls, t, fn) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn }), code = el('code', { id: 'lkCmd', tabIndex: 0, textContent: LK.ext ? LK_CMD() : '' }), copy = btn('plain', 'Скопировать', async () => { tell((await copyText(LK_CMD())) ? 'Команда скопирована.' : 'Не дали доступ к буферу. Выдели команду и скопируй.'); copy.textContent = 'Скопировано'; }), off = btn('plain', 'Отключить', () => { LK.on = false; lkSave(); LK.live.forEach((s) => s.abort()); LK.live.clear(); LK.bad.clear(); lkShow(); LK.d.close(); tell('Связь с Claude Code выключена.'); });
+  LK.d.replaceChildren(el('form', { method: 'dialog' }, el('h2', { id: 'lnkT', textContent: 'Связь с Claude Code' }), ...(LK.ext ? [el('span', { id: 'lkSt', role: 'status' }), el('p', { textContent: 'Claude Code сам запишет контекст в проект и увидит доску, бриф и собранную страницу.' }),
+    el('ol', {}, el('li', {}, el('span', { textContent: 'Открой Terminal, вставь команду и нажми Enter.' }), el('div', { className: 'lkc' }, code, copy)), el('li', { textContent: 'Запусти Claude Code заново в папке своего проекта.' }), el('li', { textContent: 'Напиши ему: «Запиши контекст этого проекта в Nabro».' })),
+    el('p', { className: 'fine', textContent: 'Команда нужна один раз, для Mac и Linux. Если терминал ответит node: command not found, сначала поставь Node.js с nodejs.org. Nabro держи открытым.' }), el('div', { className: 'row' }, off, el('span', { className: 'sp' }), el('button', { value: 'ok', className: 'dark', textContent: 'Готово' }))]
+    : [el('p', { textContent: 'Связь пока работает только в расширении для Chrome. На сайте загрузи MD файл в контекст проекта.' }), el('div', { className: 'row' }, el('button', { value: 'ok', className: 'dark', textContent: 'Понятно' }))])));
+  lkShow(); LK.d.showModal();
+}
+if (LK.ext) { addEventListener('focus', () => { LK.focus = Date.now(); lkScan(); }); setInterval(lkScan, 4000); lkScan(); }
 }

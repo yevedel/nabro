@@ -6,5 +6,6 @@ python3 src/patch2.py
 node --check src/extension/app.js
 python3 src/build_html.py
 python3 src/en.py
+cp src/mcp/nabro-mcp.mjs dist/nabro-mcp.mjs
 (cd dist && rm -f nabro-extension.zip && zip -qr nabro-extension.zip nabrosok)
 echo "dist/ is ready"

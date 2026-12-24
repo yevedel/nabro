@@ -58,3 +58,12 @@ Limits to know: a request body over about 4.5 MB is refused by the platform (ver
 ```sh
 ./build.sh   # needs python3, node and zip
 ```
+
+## Claude Code link
+
+The extension can be linked with Claude Code: project menu, "Claude Code link", run the command shown there once, start Claude Code again. It then writes the context of a codebase into a Nabro project and reads the board, the brief and the built page.
+
+- `src/mcp/nabro-mcp.mjs` is the MCP server, one file without dependencies, published as `dist/nabro-mcp.mjs`. Claude Code starts it over stdio.
+- `src/link.js` is the Nabro side. The page asks the server for jobs over `127.0.0.1` (ports 47610 to 47615), only while the link is on.
+- Every request carries a key made on the user's computer. The server refuses web page origins and foreign hosts.
+- `tests/t34.py` runs the real server against the real extension.
