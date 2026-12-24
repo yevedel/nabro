@@ -226,7 +226,7 @@ const TOOL = {
   edit_page({ edits = [] }) {
     let h = by(cur).page; if (!h) return 'Страницы ещё нет. Сначала build_page.'; const out = []; let n = 0;
     for (const e of edits) { const k = e.find ? h.split(e.find).length - 1 : 0; if (k !== 1) { out.push(`не применил: «${String(e.find).slice(0, 50)}» встречается ${k} раз, нужен ровно один`); continue; } h = h.replace(e.find, () => e.replace ?? ''); n++; out.push('ок'); }
-    if (n) { keep(); patch(new Set([cur]), (q) => ({ page: h, hist: pgHist(q, 'правка словами') })); pgDraw(); bubble('act', `Поправил страницу, правок: ${n}. Cmd+Z вернёт.`, log.querySelector('.wait')); }
+    if (n) { pgSave(h, 'правка словами'); bubble('act', `Поправил страницу, правок: ${n}. Cmd+Z вернёт.`, log.querySelector('.wait')); }
     return out.join('; ');
   },
   build_page({ from }) { setTimeout(() => buildPage(from === 'tray' ? 'tray' : 'art'), 0); if (!pjCtx()) return 'О проекте ещё ничего не известно, поэтому сначала открыл во вкладке «Страница» вопросы к дизайнеру. Сборка начнётся после ответов. Скажи об этом одной строкой.'; return 'Сборка запущена. Страница появится во вкладке «Страница» примерно через минуту.'; },
@@ -407,7 +407,8 @@ function pgDraw() {
   const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; pgErr.hidden = PG.busy || PG.err?.f !== cur; pgErr.textContent = pgErr.hidden ? '' : PG.err.t; $('pgCtx0').hidden = !pjCtx(); $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
   const sec = Math.round((performance.now() - PG.t0) / 1000), body = /<body[^>]*>[\s\S]*\S/i.test(h); $('pgStat').textContent = PG.busy ? 'Собираю, секунд прошло: ' + sec : ''; for (const b of ['pgRe', 'pgCopy', 'pgDl', 'pgIn']) $(b).disabled = PG.busy;
   $('pgV').setAttribute('aria-pressed', !PG.code); $('pgC').setAttribute('aria-pressed', PG.code); pgWait.hidden = !PG.busy || PG.code || body; pgWait.firstChild.textContent = h ? 'Claude верстает страницу' : 'Claude продумывает страницу'; pgWait.lastChild.textContent = 'Обычно это одна-три минуты. Прошло секунд: ' + sec; $('pgFrame').hidden = PG.code || !pgWait.hidden; $('pgCode').hidden = !PG.code;
-  if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = pgHtml(h); if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
+  if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = PG.busy ? pgHtml(h) : pgShow(h); if (PG.busy) PV.src = ''; if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
+  pgSync();
 }
 async function buildPage(from, asked) { try { await buildRun(from, asked); } catch (x) { console.warn(x); PG.busy = false; PG.live = ''; pgFail('Не смог собрать материалы для страницы: ' + (x.message || x)); } }
 async function buildRun(from, asked) {
@@ -432,7 +433,7 @@ async function buildRun(from, asked) {
   try {
     const stop = await stream({ model: CFG.model, max_tokens: 32000, system: PSYS, messages: [{ role: 'user', content }] }, (t) => { PG.live += t; });
     const out = pageOnly(PG.live); if (!/<(body|main|section|header|h1|div)[\s>]/i.test(out)) throw Object.assign(new Error(stop === 'end_turn' ? 'Claude вернул не страницу. Попробуй ещё раз.' : 'Ответ Claude оборвался раньше, чем появилась страница. Попробуй ещё раз.'), { own: true });
-    PG.busy = false; if (by(f.id)) { keep(); patch(new Set([f.id]), (q) => ({ page: out, hist: pgHist(q, 'до пересборки') })); } if (stop === 'end_turn') tell('Страница готова. Напиши или скажи, что поменять.'); else { PG.err = { f: f.id, t: 'Ответ Claude оборвался, страница может быть неполной. Нажми «Пересобрать».' }; if ($('page').hidden) tell(PG.err.t); }
+    PG.busy = false; if (by(f.id)) { keep(); patch(new Set([f.id]), (q) => pgNext(q, out, 'сборка')); } if (stop === 'end_turn') tell('Страница готова. Кликни по любому месту, чтобы его поправить.'); else { PG.err = { f: f.id, t: 'Ответ Claude оборвался, страница может быть неполной. Нажми «Пересобрать».' }; if ($('page').hidden) tell(PG.err.t); }
   } catch (x) { console.warn(x); PG.busy = false; const t = x.own ? x.message : apiErr(x); PG.err = { f: f.id, t }; if ($('page').hidden) tell(t); if (x.status === 401) openCfg('key'); }
   clearInterval(tick);
   PG.live = ''; if (!$('page').hidden) pgDraw();
@@ -531,7 +532,7 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.16', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.17', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
@@ -829,10 +830,11 @@ const shelfPut = (T) => { tdb('readwrite', (q) => q.put(clean(T))).then(() => bu
 function shelfUse(T) { if (!T || !T.id || !tray.includes(T) || (T.pj || []).includes(PJ.cur)) return; T.pj = [...(T.pj || []), PJ.cur]; shelfPut(T); }
 function shelfMenu(T, from) {
   const setCat = (c) => { T.cat = c || undefined; shelfPut(T); trayDraw(); }, inP = (T.pj || []).includes(PJ.cur);
-  return [{ text: T.cat ? 'Категория: ' + T.cat : 'В категорию', fn: () => setTimeout(() => menu(from, [...cats().map((c) => ({ text: c, key: T.cat === c ? '✓' : '', fn: () => setCat(c) })), { text: 'Новая категория', fn: async () => { const n = await askName('Название категории', ''); if (n) setCat(n); } }, ...(T.cat ? [{ text: 'Без категории', fn: () => setCat('') }] : [])]), 0) },
+  return [{ text: 'Открыть в окне', fn: () => wnAdd(picW(clean(T))) }, { text: T.cat ? 'Категория: ' + T.cat : 'В категорию', fn: () => setTimeout(() => menu(from, [...cats().map((c) => ({ text: c, key: T.cat === c ? '✓' : '', fn: () => setCat(c) })), { text: 'Новая категория', fn: async () => { const n = await askName('Название категории', ''); if (n) setCat(n); } }, ...(T.cat ? [{ text: 'Без категории', fn: () => setCat('') }] : [])]), 0) },
     { text: inP ? 'Убрать из этого проекта' : 'В этот проект', fn: () => { T.pj = inP ? T.pj.filter((p) => p !== PJ.cur) : [...(T.pj || []), PJ.cur]; shelfPut(T); trayDraw(); } }];
 }
-function shelfCard(T, card) { if (T.cat) card.append(el('small', { className: 'cat', textContent: T.cat })); if (T.css) { const a = el('span', { className: 'aa', textContent: 'Aa', title: 'Снято с сайта: ' + cssLine(T.css) }); card.firstChild.append(a); } return card; }
+function shelfDrop(T) { const old = clean(T); tray = tray.filter((q) => q !== T); tdb('readwrite', (s) => s.delete(T.id)).then(() => bus.postMessage({ t: 'tray' })); trayDraw(); undoTray([old], 'Удалил из лотка.'); }
+function shelfCard(T, card) { const x = el('button', { className: 'del', innerHTML: ic('trash'), title: 'Удалить из лотка', onclick: () => shelfDrop(T) }); x.setAttribute('aria-label', 'Удалить из лотка'); card.append(x); if (T.cat) card.append(el('small', { className: 'cat', textContent: T.cat })); if (T.css) { const a = el('span', { className: 'aa', textContent: 'Aa', title: 'Снято с сайта: ' + cssLine(T.css) }); card.firstChild.append(a); } return card; }
 /* кнопка захвата области есть только в расширении */
 if (globalThis.chrome?.tabs) { const b = el('button', { id: 'capBtn', className: 'ib', title: 'Захватить область на сайте вместе со стилями (Alt+Shift+S)', innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>', onclick: async () => { let ok = false; try { ok = (await chrome.runtime.sendMessage({ t: 'region' }))?.ok; } catch {} tell(ok ? 'Обведи область на сайте или кликни по элементу.' : 'Открой сайт во вкладке рядом с панелью и нажми ещё раз.'); } }); b.setAttribute('aria-label', 'Захватить область на сайте'); $('trayAdd').before(b); }
 /* --- Claude подбирает из лотка --- */
@@ -852,10 +854,7 @@ TOOL.shelf = async ({ op, query = '', category = '', ids = [] }) => {
   return out;
 };
 /* --- версии страницы --- */
-function pgHist(f, why) { return f.page ? [...(f.hist || []), { h: f.page, ts: Date.now(), why }].slice(-6) : f.hist; }
 function pgHtml(h) { return h && h.includes('img:') ? h.replace(/(["'(])img:(\d+)(?=["')])/g, (m, a, id) => { const i = by(+id); return a + (i && i.src ? i.src : 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='); }) : h; }
-const pgVer = el('button', { id: 'pgVer', className: 'dd', title: 'Прошлые версии страницы' }, el('span', { textContent: 'Версии' })); pgVer.setAttribute('aria-haspopup', 'menu'); $('pgRe').before(pgVer);
-pgVer.onclick = () => { const f = by(cur), l = f.hist || [], tm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); menu(pgVer, l.length ? [...l].reverse().map((v) => ({ text: tm(v.ts) + ', ' + v.why, fn: () => { keep(); patch(new Set([f.id]), (q) => ({ page: v.h, hist: [...(q.hist || []).filter((x) => x !== v), { h: q.page, ts: Date.now(), why: 'до возврата' }].slice(-6) })); pgDraw(); tell('Вернул версию ' + tm(v.ts) + '.'); } })) : [{ text: 'Прошлых версий пока нет', fn: () => {} }]); };
 /* ===================== 0.16: вопросы о проекте перед первой сборкой. Ответы хранятся в проекте, а не в артборде, поэтому отмена на артборде их не стирает ===================== */
 const QG = { project: 'Проект', audience: 'Для кого', goal: 'Цель страницы', content: 'Содержание', style: 'Стиль и тон', rules: 'Правила' };
 const QF = [
@@ -920,7 +919,7 @@ function askDraw(grab) {
   }
   pgDraw(); if (had) h.focus({ preventScroll: true });
 }
-const pgCtx = el('button', { id: 'pgCtx', className: 'dd', title: 'Что Claude знает о проекте: посмотреть и поправить', onclick: askOpen }, el('span', { textContent: 'Контекст' })); pgVer.before(pgCtx);
+const pgCtx = el('button', { id: 'pgCtx', className: 'dd', title: 'Что Claude знает о проекте: посмотреть и поправить', onclick: askOpen }, el('span', { textContent: 'Контекст' })); $('pgRe').before(pgCtx);
 $('pgCtx0').onclick = askOpen;
 /* --- правки клиента: раунды во вкладке панели (сама панель в блоке 0.13) --- */
 function jsonArr(t) { const a = t.indexOf('['), b = t.lastIndexOf(']'); if (a < 0 || b <= a) return []; try { const v = JSON.parse(t.slice(a, b + 1)); return Array.isArray(v) ? v : []; } catch { return []; } }
@@ -1044,11 +1043,12 @@ tLib.onclick = () => sideTab('lib'); tFb.onclick = () => sideTab('fb');
 const slimFit = () => { const t = $('tray'), h = t.querySelector('.head'); t.classList.toggle('slim', t.clientWidth < 700); t.classList.remove('slim2', 'slim3'); const ov = () => h.scrollWidth > h.clientWidth + 1; if (ov()) { t.classList.add('slim2'); if (ov()) t.classList.add('slim3'); } };
 new ResizeObserver(slimFit).observe($('tray')); new MutationObserver(slimFit).observe($('count'), { childList: true, characterData: true, subtree: true });
 $('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2'), slim3 = $('tray').classList.contains('slim3'); menu($('trayMore'), [{ cap: 'Открыть сайт' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null,
-  ...(slim ? [...(slim3 ? [{ text: 'Настройки', fn: () => openCfg() }] : []), { text: 'Записать экран', fn: () => recBtn.click() }, ...($('capBtn') ? [{ text: 'Захватить область на сайте', fn: () => $('capBtn').click() }] : []), null] : []),
+  { text: 'Новое окно', fn: () => setTimeout(() => winMenu($('trayMore')), 0) }, null,
+  ...(slim ? [...(slim3 ? [{ text: 'Развернуть на весь экран', fn: () => setMax('s') }, { text: 'Настройки', fn: () => openCfg() }] : []), { text: 'Записать экран', fn: () => recBtn.click() }, ...($('capBtn') ? [{ text: 'Захватить область на сайте', fn: () => $('capBtn').click() }] : []), null] : []),
   ...(PANEL ? [{ icon: 'out', text: 'Открыть на всю вкладку', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []),
   { icon: 'trash', text: 'Очистить лоток', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]); };
 function askAs(show, text) { if (!aiOn()) return run(text); bubble('me', esc(show)); CH.q.push(text); pump(); }
-function sideSync() { if (!sideSync.on) return; if (S.fb !== sideSync.fb) { sideSync.fb = S.fb; fbDraw(); } const n = S.notes.filter((q) => q.f === cur).length; if ($('vM').dataset.n !== String(n || '')) $('vM').dataset.n = n || ''; }
+function sideSync() { if (!sideSync.on) return; pageSync(); if (S.fb !== sideSync.fb) { sideSync.fb = S.fb; fbDraw(); } const n = S.notes.filter((q) => q.f === cur).length; if ($('vM').dataset.n !== String(n || '')) $('vM').dataset.n = n || ''; }
 
 /* --- правки клиента: раунды. Каждый созвон или письмо даёт раунд, правки закрываются по одной --- */
 const fbList = el('div', { id: 'fbL' }), fbT = el('textarea', { id: 'fbkT', rows: 3, placeholder: 'Транскрипт созвона, Loom или письмо клиента' }), fbGo = el('button', { type: 'button', id: 'fbkGo', className: 'dark', textContent: 'Найти правки' }), fbFile = el('input', { type: 'file', accept: '.txt,.vtt,.srt,.md,text/plain', hidden: true, id: 'fbkF' }), fbOne = el('input', { id: 'fbkOne', type: 'text', maxLength: 400, autocomplete: 'off', placeholder: 'Или одна правка: Hero: заголовок короче' });
@@ -1215,7 +1215,6 @@ function libDraw() {
       libGrid.append(libCard(m.name, el('i', { innerHTML: libSvg(m.items, 0) }), () => ({ items: m.items, full: false }), x)); } }
 }
 try { if (!localStorage.dock13) { localStorage.dock13 = '1'; localStorage.removeItem('dockV'); widths(); } } catch {}
-sideSync.on = true; sideSync();
 
 /* ===================== 0.14: играбельный тур. Курсор делает шаг по-настоящему, человек пробует сам или жмёт «Дальше» ===================== */
 const TOUR = { on: false, k: 0, prev: '', run: 0, busy: false, phase: '', base: null, pics: null, cnt: null, beat: 0 };

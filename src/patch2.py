@@ -93,6 +93,11 @@ r("const m = { tid: T.id, from: T.name || '', url: T.url || '', tags: T.tags || 
 r("  S = { ...S, items: [...S.items, ...add2] }; grow(); sel = new Set(add2.map((i) => i.id)); draw(); save();\n}","  S = { ...S, items: [...S.items, ...add2] }; grow(); sel = new Set(add2.map((i) => i.id)); draw(); save(); shelfUse(T);\n}")
 r("for (const T of tray) { if (filter && !T.tags.includes(filter)) continue;","for (const T of tray) { if ((filter && !T.tags.includes(filter)) || !shelfOk(T)) continue;")
 r("...(T.frames ? clipMenu(T) : []), { icon: 'trash', text: 'Убрать из лотка', fn:","...shelfMenu(T, more), ...(T.frames ? clipMenu(T) : []), { icon: 'trash', text: 'Убрать из лотка', fn:")
+r("function undoTray(old) { tell('Лоток пуст.');","function undoTray(old, say) { tell(say || 'Лоток пуст.');")
+# тащить картинку можно и в окно, а из окна обратно на артборд
+r("function lift(e, T) {","function lift(e, T, still) {")
+r("if (!go) put(T); else if (hit(q)) put(T, pt(q)); };","if (!go) { if (!still) put(T); return; } const d = !still && wnZone(q.clientX, q.clientY); if (d) wnAdd(picW(clean(T)), d); else if (hit(q)) put(T, pt(q)); };")
+r("stage.classList.toggle('over', hit(q)); };\n  const up = (q) =>","stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY)); };\n  const up = (q) =>")
 r("    box.append(el('div', { className: 'card' }, pic, el('div', { className: 'meta' }, tg, more)));","    box.append(shelfCard(T, el('div', { className: 'card' }, pic, el('div', { className: 'meta' }, tg, more))));")
 r(": 'Картинка-референс'}${i.name ? ' на место «' + i.name + '»' : ''} (${place(i, f)})\\n   Взять: ${i.tags?.length ? i.tags.map((t) => TAKE[t]).join(', ') : 'общее направление'}`",": i.gen ? 'Своя картинка, вставить в страницу как есть, адрес img:' + i.id : 'Картинка-референс'}${i.name ? ' на место «' + i.name + '»' : ''} (${place(i, f)})${i.gen ? '' : '\\n   Взять: ' + (i.tags?.length ? i.tags.map((t) => TAKE[t]).join(', ') : 'общее направление')}`")
 r("(i.from ? `\\n   Источник: ${i.from}${i.url ? ' ' + i.url : ''}` : '')","(i.from ? `\\n   Источник: ${i.from}${i.url ? ' ' + i.url : ''}` : '') + (i.css ? '\\n   Стили с сайта: ' + cssLine(i.css) : '')")
@@ -107,11 +112,11 @@ k="(i.it || '') + (i.rot || '')).join()"; assert s.count(k)>=1,s.count(k); s=s.r
 r("side.style.height = v ? clamp((innerHeight - 30) * (1 - split), 60, innerHeight - 320) + 'px'","side.style.height = v ? clamp(sideVH() || 250, 60, innerHeight - 320) + 'px'")
 r("const k = dockV() ? (q.clientY - 10) / (innerHeight - 30) : (q.clientX - 10) / (innerWidth - 30); split = clamp(swapped ? 1 - k : k, .22, .94); widths();","if (dockV()) { try { localStorage.sideVH = Math.round(clamp(swapped ? q.clientY - 14 : innerHeight - q.clientY - 14, 60, innerHeight - 320)); } catch {} return widths(); } const k = (q.clientX - 10) / (innerWidth - 30); split = clamp(swapped ? 1 - k : k, .22, .94); widths();")
 r("'Группа (Cmd+G)', group);","'Группа (Cmd+G)', group);\n    if (l.length && l.every((i) => i.t !== 'frame')) libBtn(b);")
-r("un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen')]; any = any || l.length > 0;","un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen' && !(i.lm && i.gid))]; any = any || l.length > 0;\n    for (const g of uniq(own.map((i) => i.lm && i.gid))) { const p = own.filter((i) => i.lm && i.gid === g); un.push({ ...bbox(p), id: p[0].id, t: 'lmod', name: p[0].lm, n: p.length }); }")
-r("    const row = (i, n) => {\n","    const row = (i, n) => {\n      if (i.t === 'lmod') return `${n + 1}. Секция «${i.name}» из библиотеки (${place(i, f)})\\n   Каркас секции: состав и расположение как на картинке, её тексты в списке ниже`;\n")
+r("un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen')]; any = any || l.length > 0;","un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen' && !(i.lm && i.gid))]; any = any || l.length > 0;\n    for (const g of uniq(own.map((i) => i.lm && i.gid))) { const p = own.filter((i) => i.lm && i.gid === g); un.push({ ...bbox(p), id: p[0].id, t: 'lmod', name: p[0].lm, pg: p[0].pg, n: p.length }); }")
+r("    const row = (i, n) => {\n","    const row = (i, n) => {\n      if (i.t === 'lmod') return i.pg ? `${n + 1}. Секция «${i.name}» с уже собранной страницы (${place(i, f)})\\n   Сохрани её вид и тексты, меняй только то, о чём сказано в заметках` : `${n + 1}. Секция «${i.name}» из библиотеки (${place(i, f)})\\n   Каркас секции: состав и расположение как на картинке, её тексты в списке ниже`;\n")
 r("pens = own.filter((i) => i.t === 'pen')","pens = own.filter((i) => i.t === 'pen' && !(i.lm && i.gid))")
 r("if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) restore();","if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }")
-s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+open(ROOT+'more.js',encoding='utf8').read()+'}\n'
+s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js'))+'}\n'
 r("Начни собирать, бриф сложится сам.\\n') + body","Начни собирать, бриф сложится сам.\\n') + sec('Контекст проекта', ctxLines()) + body")
 open(O+'app.js','w',encoding='utf8').write(s)
 s=open(B+'app.html',encoding='utf8').read()
