@@ -469,6 +469,8 @@ body.rsz iframe{pointer-events:none}body.rsz{user-select:none;-webkit-user-selec
 #lnk ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}.lkc{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.lkc code{flex:1;min-width:0;max-height:76px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--soft);font:12px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
 #lnk .row{display:flex;align-items:center;gap:8px}#lnk .sp{flex:1}#lnk button{height:40px;padding:0 14px;border-radius:10px;font-weight:600;white-space:nowrap}#lnk .plain{background:var(--soft)}#lnk .dark{background:var(--ink);color:#fff}
 #lkSt{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}#lkSt::before,.lkb[data-s=on]::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#98a1a3}#lkSt[data-s=on]::before,.lkb[data-s=on]::before{background:#1f9d55}#lkSt[data-s=bad]::before{background:var(--hot)}.lkb[data-s=on]::before{display:inline-block;margin-right:6px}
+/* цель замены картинки на странице, взятой по ссылке */
+#webT{position:absolute;z-index:3;border:3px solid var(--hot,#ff5a36);background:rgba(255,90,54,.12);pointer-events:none}
 
 #fb{border:0;border-radius:16px;padding:0;width:min(460px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(22,24,26,.35);color:var(--ink)}#fb::backdrop{background:rgba(22,24,26,.45)}
 #fb form{display:flex;flex-direction:column;gap:12px;padding:20px}#fb h2{margin:0;font-size:18px}#fb p{margin:0;color:var(--mut);font-size:14px}
@@ -1971,10 +1973,15 @@ const pathOf = (i) => {
   for (let k = 1; k < p.length - 1; k++) d += `Q${f(p[k][0])} ${f(p[k][1])} ${f((p[k][0] + p[k + 1][0]) / 2)} ${f((p[k][1] + p[k + 1][1]) / 2)}`;
   return d + 'L' + p[p.length - 1].map(f).join(' ');
 };
-const fam = (i) => (i.ff ? `'${i.ff}', ` : '') + FONT, wt = (i) => i.fw || (i.fs >= 40 ? 700 : 400);
+const fam = (i) => (i.ff ? (gen.test(i.ff) ? i.ff : `'${i.ff}'`) + ', ' : '') + FONT, wt = (i) => i.fw || (i.fs >= 40 ? 700 : 400);
+const gen = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[\w-]+|emoji|math)$/;
+let grN = 0; const grad = (i) => { const g = i.gr; if (!g || g.f !== i.fill) return null; const id = 'gr' + ++grN, st = g.s.map(([c, o, p]) => `<stop offset="${p}" stop-color="${c}" stop-opacity="${o}"/>`).join(''); if (g.k === 'r') return [`url(#${id})`, `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${g.a[0] * i.w} ${g.a[1] * i.h}) scale(${i.w * .7071} ${i.h * .7071})">${st}</radialGradient></defs>`]; const a = g.a * Math.PI / 180, l = (Math.abs(i.w * Math.sin(a)) + Math.abs(i.h * Math.cos(a))) / 2, x = Math.sin(a) * l, y = -Math.cos(a) * l; return [`url(#${id})`, `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${i.w / 2 - x}" y1="${i.h / 2 - y}" x2="${i.w / 2 + x}" y2="${i.h / 2 + y}">${st}</linearGradient></defs>`]; };
+const rrPath = (x, y, w, h, r) => { const m = Math.min(w, h) / 2, [a, b, c, d] = r.map((v) => clamp(v, 0, Math.max(0, m))); return `M${x + a} ${y}H${x + w - b}A${b} ${b} 0 0 1 ${x + w} ${y + b}V${y + h - c}A${c} ${c} 0 0 1 ${x + w - c} ${y + h}H${x + d}A${d} ${d} 0 0 1 ${x} ${y + h - d}V${y + a}A${a} ${a} 0 0 1 ${x + a} ${y}Z`; };
+const webRect = (i, fill) => { const { w, h } = i, r = i.rr || Array(4).fill(i.r || 0), g = grad(i), op = i.op ?? 1; return (g ? g[1] : '') + (i.sh || []).slice().reverse().map(([x, y, b, s, c, o]) => w + 2 * s > 0 && h + 2 * s > 0 ? `<path d="${rrPath(x - s, y - s, w + 2 * s, h + 2 * s, r.map((v) => (v ? Math.max(0, v + s) : 0)))}" fill="${c}" fill-opacity="${o * Math.min(1, op)}"${b ? ` style="filter:blur(${b / 2}px)"` : ''}/>` : '').join('') + `<path d="${rrPath(0, 0, w, h, r)}" fill="${g ? g[0] : fill}"${op < 1 ? ` fill-opacity="${op}"` : ''}${i.st ? ` stroke="${i.st}" stroke-width="${i.sw}"${i.so ? ` stroke-opacity="${i.so}"` : ''}` : ''}${i.fl ? ` style="filter:${esc(i.fl)}"` : ''}/>`; };
 const inner = (i) => {
   const { w, h } = i, fill = i.fill || '#c9cfd0';
   if (i.t === 'frame') return `<rect width="${w}" height="${h}" fill="${i.fill || '#ffffff'}"/>`;
+  if (i.t === 'rect' && (i.gr || i.sh || i.rr || i.fl || i.so)) return webRect(i, fill);
   if (i.t === 'rect') return `<rect width="${w}" height="${h}" fill="${fill}"${i.op != null && i.op < 1 ? ` fill-opacity="${i.op}"` : ''}${i.r ? ` rx="${Math.min(i.r, w / 2, h / 2)}"` : ''}${i.st ? ` stroke="${i.st}" stroke-width="${i.sw}"` : ''}/>`;
   if (i.t === 'ellipse') return `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${fill}"/>`;
   if (i.t === 'poly' || i.t === 'star') return `<polygon points="${(i.t === 'poly' ? [[.5, 0], [1, 1], [0, 1]] : star(5, .2)).map((p) => (p[0] * w).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}" fill="${fill}"/>`;
@@ -1983,12 +1990,12 @@ const inner = (i) => {
     if (i.t === 'arrow') { const [a, b] = i.pts.map((p) => [p[0] * w, p[1] * h]), g = Math.atan2(b[1] - a[1], b[0] - a[0]), l = 8 + i.sw * 3; head = `M${b[0] - l * Math.cos(g - .5)} ${b[1] - l * Math.sin(g - .5)}L${b[0]} ${b[1]}L${b[0] - l * Math.cos(g + .5)} ${b[1] - l * Math.sin(g + .5)}`; }
     return `<path d="${d}${head}" fill="none" stroke="transparent" stroke-width="${i.sw + 14}"/><path d="${d}${head}" fill="none" stroke="${c}" stroke-width="${i.sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
-  if (i.t === 'text') { const lh = i.lh || 1.2, X = i.al === 'c' ? w / 2 : 0; return `<rect width="${w}" height="${h}" fill="transparent"/><text font-family="${esc(fam(i))}" font-size="${i.fs}" font-weight="${wt(i)}"${i.it ? ' font-style="italic"' : ''} fill="${i.fill || '#16181a'}"${i.op != null && i.op < 1 ? ` fill-opacity="${i.op}"` : ''}${X ? ' text-anchor="middle"' : ''}>${i.text.split('\n').map((l, k) => `<tspan x="${X}" y="${(i.fs * (.95 + k * lh)).toFixed(1)}"${i.lw?.[k] && l.length > 1 ? ` textLength="${(i.lw[k] * w).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ""}>${esc(l) || ' '}</tspan>`).join('')}</text>`; }
+  if (i.t === 'text') { const lh = i.lh || 1.2, X = i.al === 'c' ? w / 2 : 0, g = i.gr && grad(i); return `<rect width="${w}" height="${h}" fill="transparent"/>${g ? g[1] : ''}<text${i.ls ? ` letter-spacing="${i.ls}"` : ''}${i.un ? ' text-decoration="underline"' : ''}${i.fv ? ` style="${esc(i.fv)}"` : ''} font-family="${esc(fam(i))}" font-size="${i.fs}" font-weight="${wt(i)}"${i.it ? ' font-style="italic"' : ''} fill="${g ? g[0] : i.fill || '#16181a'}"${i.op != null && i.op < 1 ? ` fill-opacity="${i.op}"` : ''}${X ? ' text-anchor="middle"' : ''}>${i.text.split('\n').map((l, k) => `<tspan x="${X}" y="${(i.fs * (.95 + k * lh)).toFixed(1)}"${i.lw?.[k] && l.length > 1 ? ` textLength="${(i.lw[k] * w).toFixed(1)}" lengthAdjust="${i.web ? 'spacing' : 'spacingAndGlyphs'}"` : ""}>${esc(l) || ' '}</tspan>`).join('')}</text>`; }
   if (i.t === 'slot') { const fs = clamp(Math.min(w / 14, h / 4), 12, 28); return `<rect width="${w}" height="${h}" fill="${i.fill || '#f1f3f3'}" stroke="#8a9193" stroke-width="2" stroke-dasharray="10 8"/><text x="${w / 2}" y="${h / 2 + fs * .35}" text-anchor="middle" font-family="${FONT}" font-size="${fs}" fill="#565d5f">${esc(i.text || 'Drop a reference here')}</text>`; }
   if (i.t === 'fig' && i.src) return `<image href="${esc(i.src)}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
   if (i.t === 'fig') return `<rect width="${w}" height="${h}" fill="transparent"/><svg width="${w}" height="${h}" viewBox="0 0 ${i.vw} ${i.vh}" preserveAspectRatio="none" overflow="visible">${i.svg}</svg>`;
   if (i.t === 'img' && i.vec) return `<svg width="${w}" height="${h}" viewBox="0 0 ${i.vw} ${i.vh}" preserveAspectRatio="xMidYMid ${i.fit || 'slice'}">${i.vec}</svg>`;
-  if (i.t === 'img') return `<image href="${esc(i.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${i.fit || 'slice'}"${i.r ? ` style="clip-path:inset(0 round ${i.r}px)"` : ''}/>${i.frames ? clipBadge(w, h) : ''}`;
+  if (i.t === 'img') return `<image href="${esc(i.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${i.fit || 'slice'}"${i.op != null && i.op < 1 ? ` opacity="${i.op}"` : ''}${i.r || i.rr || i.fl ? ` style="${i.r || i.rr ? `clip-path:inset(0 round ${i.rr ? i.rr.map((v) => v + 'px').join(' ') : i.r + 'px'});` : ''}${i.fl ? 'filter:' + esc(i.fl) : ''}"` : ''}/>${i.frames ? clipBadge(w, h) : ''}`;
   return '';
 };
 const same = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((n) => n === 'x' || n === 'y' || a[n] === b[n]); };
@@ -2155,7 +2162,7 @@ addEventListener('pointerdown', (e) => { if (mNode && !mNode.contains(e.target) 
 $('frameBtn').onclick = () => menu($('frameBtn'), [
   ...frames().map((f) => ({ text: f.name + (f.id === cur ? ' (open)' : ''), fn: () => { cur = f.id; sel = new Set(); fit(); draw(); } })), null,
   { icon: 'dup', text: 'Duplicate this artboard', fn: () => dupFrame(by(cur)) }, { icon: 'plus', text: 'New web page, 1440', fn: () => newFrame(false) }, { icon: 'phone', text: 'New mobile screen, 390 × 844', fn: () => newFrame(true) }, { text: 'New page, 1920', fn: () => { newFrame(false); patch(new Set([cur]), () => ({ w: 1920 })); fit(); } }, { text: 'Artboard name and size', fn: () => sizeDlg() },
-  { icon: 'link', text: 'Paste an artboard from Figma', key: 'Cmd+V', fn: () => tell('Select the artboard in Figma, press Cmd+C, click here and press Cmd+V. Pasting again updates the blocks.') }, { input: 'Rename, Enter', value: by(cur).name, fn: (v) => { keep(); patch(new Set([cur]), () => ({ name: v })); } }, null,
+  { icon: 'tab', text: 'Import a live page by link', key: 'Cmd+V', fn: () => tell('Copy the page address, click here and press Cmd+V. The whole page lands on the artboard as layers.') }, { icon: 'link', text: 'Paste an artboard from Figma', key: 'Cmd+V', fn: () => tell('Select the artboard in Figma, press Cmd+C, click here and press Cmd+V. Pasting again updates the blocks.') }, { input: 'Rename, Enter', value: by(cur).name, fn: (v) => { keep(); patch(new Set([cur]), () => ({ name: v })); } }, null,
   { icon: 'trash', text: 'Delete this artboard', fn: () => { if (frames().length < 2) return tell('This is the only artboard, keeping it.'); sel = new Set([cur]); del(); fit(); } }
 ]);
 $('skillBtn').onclick = () => menu($('skillBtn'), [
@@ -2182,7 +2189,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (tool === 'move') {
     const g = e.target.closest('[data-id]'), i = g && by(+g.dataset.id);
     if (i && i.t !== 'frame') {
-      const ids = expand(new Set([i.id]));
+      const ids = deepIds(i, e);
       if (e.shiftKey) { ids.forEach((k) => (sel.has(k) ? sel.delete(k) : sel.add(k))); return draw(); }
       if (!sel.has(i.id)) sel = ids;
       const f = frames().find((q) => inside(i, q)); if (f) cur = f.id;
@@ -2310,7 +2317,8 @@ async function take(src, name) {
   try { return { ...flat(await load(u)), name }; } finally { URL.revokeObjectURL(u); }
 }
 /* кладём из лотка: картинку или блок со всеми слоями */
-function put(T, p) {
+function put(T, p, top) {
+  const on = !top && !T.parts && (p ? webHit(p) : webSel()); if (on) return webSwap(on, T, p);
   const f = (p && frames().find((q) => p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h)) || by(cur); cur = f.id;
   const free = S.items.filter((i) => i.t === 'slot' && inside(i, f)).sort((a, b) => a.y - b.y), slot = p ? [...S.items].reverse().find((i) => i.t === 'slot' && p.x >= i.x && p.x <= i.x + i.w && p.y >= i.y && p.y <= i.y + i.h) : selItems().find((i) => i.t === 'slot') || free[0];
   const m = { tid: T.id, from: T.name || '', url: T.url || '', tags: T.tags || [], ...(T.css ? { css: T.css } : {}), ...(slot ? { name: slot.text || '', note: slot.note || '', ...(slot.link ? { link: slot.link } : {}), ...(slot.mo ? { mo: 1 } : {}), ...(slot.fid ? { fid: slot.fid, was: slot.was } : {}) } : {}) };
@@ -2366,7 +2374,7 @@ bus.onmessage = async ({ data: m }) => {
 function lift(e, T, still) {
   const x0 = e.clientX, y0 = e.clientY; let gh = null;
   const hit = (q) => { const b = stage.getBoundingClientRect(); return !stage.hidden && q.clientX > b.left && q.clientX < b.right && q.clientY > b.top && q.clientY < b.bottom; };
-  const mv = (q) => { if (!gh && Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return; if (!gh) { gh = el('div', { id: 'ghost' }, el('img', { src: face(T), alt: '' })); document.body.append(gh); } gh.style.left = q.clientX + 'px'; gh.style.top = q.clientY + 'px'; stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY)); };
+  const mv = (q) => { if (!gh && Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return; if (!gh) { gh = el('div', { id: 'ghost' }, el('img', { src: face(T), alt: '' })); document.body.append(gh); } gh.style.left = q.clientX + 'px'; gh.style.top = q.clientY + 'px'; stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY)); webAim(hit(q) ? q : null); };
   const up = (q) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); stage.classList.remove('over'); const go = !!gh; gh?.remove(); if (q.type === 'pointercancel') return; if (!go) { if (!still) put(T); return; } const d = !still && wnZone(q.clientX, q.clientY); if (d) wnAdd(picW(clean(T)), d); else if (hit(q)) put(T, pt(q)); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
@@ -2427,6 +2435,7 @@ async function fromFigma(html, D0) {
 }
 addEventListener('paste', async (e) => { if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; const fh = e.clipboardData.getData('text/html'), sv = e.clipboardData.getData('text/plain').trim(); if (Figma.is(fh)) { e.preventDefault(); return figPaste(fh); }
   if (figLink(sv)) { e.preventDefault(); return figByLink(sv); }
+  if (webUrl(sv)) { e.preventDefault(); return webPaste(sv); }
   if (/^<svg[\s>]/i.test(sv) && /<\/svg>$/i.test(sv)) { e.preventDefault(); const u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv); try { const m = await load(u); return put({ src: u, w: m.naturalWidth || 400, h: m.naturalHeight || 300, name: 'SVG' }); } catch { return tell('This SVG did not open.'); } } const f = [...e.clipboardData.files].filter((q) => q.type.startsWith('image/')); if (f.length) { e.preventDefault(); return (await files(f)).forEach((i) => put({ ...i, name: 'Screenshot' })); } const t = e.clipboardData.getData('text/plain').trim(); if (t) { const r = stage.getBoundingClientRect(), i = { t: 'text', fs: by(cur).m ? 16 : 24, text: t.slice(0, 2000) }; add({ ...i, x: R((r.width / 3 - view.x) / view.z), y: R((r.height / 3 - view.y) / view.z), ...measure(i) }); } });
 
 /* голос и команды */
@@ -2510,7 +2519,7 @@ function brief() {
 const showMd = (m) => { if (editing) endEdit(); $('md').hidden = !m; stage.hidden = m; $('page').hidden = true; $('vP').setAttribute('aria-pressed', false); $('vM').setAttribute('aria-pressed', m); $('vS').setAttribute('aria-pressed', !m); if (m) mdDraw(true); else over(); };
 $('vS').onclick = () => showMd(false); $('vM').onclick = () => showMd(true);
 const dl = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-const svgOut = () => { const fs = scope(), b = bbox(fs), g = fs.length > 1 ? 40 : 0, link = S.items.filter((i) => i.a && fs.some((f) => f.id === i.a)); return { w: b.w + g * 2, h: b.h + g * 2, s: `<svg xmlns="${NS}" width="${b.w + g * 2}" height="${b.h + g * 2}" viewBox="${b.x - g} ${b.y - g} ${b.w + g * 2} ${b.h + g * 2}">` + (g ? `<rect x="${b.x - g}" y="${b.y - g}" width="100%" height="100%" fill="#e6e9e9"/>` : '') + [...fs, ...S.items.filter((i) => fs.some((f) => inside(i, f))), ...link].map((i) => { const own = i.t === 'frame' || i.a ? null : fs.find((f) => inside(i, f)); return `<g${own ? ` clip-path="url(#xc${own.id})"` : ''}><g id="${esc(i.name || i.text || NAMES[i.t] || 'item')}" transform="translate(${i.x} ${i.y})${i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''}">${inner(i)}</g></g>`; }).join('') + '<defs>' + fs.map((f) => `<clipPath id="xc${f.id}" clipPathUnits="userSpaceOnUse"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/></clipPath>`).join('') + '</defs></svg>' }; };
+const svgOut = () => { const fs = scope(), b = bbox(fs), g = fs.length > 1 ? 40 : 0, link = S.items.filter((i) => i.a && fs.some((f) => f.id === i.a)); return { w: b.w + g * 2, h: b.h + g * 2, s: `<svg xmlns="${NS}" width="${b.w + g * 2}" height="${b.h + g * 2}" viewBox="${b.x - g} ${b.y - g} ${b.w + g * 2} ${b.h + g * 2}">` + webCss(fs) + (g ? `<rect x="${b.x - g}" y="${b.y - g}" width="100%" height="100%" fill="#e6e9e9"/>` : '') + [...fs, ...S.items.filter((i) => fs.some((f) => inside(i, f))), ...link].map((i) => { const own = i.t === 'frame' || i.a ? null : fs.find((f) => inside(i, f)); return `<g${own ? ` clip-path="url(#xc${own.id})"` : ''}><g id="${esc(i.name || i.text || NAMES[i.t] || 'item')}" transform="translate(${i.x} ${i.y})${i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''}">${inner(i)}</g></g>`; }).join('') + '<defs>' + fs.map((f) => `<clipPath id="xc${f.id}" clipPathUnits="userSpaceOnUse"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/></clipPath>`).join('') + '</defs></svg>' }; };
 async function png() { const o = svgOut(), k = Math.min(1, 7000 / Math.max(o.w, o.h)), u = URL.createObjectURL(new Blob([o.s], { type: 'image/svg+xml' })), im = await load(u), c = canv(o.w * k, o.h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return new Promise((y) => c.toBlob(y, 'image/png')); }
 async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = el('textarea', { value: t }); document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
 async function giveCopy() { const n = by(cur).m ? 'app' : slug(by(cur).name); const ok = await copyText(brief()); try { dl(await png(), n + '.png'); } catch {} tell(ok ? 'Brief copied, artboard image downloaded. Paste both into Claude.' : 'Image downloaded, take the brief from the tab ' + n + '.md.'); }
@@ -2531,7 +2540,7 @@ restore(true).then(async () => { const l = await tdb('readonly', (s) => s.getAll
 /* пока Набросок открыт, на страницах включён захват */
 if (globalThis.chrome?.storage) { const beat = () => chrome.storage.local.set({ beat: Date.now() }).catch(() => {}); beat(); setInterval(beat, 20000); addEventListener('pagehide', () => chrome.storage.local.set({ beat: 0 })); }
 if (location.hash === '#mic') navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); tell('Microphone allowed. You can close this tab and go back to the panel.', true); }, () => tell('Chrome blocked the microphone. Check the icon in the address bar.', true));
-document.fonts?.ready.then(() => { const t = new Set(S.items.filter((i) => i.t === 'text' && !i.bk).map((i) => i.id)); if (t.size && !drag && !editing) patch(t, (i) => measure(i)); });
+document.fonts?.ready.then(() => { const t = new Set(S.items.filter((i) => i.t === 'text' && !i.bk && !i.web).map((i) => i.id)); if (t.size && !drag && !editing) patch(t, (i) => measure(i)); });
 /* Набросок 0.3: перенос с сайтов, вектор, точная вставка из Figma, чат с Claude и голос */
 const CFG = { key: '', code: '', ws: '', model: 'claude-sonnet-5-6', figma: '', lang: 'ru-RU', oai: '', imodel: 'gpt-image-2.5-flare' };
 function wsHead() { return CFG.ws ? { 'anthropic-workspace-id': CFG.ws } : {}; }
@@ -2565,7 +2574,7 @@ for (const t of ['pointermove', 'pointerdown', 'pointerover']) addEventListener(
 const cg = $('cg');
 const spot = (m) => { const k = (m.dpr || 1) / devicePixelRatio; return cal ? { x: m.sx * k - cal.x, y: m.sy * k - cal.y } : { x: (m.cx - m.iw) * k - 9, y: m.cy * k - 40 }; };
 const mine = (p) => document.visibilityState === 'visible' && p.x >= 0 && p.y >= 0 && p.x <= innerWidth && p.y <= innerHeight;
-const light = (p) => { const n = mine(p) && document.elementFromPoint(p.x, p.y), z = n ? zone(n) : null; if (z !== lit) { unlit(); lit = z; lit?.classList.add('over'); } return z; };
+const light = (p) => { const n = mine(p) && document.elementFromPoint(p.x, p.y), z = n ? zone(n) : null; if (z !== lit) { unlit(); lit = z; lit?.classList.add('over'); } webAim(z === stage ? { clientX: p.x, clientY: p.y } : null); return z; };
 async function dropAt(m) {
   const t0 = performance.now(); cg.hidden = true; await new Promise((y) => setTimeout(y, 240));
   const p = ptr && ptr.t >= t0 - 40 ? { x: ptr.x, y: ptr.y } : spot(m); try { localStorage.cal = JSON.stringify(cal); } catch {}
@@ -2960,7 +2969,7 @@ async function buildRun(from, asked) {
     content.push({ type: 'text', text: `Страница: «${f.name}». Ширина макета ${f.w}px${f.m ? ', это мобильный экран' : ''}.\n\nБриф дизайнера:\n${brief()}` });
     try { content.push({ type: 'text', text: 'Набросок артборда целиком:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await snapJpg() } }); } catch {}
     let n = 0; for (const i of l.filter((q) => q.t === 'fig' && q.src).slice(0, 4)) await pic(`Готовая секция из Figma «${i.name || ''}». Воспроизвести как есть:`, i.src, 1400);
-    for (const i of l.filter((q) => q.t === 'img' && !q.bk)) { if (n >= 8) break; if (await pic(i.gen ? `Своя картинка дизайнера, адрес img:${i.id}. Вставь её в страницу на это место тегом <img src="img:${i.id}">` : `Reference${i.name ? ' на место «' + i.name + '»' : ''}${i.from ? ', ' + i.from : ''}${i.tags?.length ? '. Взять: ' + i.tags.map(takeName).join(', ') : ''}${cmt(i) ? '. Заметка: ' + cmt(i) : ''}`, i.src)) n++; }
+    for (const i of l.filter((q) => q.t === 'img' && !q.bk && (!q.web || q.nw))) { if (n >= 8) break; if (await pic(i.gen ? `Своя картинка дизайнера, адрес img:${i.id}. Вставь её в страницу на это место тегом <img src="img:${i.id}">` : `Reference${i.name ? ' на место «' + i.name + '»' : ''}${i.from ? ', ' + i.from : ''}${i.tags?.length ? '. Взять: ' + i.tags.map(takeName).join(', ') : ''}${cmt(i) ? '. Заметка: ' + cmt(i) : ''}`, i.src)) n++; }
     clipsFor(f, content);
   }
   if (pjFiles().length) content.push({ type: 'text', text: 'Документы проекта, которые приложил дизайнер. Это материал и правила для страницы. Если пункт раздела «Контекст проекта» спорит с документом, прав пункт: дизайнер его проверил.\n\n' + docText(pjFiles(), 60000) });
@@ -4126,7 +4135,7 @@ pgVer.onclick = () => { const l = pgList(by(cur)), tm = (t) => new Date(t).toLoc
 function pgSync() {
   const l = pgList(by(cur)), k = l.findIndex((v) => v.on); pgVs.hidden = PG.busy || l.length < 1; pgVer.textContent = 'Version ' + (k + 1) + ' of ' + l.length; vPrev.disabled = k < 1; vNext.disabled = k >= l.length - 1; pgPk.disabled = pgSend.disabled = PG.busy; pgView.hidden = $('pgFrame').hidden; zm.hidden = pgView.hidden; if (pgView.hidden || PG.busy) pgPick.hidden = true; if (!pgView.hidden) pgFit();
 }
-function pageSync() { wnPages(); for (const f of frames()) for (const h of f.fonts || []) if (!document.querySelector(`link[href="${CSS.escape(h)}"]`)) document.head.append(el('link', { rel: 'stylesheet', href: h })); if (!$('page').hidden && !PG.busy && !$('pgHave').hidden && by(cur) && PV.src !== (by(cur).page || '')) pgDraw(); }
+function pageSync() { wnPages(); webFontsOn(); for (const f of frames()) for (const h of f.fonts || []) if (!document.querySelector(`link[href="${CSS.escape(h)}"]`)) document.head.append(el('link', { rel: 'stylesheet', href: h })); if (!$('page').hidden && !PG.busy && !$('pgHave').hidden && by(cur) && PV.src !== (by(cur).page || '')) pgDraw(); }
 
 /* --- страница обратно на артборд: каждая секция отдельной группой, тексты живые --- */
 function domCol(win) { const x = win.document.createElement('canvas').getContext('2d', { willReadFrequently: true }); return (c) => { if (!c || c === 'transparent') return null; x.clearRect(0, 0, 1, 1); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1); const [r, g, b, a] = x.getImageData(0, 0, 1, 1).data; return a < 8 ? null : { hex: '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''), op: +(a / 255).toFixed(2) }; }; }
@@ -4258,6 +4267,96 @@ function linkOpen() {
   lkShow(); LK.d.showModal();
 }
 if (LK.ext) { addEventListener('focus', () => { LK.focus = Date.now(); lkScan(); }); setInterval(lkScan, 4000); lkScan(); }
+/* ===================== 0.21: готовая страница по ссылке. Вставил адрес, вся страница легла на артборд слоями, картинки меняются на месте ===================== */
+const WEB = { busy: false, win: 0, stop: false }, webExt = () => !!(globalThis.chrome?.runtime?.id && chrome.windows && chrome.scripting);
+const webUrl = (t) => (/^https?:\/\/[^\s<>"']+$/i.test(t) && !/^https?:\/\/[^/]*figma\.com\/(design|file|proto|board)/i.test(t) ? t : '');
+const webNote = (t, act, fn) => { tell(t); const b = el('button', { textContent: act, onclick: () => { $('say').hidden = true; fn(); } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 9000); };
+const webText = (t) => { const r = stage.getBoundingClientRect(), i = { t: 'text', fs: by(cur).m ? 16 : 24, text: t.slice(0, 2000) }; add({ ...i, x: R((r.width / 3 - view.x) / view.z), y: R((r.height / 3 - view.y) / view.z), ...measure(i) }); };
+async function webPaste(u) {
+  if (/\.(png|jpe?g|webp|gif|avif|svg)(\?[^/]*)?$/i.test(u)) try { return put({ ...(await take(u, host(u))), url: u }); } catch {}
+  if (!webExt()) return webNote('Only the extension can bring in a whole page by its link: a browser does not let a website read other sites.', 'Paste the link as text', () => webText(u)); return webOpen(u);
+}
+
+/* --- окно со страницей: открыть, прокрутить, прочитать, закрыть --- */
+async function webOpen(u) {
+  if (WEB.busy) return tell('Already importing a page, give it a moment.'); WEB.busy = true; WEB.stop = false; const mob = !!by(cur).m, W = mob ? 390 : 1440; let win = null, tab = 0;
+  const sleep = (ms) => new Promise((y) => setTimeout(y, ms)), gone = (id) => { if (id === win?.id) { WEB.stop = true; win = null; } }, own = (t) => Object.assign(new Error(t), { own: true });
+  const run = async (fn, ...args) => { if (WEB.stop) throw own('The window was closed, import stopped.'); try { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab }, func: fn, args }); return r?.result; } catch (x) { if (WEB.stop) throw own('The window was closed, import stopped.'); throw x; } };
+  try {
+    tell('Opening the page in its own window. It closes by itself.', true); const sw = screen.availWidth || 1440, sh = screen.availHeight || 900;
+    const o = { url: u, type: 'popup', focused: true }; win = await chrome.windows.create({ ...o, width: R(mob ? 520 : Math.min(1456, sw)), height: R(Math.min(980, sh)), left: screen.availLeft || 0, top: screen.availTop || 0 }).catch(() => chrome.windows.create(o)); tab = win.tabs[0].id; chrome.windows.onRemoved.addListener(gone);
+    // Ширина страницы ровно 1440 или 390 на любом экране: недостающее добирает масштаб, и он действует только в этом окне.
+    await chrome.tabs.setZoomSettings(tab, { scope: 'per-tab' }).catch(() => {}); const t0 = Date.now(); let st = null;
+    while (Date.now() - t0 < 25000 && !WEB.stop) { st = await chrome.tabs.get(tab).catch(() => null); if (!st || (st.status === 'complete' && st.url !== 'about:blank')) break; await sleep(200); }
+    for (let k = 0; k < 3; k++) { const w = await run(() => innerWidth); if (Math.abs(w - W) < 1) break; await chrome.tabs.setZoom(tab, clamp((await chrome.tabs.getZoom(tab)) * w / W, .25, 5)); await sleep(350); }
+    await chrome.scripting.executeScript({ target: { tabId: tab }, files: ['page.js'] }); tell('Scrolling the page so everything loads', true); await run(() => __nabroPage.prep());
+    tell('Turning the page into layers', true); const d = await run(() => __nabroPage.read()); if (!d?.parts?.length) throw own('The page opened empty, there is nothing to import.');
+    const parts = d.parts, blobs = [...new Set(parts.flatMap((p) => p.list || []).filter((q) => q.startsWith('blob:')))]; for (const b of blobs.slice(0, 40)) { const v = await run((q) => __nabroPage.local(q), b); for (const p of parts) if (p.list) p.list = p.list.map((q) => (q === b ? v : q)).filter(Boolean); }
+    let n = 0; const pics = parts.filter((p) => p.t === 'img'), got = new Map(), one = async () => { while (pics.length) { const p = pics.shift(); try { Object.assign(p, await webPic(p, got)); } catch (x) { p.bad = true; } if (!(++n % 5)) tell('Getting images: ' + n, true); } }; await Promise.all(Array.from({ length: 6 }, one)); const fonts = await webFonts(d);
+    // Видео, canvas и картинки, которые сайт не отдал файлом, снимаем с экрана.
+    const need = parts.filter((p) => p.t === 'shot' || (p.bad && p.n != null)).sort((a, b) => a.y - b.y), vh = await run(() => innerHeight), rounds = []; for (const p of need) { const g = rounds.find((q) => p.y + Math.min(p.h, vh) <= q[0].y + vh - 8 && q.every((z) => p.x >= z.x + z.w || p.x + p.w <= z.x || p.y >= z.y + z.h || p.y + p.h <= z.y)); g ? g.push(p) : rounds.push([p]); }
+    let last = 0; for (const g of rounds.slice(0, 30)) { tell('Capturing video and graphics', true); const v = await run((l) => __nabroPage.show(l), g.map((p) => p.n)); await sleep(Math.max(0, 560 - (Date.now() - last))); last = Date.now(); try { const im = await load(await chrome.tabs.captureVisibleTab(win.id, { format: 'png' })), k = im.naturalWidth / v.vw; for (const p of g) { const h = Math.min(p.h, v.y + v.vh - p.y); if (h < 2) continue; const c = canv(p.w * k, h * k); c.getContext('2d').drawImage(im, p.x * k, (p.y - v.y) * k, p.w * k, h * k, 0, 0, c.width, c.height); Object.assign(p, { t: 'img', src: c.toDataURL('image/webp', .92), h, fit: 'slice', bad: false, rot: undefined }); } } catch (x) { if (WEB.stop) throw own('The window was closed, import stopped.'); console.warn(x); } } await run(() => __nabroPage.hide()).catch(() => {});
+    webLay(d, parts.filter((p) => !p.bad && p.t !== 'shot'), fonts, mob, u, parts.filter((p) => p.bad || p.t === 'shot').length);
+  } catch (x) { console.warn(x); $('say').hidden = true; tell(x.own ? x.message : /Cannot access|error page|chrome:|extensions gallery|webstore/i.test(x.message) ? 'This page did not open, or the browser does not allow reading it.' : 'Could not import the page. Check the address and try again.'); }
+  chrome.windows.onRemoved.removeListener(gone); if (win) chrome.windows.remove(win.id).catch(() => {}); WEB.busy = false;
+}
+
+/* --- картинки и шрифты --- */
+const webB64 = (b) => new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(r.result); r.onerror = () => n(r.error); r.readAsDataURL(b); });
+const webGet = async (u, re) => { const q = await fetch(u, { credentials: 'include', signal: AbortSignal.timeout(15000) }); if (!q.ok) throw new Error('http ' + q.status); const b = await q.blob(); if (b.type && !re.test(b.type)) throw new Error(b.type); return b; };
+async function webFile(l, got) { for (const u of l) { if (!got.has(u)) got.set(u, (async () => { let src = u, size = u.length; if (!u.startsWith('data:')) { let b = await webGet(u, /^image\/|octet-stream|^text\/(xml|plain)/); if (/\.svg(\?|#|$)/i.test(u) && !/svg/.test(b.type)) b = new Blob([b], { type: 'image/svg+xml' }); src = await webB64(b); size = b.size; } const im = await load(src); return { im, src, size, svg: /^data:image\/svg/.test(src), out: new Map() }; })()); try { return await got.get(u); } catch {} } throw new Error('img'); }
+const webPos = (v, free) => (/%/.test(v || '50%') ? free * (parseFloat(v || '50%') / 100) : parseFloat(v) || 0);
+/* Картинка целиком остаётся файлом. Если сайт её обрезает, повторяет или сдвигает, запекаем ровно то, что видно. */
+async function webPic(p, got) {
+  const box = p.box || p, f = await webFile(p.src ? [p.src] : p.list.filter(Boolean), got), im = f.im; let nw = im.naturalWidth || box.w, nh = im.naturalHeight || box.h, w = box.w, h = box.h; const fit = p.fit, s = p.bg?.[0];
+  if (s && s !== '100% 100%') { if (s === 'cover' || s === 'contain') { const k = Math[s === 'cover' ? 'max' : 'min'](box.w / nw, box.h / nh); w = nw * k; h = nh * k; } else { const [a, b = 'auto'] = s.split(' '), q = (v, full) => (/%/.test(v) ? full * parseFloat(v) / 100 : parseFloat(v)); w = a === 'auto' ? NaN : q(a, box.w); h = b === 'auto' ? NaN : q(b, box.h); if (isNaN(w) && isNaN(h)) { w = nw; h = nh; } else if (isNaN(w)) w = h * nw / nh; else if (isNaN(h)) h = w * nh / nw; } }
+  else if (!s && fit && fit !== 'fill') { const c = Math.max(box.w / nw, box.h / nh), t = Math.min(box.w / nw, box.h / nh), k = fit === 'cover' ? c : fit === 'contain' ? t : fit === 'none' ? 1 : Math.min(1, t); w = nw * k; h = nh * k; }
+  const [px, py] = (p.bg?.[1] || p.pos || '50% 50%').split(' '), x = webPos(px, box.w - w), y = webPos(py, box.h - h), rep = p.bg && !/no-repeat/.test(p.bg[2]) && (w < box.w - 1 || h < box.h - 1), near = (a, b, d = 1.5) => Math.abs(a - b) < d, open = near(p.x, box.x) && near(p.y, box.y) && near(p.w, box.w) && near(p.h, box.h), mid = near(x, (box.w - w) / 2, 2) && near(y, (box.h - h) / 2, 2);
+  const full = near(w / h, nw / nh, .02 * nw / nh), covers = w > box.w - 1.5 && h > box.h - 1.5, holds = w < box.w + 1.5 && h < box.h + 1.5; const del = { list: undefined, box: undefined, pos: undefined, bg: undefined, tint: undefined, n: undefined, svg: undefined };
+  if (!p.tint && !rep && open && mid && full && ((covers && near(w, box.w, 1.5) + near(h, box.h, 1.5)) || (holds && near(w, box.w, 1.5) + near(h, box.h, 1.5)))) { const cap = Math.min(2000, Math.max(w, h) * 2), big = Math.max(nw, nh); let src = f.src; if (!f.svg && (big > cap * 1.15 || f.size > 700000)) { const k = Math.min(1, cap / big), key = R(cap / 100); if (!f.out.has(key)) { const c = canv(nw * k, nh * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); f.out.set(key, c.toDataURL('image/webp', .9)); } src = f.out.get(key); } return { ...del, src, fit: covers ? 'slice' : 'meet' }; }
+  const k = Math.min(f.svg || p.tint ? 2 : clamp(nw / w, 1, 2), 4000 / Math.max(p.w, p.h)), c = canv(Math.max(1, p.w * k), Math.max(1, p.h * k)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(c.width / p.w, c.height / p.h); g.translate(box.x - p.x, box.y - p.y);
+  if (rep && w > 1 && h > 1) { const rx = !/repeat-y/.test(p.bg[2]), ry = !/repeat-x/.test(p.bg[2]); let n = 0; for (let a = rx ? x - Math.ceil(x / w) * w : x; a < box.w && n < 20000; a += w) { for (let b = ry ? y - Math.ceil(y / h) * h : y; b < box.h && n < 20000; b += h) { g.drawImage(im, a, b, w, h); n++; if (!ry) break; } if (!rx) break; } } else g.drawImage(im, x, y, w, h);
+  if (p.tint) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = p.tint; g.fillRect(0, 0, c.width, c.height); } return { ...del, src: c.toDataURL(p.tint || f.svg ? 'image/png' : 'image/webp', .92), fit: 'slice' };
+}
+const webRange = (ur, chars) => { if (!ur) return true; const l = ur.split(',').map((q) => { const [a, b] = q.trim().replace(/^U\+/i, '').split('-'); return [parseInt(a.replace(/\?/g, '0'), 16), parseInt((b || a).replace(/\?/g, 'F'), 16)]; }); return [...chars].some((c) => { const n = c.codePointAt(0); return n > 32 && l.some(([a, b]) => n >= a && n <= b); }); };
+async function webFonts(d) {
+  const all = [...d.faces]; for (const u of d.links.slice(0, 20)) try { const t = await (await fetch(u, { signal: AbortSignal.timeout(8000) })).text(); for (const m of t.matchAll(/@font-face\s*\{([^}]*)\}/g)) { const g = (k) => (new RegExp('(?:^|;|\\s)' + k + '\\s*:\\s*([^;]+)').exec(m[1]) || [])[1]?.trim() || ''; all.push({ ff: g('font-family').replace(/["']/g, ''), fw: g('font-weight') || '400', fst: g('font-style') || 'normal', ur: g('unicode-range'), src: [...m[1].matchAll(/url\((['"]?)(.*?)\1\)/g)].map((q) => { try { return new URL(q[2], u).href; } catch { return ''; } }).filter(Boolean) }); } } catch {}
+  const seen = new Set(), on = new Set(d.loaded), out = []; let sum = 0; const clean2 = (f) => f.replace(/[<>&"'\\]/g, '');
+  for (const f of all) { const ff = clean2(f.ff), chars = d.used[ff]; if (!chars || !webRange(f.ur, chars)) continue; const l = f.src.filter((u) => !/\.(eot|svg)(\?|#|$)/i.test(u)), key = [ff, f.fw, f.fst, f.ur, l[0]].join(); if (seen.has(key) || !l.length) continue; seen.add(key); const some = all.some((q) => clean2(q.ff) === ff && q.src.some((u) => on.has(u))); if (some && !l.some((u) => on.has(u) || u.startsWith('data:'))) continue;
+    for (const u of l.sort((a, b) => on.has(b) - on.has(a))) try { const src = u.startsWith('data:') ? u : await webB64(new Blob([await webGet(u, /font|octet|binary|woff|text\/plain/)], { type: 'font/woff2' })); if (sum + src.length > 9e6 || out.length > 40) break; sum += src.length; out.push({ ff, fw: f.fw, fst: f.fst, ur: f.ur, src }); break; } catch {} }
+  return out;
+}
+const webFace = new Set(), webWf = new WeakSet();
+/* Шрифты страницы живут на её артборде: подключаются и после перезагрузки, и в картинке, которую Nabro отдаёт Claude. */
+function webFontsOn() { for (const f of frames()) { if (!f.wf || webWf.has(f.wf)) continue; webWf.add(f.wf); for (const q of f.wf) { const k = q.ff + q.fw + q.fst + q.ur + q.src.length + q.src.slice(-60); if (webFace.has(k)) continue; webFace.add(k); try { const n = new FontFace(q.ff, `url(${q.src})`, { weight: q.fw, style: q.fst, ...(q.ur ? { unicodeRange: q.ur } : {}) }); document.fonts.add(n); n.load().catch(() => {}); } catch {} } } }
+const webCss = (fs) => { const l = fs.flatMap((f) => f.wf || []); return l.length ? '<style>' + l.map((q) => `@font-face{font-family:"${q.ff}";font-weight:${q.fw};font-style:${q.fst};${q.ur ? 'unicode-range:' + q.ur + ';' : ''}src:url(${q.src})}`).join('') + '</style>' : ''; };
+
+/* --- слои на артборд --- */
+function webLay(d, parts, wf, mob, u, lost) {
+  const all = frames(), me = by(cur), free = me && !kids(me).length && !me.page && !me.fid ? me : null, W = mob ? 390 : 1440, x = free ? free.x : Math.max(...all.map((q) => q.x + q.w)) + 120, y = free ? free.y : 0, gid = new Map(), name = (k) => { const s = d.secs[k]; return s ? s.name || PN[s.tag] || 'Block' : 'Block'; }, add2 = []; let tx = 0, im = 0;
+  const nf = { ...(free ? { id: free.id } : { id: nid++ }), t: 'frame', x, y, w: W, h: Math.ceil(d.h), fill: d.bg, name: host(d.url || u), web: d.url || u, ...(mob ? { m: 1 } : {}), ...(wf.length ? { wf } : {}) }; for (let n = 2, b = nf.name; all.some((q) => q !== free && q.name === nf.name); n++) nf.name = b + ' ' + n;
+  for (const p of parts) { const { sec, n, why, bad, box, list, svg, ...q } = p, k = sec ?? -1; if (!gid.has(k)) gid.set(k, nid++); if (q.t === 'text') tx++; if (q.t === 'img') im++; for (const z in q) if (q[z] === undefined) delete q[z]; add2.push({ ...q, id: nid++, gid: gid.get(k), lm: name(k), pg: 1, web: 1, x: +(x + q.x).toFixed(2), y: +(y + q.y).toFixed(2) }); }
+  keep(); cur = nf.id; sel = new Set(); S = { ...S, items: free ? [...S.items.map((i) => (i === free ? nf : i)), ...add2] : [...S.items, nf, ...add2] }; webFontsOn(); draw(); save(); $('vS').click(); fit(nf.id); $('say').hidden = true;
+  tell(`Done: texts ${tx}, images ${im}. Drop a reference on any image to put it in its place.` + (lost ? ` Images that could not be fetched: ${lost}.` : '') + (d.cut ? ' The page is very large, so its very bottom did not fit.' : ''));
+}
+
+/* --- замена картинки на месте --- */
+const webHit = (p) => { const l = S.items; for (let k = l.length - 1; k >= 0; k--) { const i = l[k]; if (i.t === 'frame' || i.t === 'text' || p.x < i.x || p.y < i.y || p.x > i.x + i.w || p.y > i.y + i.h) continue; if (!i.web) return null; if (i.t === 'img' && i.w >= 24 && i.h >= 24) return i; if (i.t === 'rect' && i.fill !== 'none' && (i.op ?? 1) > .9 && i.w > 60 && i.h > 60) return null; } return null; };
+const webSel = () => { const l = selItems(); return l.length === 1 && l[0].web && l[0].t === 'img' ? l[0] : null; };
+function webSwap(i, T, p) {
+  keep(); const f = frames().find((q) => inside(i, q)); if (f) cur = f.id; sel = new Set([i.id]);
+  patch(new Set([i.id]), () => ({ src: T.src, fit: 'slice', nw: 1, tid: T.id, from: T.name || '', url: T.url || '', tags: T.tags || [], css: T.css, fl: undefined, cut: undefined, frames: T.frames, dur: T.dur })); shelfUse(T); webAim(null);
+  webNote('Image replaced.', 'Put on top instead', () => { if (by(i.id)?.src === T.src) { back(undoS, redoS); redoS = []; } put(T, p || { x: i.x + i.w / 2, y: i.y + i.h / 2 }, true); });
+}
+/* рамка вокруг картинки, на место которой встанет референс */
+const webT = el('div', { id: 'webT', hidden: true }); stage.append(webT);
+function webAim(q) { const i = q && !stage.hidden && zone(document.elementFromPoint(q.clientX, q.clientY) || document.body) === stage ? webHit(pt(q)) : null; webT.hidden = !i; if (!i) return; const [x, y] = scr(i.x, i.y); webT.style.cssText = `left:${x}px;top:${y}px;width:${i.w * view.z}px;height:${i.h * view.z}px;border-radius:${(i.r || 0) * view.z}px`; }
+addEventListener('dragover', (e) => webAim(e)); for (const t of ['drop', 'dragend', 'pointerup', 'pointercancel']) addEventListener(t, () => webAim(null)); addEventListener('dragleave', (e) => { if (!e.relatedTarget) webAim(null); });
+
+/* --- как в Figma: клик берёт секцию, двойной клик или Cmd+клик берёт слой внутри неё --- */
+let deepG = 0; const deepIds = (i, e) => { if (i.gid && (e.metaKey || e.ctrlKey || deepG === i.gid)) { deepG = i.gid; return new Set([i.id]); } deepG = 0; return expand(new Set([i.id])); };
+stage.addEventListener('dblclick', (e) => { if (tool !== 'move' || editing) return; const g = (document.elementFromPoint(e.clientX, e.clientY) || e.target).closest?.('[data-id]'), i = g && by(+g.dataset.id); if (!i?.gid || i.t === 'frame') return; deepG = i.gid; sel = new Set([i.id]); draw(); });
+webFontsOn();
 
 /* отзыв тестера: собирается в текст и копируется, никуда сам не уходит */
 $('fbBtn').onclick = () => $('fb').showModal(); $('fbNo').onclick = () => $('fb').close();

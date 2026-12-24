@@ -107,7 +107,7 @@ pgVer.onclick = () => { const l = pgList(by(cur)), tm = (t) => new Date(t).toLoc
 function pgSync() {
   const l = pgList(by(cur)), k = l.findIndex((v) => v.on); pgVs.hidden = PG.busy || l.length < 1; pgVer.textContent = 'Версия ' + (k + 1) + ' из ' + l.length; vPrev.disabled = k < 1; vNext.disabled = k >= l.length - 1; pgPk.disabled = pgSend.disabled = PG.busy; pgView.hidden = $('pgFrame').hidden; zm.hidden = pgView.hidden; if (pgView.hidden || PG.busy) pgPick.hidden = true; if (!pgView.hidden) pgFit();
 }
-function pageSync() { wnPages(); for (const f of frames()) for (const h of f.fonts || []) if (!document.querySelector(`link[href="${CSS.escape(h)}"]`)) document.head.append(el('link', { rel: 'stylesheet', href: h })); if (!$('page').hidden && !PG.busy && !$('pgHave').hidden && by(cur) && PV.src !== (by(cur).page || '')) pgDraw(); }
+function pageSync() { wnPages(); webFontsOn(); for (const f of frames()) for (const h of f.fonts || []) if (!document.querySelector(`link[href="${CSS.escape(h)}"]`)) document.head.append(el('link', { rel: 'stylesheet', href: h })); if (!$('page').hidden && !PG.busy && !$('pgHave').hidden && by(cur) && PV.src !== (by(cur).page || '')) pgDraw(); }
 
 /* --- страница обратно на артборд: каждая секция отдельной группой, тексты живые --- */
 function domCol(win) { const x = win.document.createElement('canvas').getContext('2d', { willReadFrequently: true }); return (c) => { if (!c || c === 'transparent') return null; x.clearRect(0, 0, 1, 1); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1); const [r, g, b, a] = x.getImageData(0, 0, 1, 1).data; return a < 8 ? null : { hex: '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''), op: +(a / 255).toFixed(2) }; }; }

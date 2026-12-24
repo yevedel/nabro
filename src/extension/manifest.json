@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Набросок",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Собирай блоки и картинки с любых сайтов на артборд и отдавай Claude готовый бриф.",
   "minimum_chrome_version": "116",
   "icons": {
