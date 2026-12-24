@@ -19,7 +19,7 @@ with sync_playwright() as p:
     cx.route('https://api.anthropic.com/**',claude)
     errs=[]; ap=cx.new_page(); ap.on('pageerror',lambda e:errs.append(str(e))); ap.goto('file://'+F); ap.wait_for_timeout(1000)
     ap.click('#cfgBtn'); ap.wait_for_timeout(200); ok('settings have a Check button and a workspace field',ap.locator('#cTest').is_visible() and ap.locator('#cWs').is_visible() and ap.inner_text('#cTestS')=='')
-    ap.click('#cTest'); ap.wait_for_timeout(300); a=ap.inner_text('#cTestS'); ok('checking with no key asks for one and sends nothing',a==L('Сначала вставь ключ.','Paste a key first.') and len(calls)==0,a)
+    ap.click('#cTest'); ap.wait_for_timeout(300); a=ap.inner_text('#cTestS'); ok('checking with no key asks for one and sends nothing',a==L('Сначала вставь ключ или код доступа.','Paste a key or an access code first.') and len(calls)==0,a)
     ap.fill('#cKey','  "sk-ant-test-bad"\n'); ap.click('#cTest'); ap.wait_for_timeout(700); a=ap.inner_text('#cTestS'); ok('a wrong key is explained in plain words',L('Claude не принял ключ','Claude rejected the key') in a and 'invalid x-api-key' in a and calls[-1]['h'].get('x-api-key')=='sk-ant-test-bad' and calls[-1]['b']['max_tokens']==8,a)
     ap.fill('#cKey','sk-ant-test-org'); ap.click('#cTest'); ap.wait_for_timeout(700); a=ap.inner_text('#cTestS'); ok('an organization key without a workspace is recognised',L('выпущен на всю организацию','scoped to the whole organization') in a and ap.get_attribute('#cTestS','data-ok')=='',a)
     ap.fill('#cWs','wrkspc_nope'); ap.click('#cTest'); ap.wait_for_timeout(700); a=ap.inner_text('#cTestS'); ok('a wrong workspace ID is recognised',L('Workspace с таким ID не найден','No workspace with this ID') in a,a)

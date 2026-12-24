@@ -33,6 +33,25 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 
 Vercel serves `dist/` as a static site (see `vercel.json`); the root opens `nabro.html`. Pushing to `main` deploys.
 
+## Shared access for testers
+
+Testers do not need their own API keys. The site hosts two small functions, `api/claude.js` and `api/image.js`, that forward requests to Claude and to OpenAI Images with keys stored in Vercel environment variables. A tester enters only an access code in Settings; the editor on the site, the single-file build and the Chrome extension all use the same endpoint (`https://nabro-ledo.vercel.app/api/...`).
+
+Environment variables (Vercel, Project Settings, Environment Variables):
+
+| Name | Required | What it is |
+|---|---|---|
+| `NABRO_CODE` | yes | Access code for testers, at least 6 characters. Several codes can be listed with commas. |
+| `ANTHROPIC_API_KEY` | yes | Claude API key used for chat, page builds and feedback parsing. |
+| `ANTHROPIC_WORKSPACE_ID` | no | Only when the key is scoped to the whole organization. |
+| `OPENAI_API_KEY` | no | Enables image generation for testers. |
+
+Redeploy after changing variables. Without `NABRO_CODE` and a key the functions refuse every request, so there is never an open proxy. A person who enters their own Claude key in Settings bypasses the shared access and calls Claude directly. The Figma token is never shared: each person uses their own.
+
+Limits to know: a request body over about 4.5 MB is refused by the platform (very large boards with many pictures), and anyone who has the code spends the author's credits, so set a spend limit in Claude Console and rotate the code when needed.
+
+`node tests/fn.test.mjs` checks the functions with a stubbed upstream.
+
 ## Build
 
 ```sh

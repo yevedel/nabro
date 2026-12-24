@@ -1,18 +1,25 @@
 /* Набросок 0.3: перенос с сайтов, вектор, точная вставка из Figma, чат с Claude и голос */
-const CFG = { key: '', ws: '', model: 'claude-sonnet-5-6', figma: '', lang: 'ru-RU', oai: '', imodel: 'gpt-image-2.5-flare' };
+const CFG = { key: '', code: '', ws: '', model: 'claude-sonnet-5-6', figma: '', lang: 'ru-RU', oai: '', imodel: 'gpt-image-2.5-flare' };
 function wsHead() { return CFG.ws ? { 'anthropic-workspace-id': CFG.ws } : {}; }
 const cleanKey = (v) => String(v || '').replace(/[\s"'`]+/g, '');
+/* общий доступ тестеров: без своего ключа, но с кодом, запросы идут через функцию на сервере, где лежит ключ автора */
+const PROXY = 'https://nabro-ledo.vercel.app', proxyBase = () => (location.protocol === 'https:' ? '' : PROXY);
+const aiOn = () => !!(CFG.key || CFG.code), viaProxy = () => !CFG.key && !!CFG.code, imgOn = () => !!(CFG.oai || CFG.code);
+const apiUrl = () => (viaProxy() ? proxyBase() + '/api/claude' : 'https://api.anthropic.com/v1/messages');
+const apiHead = () => (viaProxy() ? { 'content-type': 'application/json', 'x-nabro-code': CFG.code } : { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', ['anthropic-dangerous-direct-browser-' + 'access']: 'true', ...wsHead() });
+const imgUrl = () => (CFG.oai ? 'https://api.openai.com/v1/images/generations' : proxyBase() + '/api/image');
+const imgHead = () => (CFG.oai ? { 'content-type': 'application/json', authorization: 'Bearer ' + CFG.oai } : { 'content-type': 'application/json', 'x-nabro-code': CFG.code });
 const cfgStore = globalThis.chrome?.storage?.local;
 const cfgLoad = async () => { try { Object.assign(CFG, cfgStore ? (await cfgStore.get('cfg')).cfg : JSON.parse(localStorage.cfg || '{}')); } catch {} };
 const cfgSave = () => { try { cfgStore ? cfgStore.set({ cfg: { ...CFG } }) : (localStorage.cfg = JSON.stringify(CFG)); } catch {} };
 function openCfg(focus) {
-  const d = $('cfg'); $('cKey').value = CFG.key; $('cFig').value = CFG.figma; $('cModel').value = CFG.model; $('cLang').value = CFG.lang; $('cOai').value = CFG.oai || ''; $('cImg').value = CFG.imodel || ''; $('cWs').value = CFG.ws || ''; $('cTestS').textContent = ''; $('cTestS').dataset.ok = ''; d.returnValue = ''; d.showModal();
-  ({ key: $('cKey'), figma: $('cFig'), oai: $('cOai') })[focus]?.focus();
+  const d = $('cfg'); $('cKey').value = CFG.key; $('cFig').value = CFG.figma; $('cModel').value = CFG.model; $('cLang').value = CFG.lang; $('cOai').value = CFG.oai || ''; $('cImg').value = CFG.imodel || ''; $('cWs').value = CFG.ws || ''; $('cCode').value = CFG.code || ''; $('cTestS').textContent = ''; $('cTestS').dataset.ok = ''; d.returnValue = ''; d.showModal();
+  ({ key: CFG.key ? $('cKey') : $('cCode'), figma: $('cFig'), oai: $('cOai') })[focus]?.focus();
 }
 $('cfg').addEventListener('close', () => {
-  if ($('cfg').returnValue !== 'ok') return; const had = CFG.key;
-  Object.assign(CFG, { key: cleanKey($('cKey').value), ws: cleanKey($('cWs').value), figma: $('cFig').value.trim(), model: $('cModel').value, lang: $('cLang').value, oai: $('cOai').value.trim(), imodel: $('cImg').value.trim() || 'gpt-image-2.5-flare' }); cfgSave();
-  if (CFG.key && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Готово. Говори или пиши внизу: поправлю артборд, найду референсы, скажу, что не так.'); }
+  if ($('cfg').returnValue !== 'ok') return; const had = aiOn();
+  Object.assign(CFG, { key: cleanKey($('cKey').value), code: cleanKey($('cCode').value), ws: cleanKey($('cWs').value), figma: $('cFig').value.trim(), model: $('cModel').value, lang: $('cLang').value, oai: $('cOai').value.trim(), imodel: $('cImg').value.trim() || 'gpt-image-2.5-flare' }); cfgSave();
+  if (aiOn() && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Готово. Говори или пиши внизу: поправлю артборд, найду референсы, скажу, что не так.'); }
   tell('Сохранил.');
 });
 $('cfgBtn').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>';
@@ -163,7 +170,7 @@ const bubble = (cls, html, before) => { const n = el('div', { className: 'm ' + 
 function showTalk(on) {
   sideTab0(); if (on) setSide(true);
   $('tray').classList.toggle('talk', on); $('app').classList.toggle('talk', on); $('talk').hidden = !on; $('tTray').setAttribute('aria-pressed', !on); $('tTalk').setAttribute('aria-pressed', on);
-  if (on && !CFG.key && !log.querySelector('.setup')) { const n = bubble('setup', '<p>Здесь я помогаю по ходу работы: меняю артборд по голосу, говорю, что не так, ищу референсы под задачу.</p><p>Нужен ключ Claude API. Он оплачивается отдельно от подписки Claude.</p>'); n.append(el('button', { className: 'dark', textContent: 'Добавить ключ', onclick: () => openCfg('key') })); }
+  if (on && !aiOn() && !log.querySelector('.setup')) { const n = bubble('setup', '<p>Здесь я помогаю по ходу работы: меняю артборд по голосу, говорю, что не так, ищу референсы под задачу.</p><p>Нужен код доступа от автора или свой ключ Claude API. Ключ оплачивается отдельно от подписки Claude.</p>'); n.append(el('button', { className: 'dark', textContent: 'Ввести код или ключ', onclick: () => openCfg('key') })); }
   if (on) { $('tTalk').classList.remove('new'); scrollLog(); }
 }
 $('tTray').onclick = () => showTalk(false); $('tTalk').onclick = () => showTalk(true);
@@ -251,10 +258,10 @@ const TOOL = {
     log.insertBefore(box, log.querySelector('.wait')); showTalk(true); return 'Карточка показана пользователю.';
   }
 };
-const apiErr = (x) => { const m = x.message || ''; return /not scoped to a workspace/i.test(m) ? 'Этот ключ выпущен на всю организацию, а не на один workspace. Впиши ID workspace в настройках или создай в Claude Console ключ, привязанный к одному workspace.' : /CORS requests are not allowed/i.test(m) ? 'Организация в Claude Console запрещает запросы из браузера, поэтому этот ключ здесь не сработает.' : x.status === 401 ? 'Claude не принял ключ: он неверный, отключён или истёк. Проверь его в настройках.' : x.status === 403 ? 'У аккаунта, к которому привязан ключ, нет права отправлять запросы в этом workspace.' : x.status === 404 && /workspace/i.test(m) ? 'Workspace с таким ID не найден, или ключ в нём не работает. Проверь ID в настройках.' : x.status === 404 ? 'Claude не знает такую модель. Выбери другую в настройках.' : x.status === 429 ? 'Слишком много запросов к Claude. Подожди минуту.' : /credit balance/i.test(m) ? 'На счёте Claude API закончились деньги. Пополни его в Claude Console.' : x.status >= 500 ? 'Claude сейчас перегружен. Попробуй ещё раз чуть позже.' : x.status ? 'Claude не принял запрос: ' + m : 'Нет связи с Claude. Проверь сеть.'; };
+const apiErr = (x) => { const m = x.message || ''; return /nabro: bad code/.test(m) ? 'Код доступа не подошёл. Проверь его в настройках.' : /nabro: not configured/.test(m) ? 'Общий доступ на сервере ещё не настроен: там нет ключа или кода.' : /nabro: model/.test(m) ? 'Через общий доступ эта модель недоступна. Выбери другую в настройках.' : x.status === 413 ? 'Запрос слишком большой для общего доступа. Убери часть картинок или вставь свой ключ.' : /not scoped to a workspace/i.test(m) ? 'Этот ключ выпущен на всю организацию, а не на один workspace. Впиши ID workspace в настройках или создай в Claude Console ключ, привязанный к одному workspace.' : /CORS requests are not allowed/i.test(m) ? 'Организация в Claude Console запрещает запросы из браузера, поэтому этот ключ здесь не сработает.' : x.status === 401 ? 'Claude не принял ключ: он неверный, отключён или истёк. Проверь его в настройках.' : x.status === 403 ? 'У аккаунта, к которому привязан ключ, нет права отправлять запросы в этом workspace.' : x.status === 404 && /workspace/i.test(m) ? 'Workspace с таким ID не найден, или ключ в нём не работает. Проверь ID в настройках.' : x.status === 404 ? 'Claude не знает такую модель. Выбери другую в настройках.' : x.status === 429 ? 'Слишком много запросов к Claude. Подожди минуту.' : /credit balance/i.test(m) ? 'На счёте Claude API закончились деньги. Пополни его в Claude Console.' : x.status >= 500 ? 'Claude сейчас перегружен. Попробуй ещё раз чуть позже.' : x.status ? 'Claude не принял запрос: ' + m : 'Нет связи с Claude. Проверь сеть.'; };
 async function call() {
   const body = { model: CFG.model, max_tokens: 2000, system: SYS, messages: CH.msgs, tools: [...TOOLS, ...(CH.noWeb ? [] : [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }])] };
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
   if (!r.ok) { const msg = j.error?.message || ''; if (r.status === 400 && /web.?search/i.test(msg) && !CH.noWeb) { CH.noWeb = true; return call(); } throw Object.assign(new Error(msg), { status: r.status }); }
   return j;
 }
@@ -283,7 +290,7 @@ async function pump() {
   while (CH.q.length) { const w = bubble('ai wait', 'Думаю'), n = CH.msgs.length; if ($('talk').hidden) tell('Думаю…', true); try { await turn(CH.q.splice(0).join('\n'), w); } catch (x) { console.warn(x); CH.msgs.length = n; bubble('ai err', esc(apiErr(x)), w); tell(apiErr(x)); if (x.status === 401) openCfg('key'); } w.remove(); if ($('say').textContent === 'Думаю…') $('say').hidden = true; }
   CH.busy = false;
 }
-function ask(text) { if (!CFG.key) return run(text); bubble('me', esc(text)); CH.q.push(text); pump(); }
+function ask(text) { if (!aiOn()) return run(text); bubble('me', esc(text)); CH.q.push(text); pump(); }
 $('sayForm').onsubmit = (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; $('sayIn').value = ''; if (noteFor) { note(v, noteFor); closeChat(); } else ask(v); };
 
 /* ---------- голос: слушает, пока не выключишь, и отправляет фразу после паузы ---------- */
@@ -300,7 +307,7 @@ function mic() {
     r.start();
   };
   try { start(); } catch { rec = null; return tell('Микрофон занят, попробуй ещё раз.'); }
-  bar(); $('mic')?.classList.add('live'); tell(CFG.key ? 'Слушаю. Говори по ходу работы, выключу по кнопке.' : 'Слушаю. Простые команды и заметки в бриф. С ключом Claude пойму любую просьбу.', true);
+  bar(); $('mic')?.classList.add('live'); tell(aiOn() ? 'Слушаю. Говори по ходу работы, выключу по кнопке.' : 'Слушаю. Простые команды и заметки в бриф. С ключом Claude пойму любую просьбу.', true);
 }
 
 /* ---------- масштаб: кнопки для всех, щипок и сдвиг пальцем для телефона и планшета ---------- */
@@ -350,7 +357,7 @@ const PSYS = `Ты верстаешь страницу по материалам
 const small = async (src, max = 1100) => { const im = await load(src), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = canv(im.naturalWidth * k, im.naturalHeight * k), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', .8).split(',')[1] } }; };
 const pageOnly = (t) => { const a = t.search(/<!doctype html|<html[\s>]/i); if (a < 0) return t.replace(/^\s*```\w*\n?/, '').replace(/```\s*$/, '').trim(); const b = t.toLowerCase().lastIndexOf('</html>'); return t.slice(a, b > a ? b + 7 : undefined).trim(); };
 async function stream(body, on) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify({ ...body, stream: true }) });
+  const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify({ ...body, stream: true }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (!line.startsWith('data:')) continue; let e; try { e = JSON.parse(line.slice(5)); } catch { continue; } if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') on(e.delta.text); else if (e.type === 'error') throw Object.assign(new Error(e.error?.message || ''), { status: 529 }); } }
@@ -363,7 +370,7 @@ function pgDraw() {
   if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = pgHtml(h); if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
 }
 async function buildPage(from) {
-  if (PG.busy) return tell('Уже собираю, подожди немного.'); if (!CFG.key) { see('p'); tell('Чтобы собирать страницы, нужен ключ Claude API.'); return openCfg('key'); }
+  if (PG.busy) return tell('Уже собираю, подожди немного.'); if (!aiOn()) { see('p'); tell('Чтобы собирать страницы, нужен ключ Claude API.'); return openCfg('key'); }
   const f = by(cur), about = $('pgAbout').value.trim() || localStorage.pgAbout || '', content = [], pic = async (label, src, max) => { try { const b = await small(src, max); content.push({ type: 'text', text: label }, b); return true; } catch { return false; } };
   tell('Готовлю материалы', true);
   if (from === 'tray') {
@@ -393,7 +400,7 @@ $('pgV').onclick = () => { PG.code = false; pgDraw(); }; $('pgC').onclick = () =
 $('pgRe').onclick = () => menu($('pgRe'), [{ text: 'По наброску', fn: () => buildPage('art') }, { text: 'Из лотка, без раскладки', fn: () => buildPage('tray') }]);
 $('pgCopy').onclick = async () => { try { await navigator.clipboard.writeText(pgHtml(by(cur).page || '')); tell('Код скопирован.'); } catch { PG.code = true; pgDraw(); tell('Не дали доступ к буферу. Код открыт, выдели и скопируй.'); } };
 $('pgDl').onclick = () => dl(new Blob([pgHtml(by(cur).page || '')], { type: 'text/html' }), (by(cur).m ? 'app' : slug(by(cur).name)) + '.html');
-$('pgForm').onsubmit = (e) => { e.preventDefault(); const v = $('pgIn').value.trim(); if (!v) return; if (!CFG.key) { tell('Для правок словами нужен ключ Claude API.'); return openCfg('key'); } $('pgIn').value = ''; ask(v); };
+$('pgForm').onsubmit = (e) => { e.preventDefault(); const v = $('pgIn').value.trim(); if (!v) return; if (!aiOn()) { tell('Для правок словами нужен ключ Claude API.'); return openCfg('key'); } $('pgIn').value = ''; ask(v); };
 
 /* ---------- где стоит лоток с чатом: справа, слева, снизу или сверху ---------- */
 function sideH() { try { return +localStorage.sideH || 0; } catch { return 0; } }
@@ -481,7 +488,7 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.14', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.15', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
@@ -631,14 +638,14 @@ function cmMotion() {
   k.onchange = () => { if (k.value === 'lift') w.value = 'hover'; else if (k.value === 'marq') w.value = 'loop'; else if (k.value === 'par') w.value = 'scroll'; else if (w.value === 'loop' || (w.value === 'hover' && k.value)) w.value = 'load'; cmHint(); go(); };
   d.onchange = dl2.onchange = go; play.onclick = go;
   cl.onclick = () => { const l = tray.filter((T) => T.frames); menu(cl, [...l.slice(0, 8).map((T) => ({ text: 'Клип, ' + T.dur + ' с', fn: () => { cmClip = { f: T.frames, d: T.dur }; cmHint(); } })), ...(cmClip ? [{ icon: 'trash', text: 'Открепить клип', fn: () => { cmClip = null; cmHint(); } }] : []), { text: 'Записать экран', fn: () => recStart() }]); };
-  ai.onclick = async () => { const i = cmIds && by(cmIds[0]), c = cmClip || (i && i.frames ? { f: i.frames, d: i.dur } : null); if (!c) return; if (!CFG.key) { tell('Чтобы описать клип, нужен ключ Claude API.'); return openCfg('key'); } ai.disabled = true; ai.textContent = 'Смотрю кадры'; try { const t = await clipDescribe(c.f, c.d); if (!cmBox.hidden && t) { $('cmT').value = ($('cmT').value.trim() ? $('cmT').value.trim() + '\n' : '') + t; } } catch (e) { tell(apiErr(e)); } ai.disabled = false; ai.textContent = 'Описать по кадрам'; };
+  ai.onclick = async () => { const i = cmIds && by(cmIds[0]), c = cmClip || (i && i.frames ? { f: i.frames, d: i.dur } : null); if (!c) return; if (!aiOn()) { tell('Чтобы описать клип, нужен ключ Claude API.'); return openCfg('key'); } ai.disabled = true; ai.textContent = 'Смотрю кадры'; try { const t = await clipDescribe(c.f, c.d); if (!cmBox.hidden && t) { $('cmT').value = ($('cmT').value.trim() ? $('cmT').value.trim() + '\n' : '') + t; } } catch (e) { tell(apiErr(e)); } ai.disabled = false; ai.textContent = 'Описать по кадрам'; };
   return el('div', { id: 'cmA', hidden: true }, k, el('div', { className: 'cmR' }, w, d, dl2), el('div', { className: 'cmR' }, play, cl, ai));
 }
 /* клип: кадры из записи, обрезка по времени и по области, в лоток */
 const b64 = (u) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: u.slice(u.indexOf(',') + 1) } }), pick = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, k) => l[Math.round(k * (l.length - 1) / (n - 1))]));
 async function clipDescribe(frames, dur) {
   const l = pick(frames, 8), body = { model: CFG.model, max_tokens: 500, system: 'Ты описываешь анимацию интерфейса по раскадровке, чтобы другой разработчик воспроизвёл её на CSS. Пиши кратко, 2-4 предложения, без вступлений: что движется, откуда и куда, в каком порядке, примерная длительность и характер (плавно, с отскоком, линейно), что запускает движение, если это видно. Не выдумывай того, чего нет в кадрах. Пиши на языке: ' + 'русском' + '.', messages: [{ role: 'user', content: [{ type: 'text', text: `Раскадровка: ${l.length} кадров через равные интервалы, всего ${dur} с.` }, ...l.map(b64)] }] };
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
 }
 const REC = { on: false }, recPill = el('div', { id: 'recPill', hidden: true }, el('i'), el('span', { id: 'recT', textContent: '0:00' }), el('button', { type: 'button', id: 'recStop', textContent: 'Стоп', onclick: () => recStop() }));
@@ -819,15 +826,15 @@ function genDraw() { const box = $('genL'); box.textContent = ''; for (const q o
 function genCount() { const n = GEN.rows.filter((q) => q.on && !q.done).length; $('genGo').textContent = n ? 'Сгенерировать, ' + n : 'Сгенерировать'; $('genGo').disabled = !n || GEN.busy; $('genAI').disabled = GEN.busy; }
 function genOpen() {
   const f = by(cur), l = kids(f).filter((i) => i.t === 'slot').sort((a, b) => a.y - b.y || a.x - b.x); if (!l.length) return tell('На артборде нет пустых блоков. Поставь блок там, где нужна картинка, и напиши в комментарии, что на ней.');
-  if (!CFG.oai) { tell('Для генерации картинок нужен ключ OpenAI.'); return openCfg('oai'); }
-  GEN.rows = l.map((i) => ({ id: i.id, w: i.w, h: i.h, label: i.text || '', prompt: [i.text, i.note].filter(Boolean).join('. '), on: true })); $('genS').textContent = ''; genDraw(); genD.showModal(); if (CFG.key) genPrompts();
+  if (!imgOn()) { tell('Для генерации картинок нужен ключ OpenAI.'); return openCfg('oai'); }
+  GEN.rows = l.map((i) => ({ id: i.id, w: i.w, h: i.h, label: i.text || '', prompt: [i.text, i.note].filter(Boolean).join('. '), on: true })); $('genS').textContent = ''; genDraw(); genD.showModal(); if (aiOn()) genPrompts();
 }
 async function genPrompts() {
-  if (GEN.busy) return; if (!CFG.key) { tell('Чтобы Claude написал промпты, нужен ключ Claude API. Можно написать их самому.'); return; } GEN.busy = true; genCount(); $('genS').textContent = 'Claude пишет промпты';
+  if (GEN.busy) return; if (!aiOn()) { tell('Чтобы Claude написал промпты, нужен ключ Claude API. Можно написать их самому.'); return; } GEN.busy = true; genCount(); $('genS').textContent = 'Claude пишет промпты';
   try {
     const f = by(cur), shot = await snapJpg().catch(() => null), list = GEN.rows.map((q) => { const i = by(q.id); return `id ${q.id}: блок «${q.label || 'без подписи'}», ${R(q.w)}×${R(q.h)} px${i && cmt(i) ? ', комментарий дизайнера: ' + cmt(i) : ''}`; }).join('\n');
     const body = { model: CFG.model, max_tokens: 3000, system: 'Ты арт-директор. Пишешь промпты для генератора изображений под пустые блоки одной веб-страницы. Все картинки должны выглядеть одной серией: общий стиль, свет, палитра и степень детализации, которые подходят к референсам и цветам из брифа. Каждый промпт на английском, 40-80 слов: сюжет, композиция под формат блока, стиль, свет, палитра. Без текста, логотипов и интерфейсов на картинке, если дизайнер прямо не просил. Комментарий дизайнера к блоку важнее твоих идей. Верни только JSON-массив без пояснений: [{"id":число,"prompt":"..."}], по одному объекту на каждый блок из списка.', messages: [{ role: 'user', content: [{ type: 'text', text: 'Бриф страницы:\n' + brief().slice(0, 7000) + '\n\nБлоки, которым нужны картинки:\n' + list }, ...(shot ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: shot } }] : [])] }] };
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+    const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status });
     for (const o of jsonArr((j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join(''))) { const q = GEN.rows.find((x) => x.id === +o.id); if (q && o.prompt) q.prompt = String(o.prompt).slice(0, 1500); }
     $('genS').textContent = '';
@@ -836,14 +843,14 @@ async function genPrompts() {
 }
 async function genOne(prompt, w, h) {
   const ar = w / h, size = ar > 1.25 ? '1536x1024' : ar < .8 ? '1024x1536' : '1024x1024';
-  const go = async (sz) => { const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + CFG.oai }, body: JSON.stringify({ model: CFG.imodel || 'gpt-image-2.5-flare', prompt, n: 1, size: sz }) }), j = await r.json().catch(() => ({})); if (!r.ok) { const m = j.error?.message || 'HTTP ' + r.status; throw Object.assign(new Error(m), { status: r.status, size: /size/i.test(m) }); } const d = j.data?.[0]; if (d?.b64_json) return 'data:image/png;base64,' + d.b64_json; if (d?.url) return d.url; throw new Error('пустой ответ'); };
+  const go = async (sz) => { const r = await fetch(imgUrl(), { method: 'POST', headers: imgHead(), body: JSON.stringify({ model: CFG.imodel || 'gpt-image-2.5-flare', prompt, n: 1, size: sz }) }), j = await r.json().catch(() => ({})); if (!r.ok) { const m = j.error?.message || 'HTTP ' + r.status; throw Object.assign(new Error(m), { status: r.status, size: /size/i.test(m) }); } const d = j.data?.[0]; if (d?.b64_json) return 'data:image/png;base64,' + d.b64_json; if (d?.url) return d.url; throw new Error('пустой ответ'); };
   let u; try { u = await go(size); } catch (e) { if (e.size && size !== '1024x1024') u = await go('1024x1024'); else throw e; }
   const im = await load(u), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = canv(im.naturalWidth * k, im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .9);
 }
 $('genAI').onclick = () => genPrompts();
 $('genGo').onclick = async () => {
   const todo = GEN.rows.filter((q) => q.on && !q.done && q.prompt.trim()); if (!todo.length || GEN.busy) return tell('Напиши, что должно быть на картинках.'); GEN.busy = true; genCount(); let kept = false, n = 0, bad = 0; $('genS').textContent = 'Генерирую: 0 / ' + todo.length;
-  const one = async (q) => { try { const src = await genOne(q.prompt.trim(), q.w, q.h), i = by(q.id); if (i) { if (!kept) { kept = true; keep(); } S = { ...S, items: S.items.map((x) => (x.id === q.id ? { id: x.id, t: 'img', x: x.x, y: x.y, w: x.w, h: x.h, src, fit: 'slice', gen: 1, name: x.text || '', note: x.note, link: x.link, mo: x.mo, mk: x.mk, mt: x.mt, md: x.md, mw: x.mw, prompt: q.prompt.trim(), tags: [], ...(x.rot ? { rot: x.rot } : {}) } : x)) }; draw(); save(); } q.done = true; q.err = ''; } catch (e) { q.err = e.status === 401 ? 'ключ OpenAI не подошёл' : (e.message || 'сбой').slice(0, 120); bad++; } n++; $('genS').textContent = 'Генерирую: ' + n + ' / ' + todo.length; genDraw(); };
+  const one = async (q) => { try { const src = await genOne(q.prompt.trim(), q.w, q.h), i = by(q.id); if (i) { if (!kept) { kept = true; keep(); } S = { ...S, items: S.items.map((x) => (x.id === q.id ? { id: x.id, t: 'img', x: x.x, y: x.y, w: x.w, h: x.h, src, fit: 'slice', gen: 1, name: x.text || '', note: x.note, link: x.link, mo: x.mo, mk: x.mk, mt: x.mt, md: x.md, mw: x.mw, prompt: q.prompt.trim(), tags: [], ...(x.rot ? { rot: x.rot } : {}) } : x)) }; draw(); save(); } q.done = true; q.err = ''; } catch (e) { q.err = /nabro: bad code/.test(e.message) ? 'код доступа не подошёл' : /nabro: not configured/.test(e.message) ? 'общий доступ к картинкам не настроен' : e.status === 401 ? 'ключ OpenAI не подошёл' : (e.message || 'сбой').slice(0, 120); bad++; } n++; $('genS').textContent = 'Генерирую: ' + n + ' / ' + todo.length; genDraw(); };
   const queue = [...todo]; await Promise.all([0, 1].map(async () => { while (queue.length) await one(queue.shift()); }));
   GEN.busy = false; genDraw(); $('genS').textContent = bad ? 'Готово: ' + (n - bad) + ', с ошибкой: ' + bad : 'Готово, картинки стоят в блоках'; if (!bad) { tell('Картинки готовы и стоят в блоках. Cmd+Z вернёт пустые блоки.'); genD.close(); }
 };
@@ -931,7 +938,7 @@ $('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2
   ...(slim ? [...(slim3 ? [{ text: 'Настройки', fn: () => openCfg() }] : []), { text: 'Записать экран', fn: () => recBtn.click() }, ...($('capBtn') ? [{ text: 'Захватить область на сайте', fn: () => $('capBtn').click() }] : []), null] : []),
   ...(PANEL ? [{ icon: 'out', text: 'Открыть на всю вкладку', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []),
   { icon: 'trash', text: 'Очистить лоток', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]); };
-function askAs(show, text) { if (!CFG.key) return run(text); bubble('me', esc(show)); CH.q.push(text); pump(); }
+function askAs(show, text) { if (!aiOn()) return run(text); bubble('me', esc(show)); CH.q.push(text); pump(); }
 function sideSync() { if (!sideSync.on) return; if (S.fb !== sideSync.fb) { sideSync.fb = S.fb; fbDraw(); } const n = S.notes.filter((q) => q.f === cur).length; if ($('vM').dataset.n !== String(n || '')) $('vM').dataset.n = n || ''; }
 
 /* --- правки клиента: раунды. Каждый созвон или письмо даёт раунд, правки закрываются по одной --- */
@@ -964,11 +971,11 @@ function fbDraw() {
 const fbAdd = (edits, fresh) => fbSet((q) => { const e = edits.map((w) => ({ where: w.where, what: w.what, st: 0 })); if (fresh || !q.length) q.push({ id: 'r' + Date.now().toString(36), ts: Date.now(), edits: e }); else q[q.length - 1].edits.push(...e); return q; });
 fbNew.onsubmit = (e) => { e.preventDefault(); const v = fbOne.value.trim(); if (!v) return; const m = v.match(/^([^:]{2,40}):\s+(.+)$/); fbAdd([m ? { where: m[1].trim(), what: m[2].trim() } : { where: '', what: v }], false); fbOne.value = ''; };
 fbGo.onclick = async () => {
-  const t = fbT.value.trim(); if (t.length < 12) return tell('Вставь транскрипт или заметки клиента.'); if (!CFG.key) { tell('Чтобы разобрать фидбэк, нужен ключ Claude API. Без ключа записывай правки по одной в строке ниже.'); return openCfg('key'); }
+  const t = fbT.value.trim(); if (t.length < 12) return tell('Вставь транскрипт или заметки клиента.'); if (!aiOn()) { tell('Чтобы разобрать фидбэк, нужен ключ Claude API. Без ключа записывай правки по одной в строке ниже.'); return openCfg('key'); }
   fbGo.disabled = true; fbGo.textContent = 'Читаю';
   try {
     const body = { model: CFG.model, max_tokens: 2000, system: 'Ты разбираешь фидбэк клиента по дизайну страницы. Из транскрипта или письма выдели только конкретные правки к дизайну и содержанию: что изменить и где. Пропусти приветствия, обсуждение сроков, денег и всё, что не про страницу. Слей повторы, противоречия реши в пользу сказанного позже. Не выдумывай правок, которых клиент не просил. Верни только JSON-массив без пояснений: [{"where":"раздел или блок коротко","what":"что сделать, одно предложение в повелительном наклонении"}]. Если правок нет, верни []. Язык ответа: ' + 'русский' + '.', messages: [{ role: 'user', content: 'Материалы страницы, чтобы понимать, о чём речь:\n' + brief().slice(0, 6000) + '\n\nФидбэк клиента:\n' + t.slice(0, 40000) }] };
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+    const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status });
     const l = jsonArr((j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('')).filter((e) => e && e.what).map((e) => ({ where: String(e.where || '').slice(0, 80), what: String(e.what).slice(0, 400) })).slice(0, 30);
     if (l.length) { fbAdd(l, true); fbT.value = ''; tell('Новый раунд, правок: ' + l.length); } else tell('В этом тексте не нашлось правок к странице.');
@@ -977,7 +984,7 @@ fbGo.onclick = async () => {
 };
 function fbApply(k, page) {
   const r = (S.fb || [])[k], l = r ? r.edits.filter((e) => e.st === 0) : []; if (!l.length) return;
-  if (!CFG.key) { tell('Чтобы Claude внёс правки сам, нужен ключ Claude API. Без ключа они уходят в бриф, а галочки ставишь ты.'); return openCfg('key'); }
+  if (!aiOn()) { tell('Чтобы Claude внёс правки сам, нужен ключ Claude API. Без ключа они уходят в бриф, а галочки ставишь ты.'); return openCfg('key'); }
   const txt = l.map((e, n) => `${n + 1}. ${e.where ? e.where + ': ' : ''}${e.what}`).join('\n'), shown = 'Раунд ' + (k + 1) + ': ' + l.length + ' ' + (page ? 'в страницу' : 'в новую версию артборда');
   if (page) { keep(); see('p'); } else { dupFrame(by(cur)); $('vS').click(); }
   fbSet((q) => { for (const e of q[k].edits) e.st = 1; if (!page) q[k].ver = cur; return q; }, false);
@@ -1023,7 +1030,7 @@ function mdDraw(focus) {
 }
 mdForm.onsubmit = (e) => {
   e.preventDefault(); const v = mdIn.value.trim(); if (!v) return; mdIn.value = '';
-  if (!CFG.key) { keep(); set({ notes: [...S.notes, { f: cur, t: v }] }); mdSay.textContent = 'Записал в указания к брифу. С ключом Claude API эта строка сможет менять и сами тексты, и блоки.'; return; }
+  if (!aiOn()) { keep(); set({ notes: [...S.notes, { f: cur, t: v }] }); mdSay.textContent = 'Записал в указания к брифу. С ключом Claude API эта строка сможет менять и сами тексты, и блоки.'; return; }
   mdSay.textContent = 'Передал Claude, бриф обновится сам.';
   askAs(v, 'Дизайнер смотрит бриф и просит: «' + v + '». Бриф собирается из артборда, поэтому меняй сам артборд инструментом canvas: тексты и подписи через set, заметку к объекту или общее указание без объекта через note. Не пересказывай бриф, в конце одной строкой скажи, что изменил.');
 };
@@ -1227,10 +1234,10 @@ pjReady.then(() => { let live = 0, mine = false; try { live = +localStorage.tour
 
 /* --- проверка ключа прямо в настройках: один короткий запрос и понятный ответ --- */
 $('cTest').onclick = async () => {
-  const key = cleanKey($('cKey').value), ws = cleanKey($('cWs').value), st = $('cTestS'); st.dataset.ok = ''; if (!key) { st.textContent = 'Сначала вставь ключ.'; return; } st.textContent = 'Проверяю'; $('cTest').disabled = true;
+  const key = cleanKey($('cKey').value), code = cleanKey($('cCode').value), ws = cleanKey($('cWs').value), st = $('cTestS'); st.dataset.ok = ''; if (!key && !code) { st.textContent = 'Сначала вставь ключ или код доступа.'; return; } st.textContent = 'Проверяю'; $('cTest').disabled = true;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ['anthropic-dangerous-direct-browser-' + 'access']: 'true', ...(ws ? { 'anthropic-workspace-id': ws } : {}) }, body: JSON.stringify({ model: $('cModel').value, max_tokens: 8, messages: [{ role: 'user', content: 'ping' }] }) }), j = await r.json().catch(() => ({}));
-    if (r.ok) { st.textContent = 'Ключ работает, модель отвечает. Нажми «Сохранить».'; st.dataset.ok = '1'; } else st.textContent = apiErr({ status: r.status, message: j.error?.message || '' }) + (j.error?.message ? ' Ответ Claude: ' + j.error.message : '');
+    const r = await fetch(key ? 'https://api.anthropic.com/v1/messages' : proxyBase() + '/api/claude', { method: 'POST', headers: key ? { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ['anthropic-dangerous-direct-browser-' + 'access']: 'true', ...(ws ? { 'anthropic-workspace-id': ws } : {}) } : { 'content-type': 'application/json', 'x-nabro-code': code }, body: JSON.stringify({ model: $('cModel').value, max_tokens: 8, messages: [{ role: 'user', content: 'ping' }] }) }), j = await r.json().catch(() => ({}));
+    if (r.ok) { st.textContent = key ? 'Ключ работает, модель отвечает. Нажми «Сохранить».' : 'Код принят, Claude отвечает. Нажми «Сохранить».'; st.dataset.ok = '1'; } else st.textContent = apiErr({ status: r.status, message: j.error?.message || '' }) + (j.error?.message && !/^nabro:/.test(j.error.message) ? ' Ответ Claude: ' + j.error.message : '');
   } catch { st.textContent = 'Нет связи с Claude. Проверь сеть.'; }
   $('cTest').disabled = false;
 };
