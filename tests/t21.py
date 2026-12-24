@@ -18,7 +18,7 @@ with sync_playwright() as p:
     # свой реф в лотке: тур не должен его трогать
     with ap.expect_file_chooser() as fc: ap.click('#trayAdd')
     fc.value.set_files([{'name':'mine.png','mimeType':'image/png','buffer':srv.png(400,300)}]); ap.wait_for_timeout(900)
-    ap.click('#keysBtn'); ap.wait_for_timeout(150); m=ap.inner_text('.menu'); ok('the tour is offered in the question mark menu',L('Тур на живом примере','Tour on a live example') in m and 'Nabro 0.18' in m and not ap.locator('#tourBar').is_visible(),m[:80])
+    ap.click('#keysBtn'); ap.wait_for_timeout(150); m=ap.inner_text('.menu'); ok('the tour is offered in the question mark menu',L('Тур на живом примере','Tour on a live example') in m and 'Nabro 0.19' in m and not ap.locator('#tourBar').is_visible(),m[:80])
     ap.locator('.menu button').first.click(); ap.wait_for_timeout(900); db=ap.evaluate(DB)
     ok('the tour opens a demo project with a pretend site, a ghost cursor and a Next button',ap.locator('#tourBar').is_visible() and ap.inner_text('#projBtn').strip()==L('Демо','Demo') and ap.locator('#tourSite').is_visible() and ghost() and mode()=='show' and step()=='1/5' and db['cur']=='demo' and len(T('rect'))==0 and ap.locator('#tourNext').is_visible() and ap.inner_text('#tourNext').strip()==L('Дальше','Next'),(mode(),step(),db))
     a=until(lambda:mode()=='you'); ap.wait_for_timeout(500); db=ap.evaluate(DB)
