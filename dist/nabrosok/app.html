@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nabro</title>
+<link rel="icon" href="icon48.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="more.css">
+</head>
+<body>
+<div id="app">
+<main id="board" class="win" aria-label="Artboard">
+<div class="head">
+<div class="grip" id="bgrip" title="Drag to swap sides"></div>
+<button class="dd" id="frameBtn" aria-haspopup="menu"><span id="frameName"></span></button>
+<button class="dd" id="skillBtn" aria-haspopup="menu"><span>Skills</span></button>
+<div class="sp"></div>
+<div class="seg"><button id="vS" aria-pressed="true">Board</button><button id="vP" aria-pressed="false" title="The built page and its code">Result</button><button id="vM" aria-pressed="false">about.md</button></div>
+<button class="hot" id="give" aria-haspopup="menu">Export<span>&nbsp;Claude</span></button>
+</div>
+<div id="stage">
+<svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="world"></g></svg>
+<svg id="ui"></svg>
+<div id="ctx" hidden></div>
+<div id="dock">
+<div id="say" role="status" hidden></div>
+<div id="chat" hidden><form id="sayForm"><input id="sayIn" aria-label="Command or note" placeholder="What to do or remember"><button class="dark">OK</button></form></div>
+<div id="penopt" hidden></div>
+<div id="bar" role="toolbar" aria-label="Tools"></div>
+</div>
+</div>
+<div id="page" hidden>
+<div id="pgNone"><h2>Your page gets built here</h2><p>Claude builds it from the board and references. Then edit with words: make the headline bigger.</p>
+<label>What the page is about<input id="pgAbout" autocomplete="off" placeholder="For example: About page for a product designer"></label>
+<div class="row"><button class="dark" id="pgGo">Build from board</button><button class="plain" id="pgLazy">Build from shelf</button></div>
+<small>From board: uses blocks, take-what tags and finished Figma sections. From shelf: images only, when you do not want to arrange.</small></div>
+<div id="pgHave" hidden><div id="pgBar"><div class="seg"><button id="pgV" aria-pressed="true">View</button><button id="pgC" aria-pressed="false">Code</button></div><span id="pgStat" role="status"></span><div class="sp"></div><button id="pgRe" class="dd" aria-haspopup="menu"><span>Rebuild</span></button><button id="pgCopy" class="dd"><span>Copy code</span></button><button id="pgDl" class="dd"><span>Download</span></button></div>
+<iframe id="pgFrame" sandbox title="Built page"></iframe><pre id="pgCode" hidden tabindex="0"></pre>
+<form id="pgForm"><input id="pgIn" autocomplete="off" placeholder="What to change: make the headline bigger" aria-label="What to change on the page"><button class="dark">OK</button></form></div></div>
+<div id="md" hidden></div>
+</main>
+<div id="split" title="Drag to resize"></div>
+<aside id="side" aria-label="Shelf">
+<section id="tray" class="win">
+<div class="head"><div class="seg" id="sideSeg"><button id="tTray" aria-pressed="true"><span id="count">Shelf</span></button><button id="tTalk" aria-pressed="false">Claude</button></div><button class="dd" id="trayMore" aria-haspopup="menu"><span>Sites</span></button><div class="sp"></div><button class="ib" id="cfgBtn" title="Settings: Claude key, Figma token, voice language" aria-label="Settings"></button><button class="ib" id="trayAdd" title="Add images from computer" aria-label="Add images from computer"></button></div>
+<div id="flt" role="group" aria-label="Filter" hidden></div>
+<div id="empty"><h2>Collect whatever you like</h2><ul><li>Hover an image on any site and press the plus</li><li>Hold Alt (Option) and click to take a whole block</li><li>Or drag an image straight onto the artboard, even if the site forbids it</li><li>Artboard from Figma: Cmd+C there, Cmd+V here, or paste its link</li></ul><div id="sites"></div></div>
+<div id="cards" hidden></div>
+<div id="talk" hidden><div id="log" aria-live="polite"></div></div>
+<button id="lazy" class="dark" title="Claude works out the structure from these images">Build page from shelf</button>
+</section>
+</aside>
+</div>
+<input type="file" id="fImg" accept="image/*" multiple hidden>
+<input type="file" id="fSkill" accept=".md,.txt,.skill,.zip" multiple hidden>
+<script src="fzstd.js"></script>
+<script src="figma.js"></script>
+<div id="cg" hidden></div>
+<dialog id="sz" aria-labelledby="szT"><form method="dialog"><h2 id="szT">Artboard</h2><label>Name<input id="szN" maxlength="60" autocomplete="off"></label><div class="pre"><button type="button" data-w="1920">1920</button><button type="button" data-w="1440">1440</button><button type="button" data-w="1280">1280</button><button type="button" data-w="768">768</button><button type="button" data-w="390">390</button></div><div class="two"><label>Width<input id="szW" type="number" min="200" max="6000" step="1" inputmode="numeric"></label><label>Height<input id="szH" type="number" min="200" max="30000" step="1" inputmode="numeric"></label></div><label class="clr">Background color<input id="szC" type="color" value="#ffffff"></label><div class="row"><button type="button" id="szNo" class="plain">Cancel</button><button value="ok" class="dark">Apply</button></div></form></dialog>
+<dialog id="cfg" aria-labelledby="cfgT"><form method="dialog"><h2 id="cfgT">Settings</h2>
+<label>Claude API key<input id="cKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><small>Needed for chat and voice. Billed separately from a Claude subscription. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></small></label>
+<div class="row tst"><button type="button" id="cTest" class="plain">Check the key</button><span id="cTestS" role="status"></span></div><label>ID workspace<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Needed only if the key is scoped to the whole organization. The ID is in Claude Console, under Workspaces.</small></label><label>Model<select id="cModel"><option value="claude-sonnet-5-6">Sonnet 5.6, fast</option><option value="claude-fable-5-2">Fable 5.2, smartest</option><option value="claude-opus-5-6">Opus 5.6, strong</option><option value="claude-haiku-5-5">Haiku 5.5, cheapest</option></select></label>
+<label>Figma token<input id="cFig" type="password" autocomplete="off" spellcheck="false" placeholder="figd_..."><small>For exact artboard paste and layers. In Figma: Settings, Security, Personal access tokens, scope File content: Read. <a href="https://www.figma.com/settings" target="_blank" rel="noopener">Open Figma</a></small></label>
+<label>OpenAI key for images<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Only needed to generate images into empty blocks. Billed by OpenAI.</small></label>
+<label>Image model<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>
+<label>Voice language<select id="cLang"><option value="ru-RU">Russian</option><option value="uk-UA">Ukrainian</option><option value="en-US">English</option></select></label>
+<p class="fine">The key and token stay in this browser and go only to the Claude API and the Figma API.</p>
+<div class="row"><button type="button" id="cNo" class="plain">Cancel</button><button value="ok" class="dark">Save</button></div></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>

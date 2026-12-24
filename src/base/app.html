@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Набросок</title>
+<link rel="icon" href="icon48.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+<main id="board" class="win" aria-label="Артборд">
+<div class="head">
+<div class="grip" id="bgrip" title="Перетащи, чтобы поменять стороны"></div>
+<button class="dd" id="frameBtn" aria-haspopup="menu"><span id="frameName"></span></button>
+<button class="dd" id="skillBtn" aria-haspopup="menu"><span>Скиллы</span></button>
+<div class="sp"></div>
+<div class="seg"><button id="vS" aria-pressed="true">Набросок</button><button id="vM" aria-pressed="false">about.md</button></div>
+<button class="hot" id="give" aria-haspopup="menu">Отдать<span>&nbsp;Claude</span></button>
+</div>
+<div id="stage">
+<svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="world"></g></svg>
+<svg id="ui"></svg>
+<div id="ctx" hidden></div>
+<div id="dock">
+<div id="say" role="status" hidden></div>
+<div id="chat" hidden><form id="sayForm"><input id="sayIn" aria-label="Команда или заметка" placeholder="Что сделать или запомнить"><button class="dark">Ок</button></form></div>
+<div id="penopt" hidden></div>
+<div id="bar" role="toolbar" aria-label="Инструменты"></div>
+</div>
+</div>
+<div id="md" hidden></div>
+</main>
+<div id="split" title="Потяни, чтобы изменить ширину"></div>
+<aside id="side" aria-label="Лоток">
+<section id="tray" class="win">
+<div class="head"><button class="dd" id="trayMore" aria-haspopup="menu"><span id="count">Лоток</span></button><div class="sp"></div><button class="ib" id="trayAdd" title="Добавить картинки с компьютера" aria-label="Добавить картинки с компьютера"></button></div>
+<div id="flt" role="group" aria-label="Фильтр" hidden></div>
+<div id="empty"><h2>Собирай всё, что нравится</h2><ul><li>Наведи на картинку на любом сайте и нажми плюс</li><li>Зажми Alt (Option) и кликни, чтобы взять целый блок</li><li>Или просто перетащи картинку сюда</li><li>Артборд из Figma: Cmd+C там, Cmd+V здесь</li></ul><div id="sites"></div></div>
+<div id="cards" hidden></div>
+</section>
+</aside>
+</div>
+<input type="file" id="fImg" accept="image/*" multiple hidden>
+<input type="file" id="fSkill" accept=".md,.txt,.skill,.zip" multiple hidden>
+<script src="fzstd.js"></script>
+<script src="figma.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

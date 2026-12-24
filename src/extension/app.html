@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Набросок</title>
+<link rel="icon" href="icon48.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="more.css">
+</head>
+<body>
+<div id="app">
+<main id="board" class="win" aria-label="Артборд">
+<div class="head">
+<div class="grip" id="bgrip" title="Перетащи, чтобы поменять стороны"></div>
+<button class="dd" id="frameBtn" aria-haspopup="menu"><span id="frameName"></span></button>
+<button class="dd" id="skillBtn" aria-haspopup="menu"><span>Скиллы</span></button>
+<div class="sp"></div>
+<div class="seg"><button id="vS" aria-pressed="true">Набросок</button><button id="vP" aria-pressed="false" title="Готовая страница и её код">Страница</button><button id="vM" aria-pressed="false">about.md</button></div>
+<button class="hot" id="give" aria-haspopup="menu">Отдать<span>&nbsp;Claude</span></button>
+</div>
+<div id="stage">
+<svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="world"></g></svg>
+<svg id="ui"></svg>
+<div id="ctx" hidden></div>
+<div id="dock">
+<div id="say" role="status" hidden></div>
+<div id="chat" hidden><form id="sayForm"><input id="sayIn" aria-label="Команда или заметка" placeholder="Что сделать или запомнить"><button class="dark">Ок</button></form></div>
+<div id="penopt" hidden></div>
+<div id="bar" role="toolbar" aria-label="Инструменты"></div>
+</div>
+</div>
+<div id="page" hidden>
+<div id="pgNone"><h2>Страница соберётся здесь</h2><p>Claude сверстает её по наброску и референсам. Потом правь словами: «сделай заголовок крупнее».</p>
+<label>О чём страница<input id="pgAbout" autocomplete="off" placeholder="Например: «Обо мне» для продуктового дизайнера"></label>
+<div class="row"><button class="dark" id="pgGo">Собрать по наброску</button><button class="plain" id="pgLazy">Собрать из лотка</button></div>
+<small>По наброску: учту блоки, пометки «что взять» и готовые секции из Figma. Из лотка: только по картинкам, если лень раскладывать.</small></div>
+<div id="pgHave" hidden><div id="pgBar"><div class="seg"><button id="pgV" aria-pressed="true">Вид</button><button id="pgC" aria-pressed="false">Код</button></div><span id="pgStat" role="status"></span><div class="sp"></div><button id="pgRe" class="dd" aria-haspopup="menu"><span>Пересобрать</span></button><button id="pgCopy" class="dd"><span>Копировать код</span></button><button id="pgDl" class="dd"><span>Скачать</span></button></div>
+<iframe id="pgFrame" sandbox title="Собранная страница"></iframe><pre id="pgCode" hidden tabindex="0"></pre>
+<form id="pgForm"><input id="pgIn" autocomplete="off" placeholder="Что поменять: «сделай заголовок крупнее»" aria-label="Что поменять на странице"><button class="dark">Ок</button></form></div></div>
+<div id="md" hidden></div>
+</main>
+<div id="split" title="Потяни, чтобы изменить ширину"></div>
+<aside id="side" aria-label="Лоток">
+<section id="tray" class="win">
+<div class="head"><div class="seg" id="sideSeg"><button id="tTray" aria-pressed="true"><span id="count">Лоток</span></button><button id="tTalk" aria-pressed="false">Claude</button></div><button class="dd" id="trayMore" aria-haspopup="menu"><span>Сайты</span></button><div class="sp"></div><button class="ib" id="cfgBtn" title="Настройки: ключ Claude, токен Figma, язык голоса" aria-label="Настройки"></button><button class="ib" id="trayAdd" title="Добавить картинки с компьютера" aria-label="Добавить картинки с компьютера"></button></div>
+<div id="flt" role="group" aria-label="Фильтр" hidden></div>
+<div id="empty"><h2>Собирай всё, что нравится</h2><ul><li>Наведи на картинку на любом сайте и нажми плюс</li><li>Зажми Alt (Option) и кликни, чтобы взять целый блок</li><li>Или тащи картинку прямо на артборд, даже если сайт это запрещает</li><li>Артборд из Figma: Cmd+C там, Cmd+V здесь, или вставь ссылку на него</li></ul><div id="sites"></div></div>
+<div id="cards" hidden></div>
+<div id="talk" hidden><div id="log" aria-live="polite"></div></div>
+<button id="lazy" class="dark" title="Claude сам придумает структуру по этим картинкам">Собрать страницу из лотка</button>
+</section>
+</aside>
+</div>
+<input type="file" id="fImg" accept="image/*" multiple hidden>
+<input type="file" id="fSkill" accept=".md,.txt,.skill,.zip" multiple hidden>
+<script src="fzstd.js"></script>
+<script src="figma.js"></script>
+<div id="cg" hidden></div>
+<dialog id="sz" aria-labelledby="szT"><form method="dialog"><h2 id="szT">Артборд</h2><label>Название<input id="szN" maxlength="60" autocomplete="off"></label><div class="pre"><button type="button" data-w="1920">1920</button><button type="button" data-w="1440">1440</button><button type="button" data-w="1280">1280</button><button type="button" data-w="768">768</button><button type="button" data-w="390">390</button></div><div class="two"><label>Ширина<input id="szW" type="number" min="200" max="6000" step="1" inputmode="numeric"></label><label>Высота<input id="szH" type="number" min="200" max="30000" step="1" inputmode="numeric"></label></div><label class="clr">Цвет фона<input id="szC" type="color" value="#ffffff"></label><div class="row"><button type="button" id="szNo" class="plain">Отмена</button><button value="ok" class="dark">Применить</button></div></form></dialog>
+<dialog id="cfg" aria-labelledby="cfgT"><form method="dialog"><h2 id="cfgT">Настройки</h2>
+<label>Ключ Claude API<input id="cKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><small>Нужен для чата и голоса. Оплачивается отдельно от подписки Claude. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Где взять ключ</a></small></label>
+<div class="row tst"><button type="button" id="cTest" class="plain">Проверить ключ</button><span id="cTestS" role="status"></span></div><label>ID workspace<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Нужен, только если ключ выпущен на всю организацию. ID есть в Claude Console, раздел Workspaces.</small></label><label>Модель<select id="cModel"><option value="claude-sonnet-5-6">Sonnet 5.6, быстрый</option><option value="claude-fable-5-2">Fable 5.2, самый умный</option><option value="claude-opus-5-6">Opus 5.6, сильный</option><option value="claude-haiku-5-5">Haiku 5.5, самый дешёвый</option></select></label>
+<label>Токен Figma<input id="cFig" type="password" autocomplete="off" spellcheck="false" placeholder="figd_..."><small>Для точной вставки артбордов и разбора на слои. В Figma: Settings, Security, Personal access tokens, право «File content: Read». <a href="https://www.figma.com/settings" target="_blank" rel="noopener">Открыть Figma</a></small></label>
+<label>Ключ OpenAI для картинок<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен только для генерации картинок в пустые блоки. Оплачивается в OpenAI.</small></label>
+<label>Модель картинок<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>
+<label>Язык голоса<select id="cLang"><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="en-US">English</option></select></label>
+<p class="fine">Ключ и токен лежат только в этом браузере и уходят только в Claude API и Figma API.</p>
+<div class="row"><button type="button" id="cNo" class="plain">Отмена</button><button value="ok" class="dark">Сохранить</button></div></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>

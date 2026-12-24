@@ -1,0 +1,1841 @@
+{
+'use strict';
+const $ = (i) => document.getElementById(i), NS = 'http://www.w3.org/2000/svg';
+const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); for (const c of k) n.append(c); return n; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.round;
+const star = (n, r) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, q = i % 2 ? r : .5; return [.5 + q * Math.cos(a), .5 + q * Math.sin(a)]; });
+const P = {
+  move: 'M4 3l12.5 6-5.3 1.8L9 16.500z', slot: 'M3 4h14v12H3zM3 4l14 12M17 4L3 16', rect: 'M4 4h12v12H4z', ellipse: 'M10 3.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 1 0 0-13',
+  line: 'M4 16L16 4', arrow: 'M4 16L16 4M9 4h7v7', poly: 'M10 3.500l7.500 13h-15z', star: 'M10 3l2.100 4.700 5.100.5-3.900 3.400 1.200 5-4.500-2.700-4.500 2.700 1.200-5-3.900-3.400 5.100-.5z',
+  img: 'M3 4h14v12H3zM3 13.500l4-4 4 4 2.500-2.500 3.500 3.500M13 7.500h.01', pen: 'M13.500 3.500l3 3L7 16l-4 1 1-4z', text: 'M4 6V4h12v2M10 4v12M8 16h4',
+  mic: 'M10 2.500a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0V5A2.500 2.500 0 0 0 10 2.500zM4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v3', chat: 'M3 4h14v9.500H9L5.500 17v-3.500H3z',
+  plus: 'M10 4v12M4 10h12', x: 'M5 5l10 10M15 5L5 15', caret: 'M5 8l5 5 5-5', trash: 'M4 6h12M8 6V4h4v2M5.500 6l.8 10.500h7.400L14.500 6', dup: 'M7 7h9.500v9.500H7zM13 7V3.500H3.500V13H7',
+  crop: 'M6 2v12h12M2 6h12v12', tab: 'M2.500 5h15v11h-15zM2.500 8.500h15M8 5v3.500', link: 'M8.500 11.500l3-3M7 9L5 11a3 3 0 0 0 4 4l2-2M13 11l2-2a3 3 0 0 0-4-4L9 7', phone: 'M6 2.500h8v15H6zM9 15h2', out: 'M11 3.500h5.500V9M16.500 3.500L9 11M8 4H3.500v12.500H16V12', wand: 'M4 16l8-8M13 3v3M11.500 4.500h3M16 8v2M15 9h2M7 4v2M6 5h2'
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const GRIP = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="3" r="1.500"/><circle cx="8" cy="3" r="1.500"/><circle cx="2" cy="8" r="1.500"/><circle cx="8" cy="8" r="1.500"/><circle cx="2" cy="13" r="1.500"/><circle cx="8" cy="13" r="1.500"/></svg>';
+const FONT = 'Onest, system-ui, sans-serif';
+const NAMES = { slot: 'Block', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', poly: 'Triangle', star: 'Star', pen: 'Pencil', text: 'Text', img: 'Image', fig: 'Figma block' };
+const KEYS = { move: 'V', slot: 'F', rect: 'R', ellipse: 'O', line: 'L', arrow: '⇧L', pen: 'P', text: 'T' };
+const TAGS = ['Layout', 'Type', 'Color', 'Mood'], TAKE = { 'Layout': 'layout', 'Type': 'type', 'Color': 'color', 'Mood': 'mood' };
+const SITES = [['Contra', 'https://contra.com'], ['Cosmos', 'https://www.cosmos.so'], ['Dribbble', 'https://dribbble.com'], ['Pinterest', 'https://www.pinterest.com'], ['Mobbin', 'https://mobbin.com'], ['Behance', 'https://www.behance.net']];
+const PANEL = location.search.includes('panel'), ME = Math.random().toString(36).slice(2), bus = new BroadcastChannel('nabrosok');
+
+/* состояние */
+let S = { items: [{ id: 1, t: 'frame', x: 0, y: 0, w: 1440, h: 2200, name: 'About 1' }], notes: [], skills: [] };
+let nid = 2, cur = 1, sel = new Set(), tool = 'move', shape = 'rect', view = { x: 0, y: 0, z: .5 }, undoS = [], redoS = [], guides = [], marq = null, live = null, space = false;
+let pen = { c: '#16181a', w: 4, fix: true }, split = .68, swapped = false, editing = null, tray = [], filter = '';
+const by = (id) => S.items.find((i) => i.id === id), selItems = () => S.items.filter((i) => sel.has(i.id));
+const keep = () => { undoS.push(S); if (undoS.length > 80) undoS.shift(); redoS = []; };
+const set = (p) => { S = { ...S, ...p }; draw(); save(); };
+const patch = (ids, f) => set({ items: S.items.map((i) => (ids.has(i.id) ? { ...i, ...f(i) } : i)) });
+const back = (a, b) => { if (!a.length) return; b.push(S); S = a.pop(); sel = new Set([...sel].filter(by)); if (!by(cur)) cur = S.items.find((i) => i.t === 'frame').id; draw(); save(); };
+
+/* отрисовка */
+const world = $('world'), ui = $('ui'), stage = $('stage'), nodes = new Map();
+const pathOf = (i) => {
+  const p = i.pts.map(([x, y]) => [x * i.w, y * i.h]), f = (n) => n.toFixed(1);
+  if (p.length < 3) return 'M' + p.map((q) => q.map(f).join(' ')).join('L');
+  let d = 'M' + p[0].map(f).join(' ');
+  for (let k = 1; k < p.length - 1; k++) d += `Q${f(p[k][0])} ${f(p[k][1])} ${f((p[k][0] + p[k + 1][0]) / 2)} ${f((p[k][1] + p[k + 1][1]) / 2)}`;
+  return d + 'L' + p[p.length - 1].map(f).join(' ');
+};
+const fam = (i) => (i.ff ? `'${i.ff}', ` : '') + FONT, wt = (i) => i.fw || (i.fs >= 40 ? 700 : 400);
+const inner = (i) => {
+  const { w, h } = i, fill = i.fill || '#c9cfd0';
+  if (i.t === 'frame') return `<rect width="${w}" height="${h}" fill="${i.fill || '#ffffff'}"/>`;
+  if (i.t === 'rect') return `<rect width="${w}" height="${h}" fill="${fill}"${i.op != null && i.op < 1 ? ` fill-opacity="${i.op}"` : ''}${i.r ? ` rx="${Math.min(i.r, w / 2, h / 2)}"` : ''}${i.st ? ` stroke="${i.st}" stroke-width="${i.sw}"` : ''}/>`;
+  if (i.t === 'ellipse') return `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${fill}"/>`;
+  if (i.t === 'poly' || i.t === 'star') return `<polygon points="${(i.t === 'poly' ? [[.5, 0], [1, 1], [0, 1]] : star(5, .2)).map((p) => (p[0] * w).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}" fill="${fill}"/>`;
+  if (i.t === 'line' || i.t === 'arrow' || i.t === 'pen') {
+    const d = pathOf(i), c = i.fill || '#16181a'; let head = '';
+    if (i.t === 'arrow') { const [a, b] = i.pts.map((p) => [p[0] * w, p[1] * h]), g = Math.atan2(b[1] - a[1], b[0] - a[0]), l = 8 + i.sw * 3; head = `M${b[0] - l * Math.cos(g - .5)} ${b[1] - l * Math.sin(g - .5)}L${b[0]} ${b[1]}L${b[0] - l * Math.cos(g + .5)} ${b[1] - l * Math.sin(g + .5)}`; }
+    return `<path d="${d}${head}" fill="none" stroke="transparent" stroke-width="${i.sw + 14}"/><path d="${d}${head}" fill="none" stroke="${c}" stroke-width="${i.sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  if (i.t === 'text') { const lh = i.lh || 1.2, X = i.al === 'c' ? w / 2 : 0; return `<rect width="${w}" height="${h}" fill="transparent"/><text font-family="${esc(fam(i))}" font-size="${i.fs}" font-weight="${wt(i)}"${i.it ? ' font-style="italic"' : ''} fill="${i.fill || '#16181a'}"${i.op != null && i.op < 1 ? ` fill-opacity="${i.op}"` : ''}${X ? ' text-anchor="middle"' : ''}>${i.text.split('\n').map((l, k) => `<tspan x="${X}" y="${(i.fs * (.95 + k * lh)).toFixed(1)}"${i.lw?.[k] && l.length > 1 ? ` textLength="${(i.lw[k] * w).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ""}>${esc(l) || ' '}</tspan>`).join('')}</text>`; }
+  if (i.t === 'slot') { const fs = clamp(Math.min(w / 14, h / 4), 12, 28); return `<rect width="${w}" height="${h}" fill="${i.fill || '#f1f3f3'}" stroke="#8a9193" stroke-width="2" stroke-dasharray="10 8"/><text x="${w / 2}" y="${h / 2 + fs * .35}" text-anchor="middle" font-family="${FONT}" font-size="${fs}" fill="#565d5f">${esc(i.text || 'Drop a reference here')}</text>`; }
+  if (i.t === 'fig' && i.src) return `<image href="${esc(i.src)}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+  if (i.t === 'fig') return `<rect width="${w}" height="${h}" fill="transparent"/><svg width="${w}" height="${h}" viewBox="0 0 ${i.vw} ${i.vh}" preserveAspectRatio="none" overflow="visible">${i.svg}</svg>`;
+  if (i.t === 'img' && i.vec) return `<svg width="${w}" height="${h}" viewBox="0 0 ${i.vw} ${i.vh}" preserveAspectRatio="xMidYMid ${i.fit || 'slice'}">${i.vec}</svg>`;
+  if (i.t === 'img') return `<image href="${esc(i.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${i.fit || 'slice'}"${i.r ? ` style="clip-path:inset(0 round ${i.r}px)"` : ''}/>${i.frames ? clipBadge(w, h) : ''}`;
+  return '';
+};
+const same = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((n) => n === 'x' || n === 'y' || a[n] === b[n]); };
+const bbox = (l) => { const x = Math.min(...l.map((i) => i.x)), y = Math.min(...l.map((i) => i.y)); return { x, y, w: Math.max(...l.map((i) => i.x + i.w)) - x, h: Math.max(...l.map((i) => i.y + i.h)) - y }; };
+const frames = () => S.items.filter((i) => i.t === 'frame');
+const inside = (i, f) => { const x = i.x + i.w / 2, y = i.y + i.h / 2; return i.t !== 'frame' && x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h; };
+const kids = (f) => S.items.filter((i) => inside(i, f));
+/* стрелка между экранами держится за их края */
+function relink() {
+  let ch = false; const items = S.items.map((i) => {
+    if (!i.a) return i; const a = by(i.a), b = by(i.b); if (!a || !b) { ch = true; return null; }
+    const right = b.x >= a.x + a.w, left = b.x + b.w <= a.x, down = b.y > a.y, cx = (f) => f.x + f.w / 2, cy = (f) => f.y + Math.min(f.h, 844) / 2;
+    const p = right ? [a.x + a.w + 6, cy(a)] : left ? [a.x - 6, cy(a)] : [cx(a), down ? a.y + a.h + 6 : a.y - 6], q = right ? [b.x - 6, cy(b)] : left ? [b.x + b.w + 6, cy(b)] : [cx(b), down ? b.y - 6 : b.y + b.h + 6];
+    const n = { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), w: Math.abs(p[0] - q[0]), h: Math.abs(p[1] - q[1]) }; if (n.x === i.x && n.y === i.y && n.w === i.w && n.h === i.h) return i;
+    ch = true; return { ...i, ...n, pts: [[p[0] > q[0] ? 1 : 0, p[1] > q[1] ? 1 : 0], [p[0] > q[0] ? 0 : 1, p[1] > q[1] ? 0 : 1]] };
+  }); if (ch) S = { ...S, items: items.filter(Boolean) };
+}
+const clipDefs = document.createElementNS(NS, 'defs');
+function draw() {
+  relink();
+  const fr = frames(), list = [...fr, ...S.items.filter((i) => i.t !== 'frame')], live2 = new Set(), ck = fr.map((f) => [f.id, f.x, f.y, f.w, f.h].join()).join(';');
+  if (clipDefs.parentNode !== world) world.prepend(clipDefs);
+  if (clipDefs.dataset.k !== ck) { clipDefs.dataset.k = ck; clipDefs.innerHTML = fr.map((f) => `<clipPath id="cf${f.id}" clipPathUnits="userSpaceOnUse"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/></clipPath>`).join(''); }
+  let prev = clipDefs;
+  for (const i of list) {
+    live2.add(i.id);
+    let r = nodes.get(i.id);
+    if (!r) { r = { g: document.createElementNS(NS, 'g') }; r.g.dataset.id = i.id; r.c = i.t === 'frame' ? r.g : document.createElementNS(NS, 'g'); if (r.c !== r.g) r.c.append(r.g); nodes.set(i.id, r); }
+    if (!r.i || !same(r.i, i)) r.g.innerHTML = inner(i);
+    if (!r.i || r.i.x !== i.x || r.i.y !== i.y || r.i.rot !== i.rot || r.i.w !== i.w || r.i.h !== i.h) r.g.setAttribute('transform', `translate(${i.x} ${i.y})` + (i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''));
+    r.i = i;
+    const own = i.t === 'frame' || i.a ? 0 : (fr.find((f) => inside(i, f)) || {}).id || 0;
+    if (r.own !== own) { r.own = own; if (own) r.c.setAttribute('clip-path', `url(#cf${own})`); else r.c.removeAttribute('clip-path'); }
+    const want = prev.nextSibling;
+    if (want !== r.c) world.insertBefore(r.c, want);
+    prev = r.c;
+  }
+  for (const [id, r] of nodes) if (!live2.has(id)) { r.c.remove(); nodes.delete(id); }
+  over();
+  sideSync(); if (!$('md').hidden) mdDraw();
+}
+const scr = (x, y) => [x * view.z + view.x, y * view.z + view.y];
+function over() {
+  world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.z})`);
+  const f = by(cur) || frames()[0]; cur = f.id;
+  $('frameName').textContent = f.name; $('vM').textContent = (f.m ? 'app' : slug(f.name)) + '.md'; if (!$('page').hidden) pgDraw();
+  let o = '';
+  for (const i of frames()) { const [x, y] = scr(i.x, i.y); o += `<text class="fl${sel.has(i.id) ? ' on' : ''}" data-frame="${i.id}" x="${x}" y="${y - 9}">${esc(i.name)}</text>`; }
+  const l = selItems();
+  if (l.length) {
+    const bx = (b, w) => { const [x, y] = scr(b.x, b.y); return `<rect x="${x}" y="${y}" width="${b.w * view.z}" height="${b.h * view.z}" fill="none" stroke="#2f3cff" stroke-width="${w}"${b.rot ? ` transform="rotate(${b.rot} ${x + b.w * view.z / 2} ${y + b.h * view.z / 2})"` : ''}/>`; };
+    if (l.length > 1) o += l.map((i) => bx(i, 1)).join('');
+    const b = bbox(l), [x, y] = scr(b.x, b.y), w = b.w * view.z, h = b.h * view.z;
+    const rt = l.length === 1 && l[0].rot ? l[0].rot : 0; if (rt) o += `<g transform="rotate(${rt} ${x + w / 2} ${y + h / 2})">`;
+    o += bx(b, 1.5);
+    const c = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
+    if (!editing) for (const k in c) if (k.length === 2 || (l[0].t === 'text' ? (k === 'e' || k === 'w') && l.length === 1 : (k === 'n' || k === 's' ? w : h) > 40)) o += `<rect class="h" data-h="${k}" x="${x + c[k][0] * w - 5}" y="${y + c[k][1] * h - 5}" width="10" height="10" rx="2" style="cursor:${{ nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw', n: 'ns', s: 'ns', e: 'ew', w: 'ew' }[k]}-resize"/>`;
+    if (rt) o += '</g>';
+  }
+  for (const g of guides) { const [x, y] = scr(g.x ?? 0, g.y ?? 0); o += g.x != null ? `<path d="M${x} 0V4000" stroke="#ff2d78"/>` : `<path d="M0 ${y}H6000" stroke="#ff2d78"/>`; }
+  if (marq) { const [x, y] = scr(marq.x, marq.y); o += `<rect x="${x}" y="${y}" width="${marq.w * view.z}" height="${marq.h * view.z}" fill="rgba(47,60,255,.1)" stroke="#2f3cff"/>`; }
+  if (live) { const [x, y] = scr(live.x, live.y); o += `<g transform="translate(${x} ${y}) scale(${view.z})">${inner(live)}</g>`; }
+  ui.innerHTML = o;
+  ctx(l);
+}
+function fit(id) {
+  const f = by(id || cur), r = stage.getBoundingClientRect(); if (!r.width) return;
+  const z = clamp(f.m ? Math.min((r.width - 72) / f.w, (r.height - 130) / 844) : (r.width - (PANEL ? 24 : 72)) / f.w, .05, 1); view = { z, x: (r.width - f.w * z) / 2 - f.x * z, y: 40 - f.y * z }; over();
+}
+const zoom = (k, x, y) => { const z = clamp(view.z * k, .05, 8), q = z / view.z; view = { z, x: x - (x - view.x) * q, y: y - (y - view.y) * q }; over(); };
+
+/* панель над выделением */
+const ctxB = $('ctx');
+function ctx(l) {
+  const show = l.length && !drag && !editing && tool === 'move';
+  ctxB.hidden = !show; if (!show) return;
+  const one = l.length === 1 ? l[0] : null, key = l.map((i) => i.id + (i.fill || '') + (i.gid || '') + (i.tags || '') + (i.vec ? 'v' : '') + (i.fs || '') + (i.fw || '') + (i.it || '') + (i.rot || '') + (i.al || '') + (i.raw ? i.text.split('\n').length : '')).join();
+  if (ctxB.dataset.k !== key) {
+    ctxB.dataset.k = key; ctxB.textContent = '';
+    const b = (html, title, fn) => { const n = el('button', { innerHTML: html, title, onclick: fn }); n.setAttribute('aria-label', title); ctxB.append(n); };
+    const figs = l.every((i) => i.t === 'fig'), refs = l.filter((i) => i.from || i.t === 'img'), solo = l.every((i) => i.bk && i.bk === l[0].bk);
+    if (figs) b(l.length > 1 ? 'Rethink' : 'Rethink', 'Free this spot for a new idea', () => { keep(); patch(new Set(sel), (i) => ({ t: 'slot', text: i.name || '', was: i.text || '', svg: undefined, src: undefined, vw: undefined, vh: undefined, name: '' })); });
+    if (l.every((i) => i.t === 'text')) textCtl(l, b);
+    if (one && (one.t === 'slot' || one.t === 'text')) loCtl(one, b);
+    if (figs && one) b('To layers', 'Split the section into layers: text, images, shapes', () => figLayers(one.id));
+    if (solo && l[0].from === 'Figma' && l[0].fid) b('Rethink', 'Free this spot for a new idea', () => figFree(l[0].bk));
+    if (!solo && !figs && l.some((i) => i.t !== 'img')) {
+      const c = (l.find((i) => i.t !== 'img') || {}).fill || (l[0].t === 'frame' ? '#ffffff' : l[0].t === 'text' ? '#16181a' : '#c9cfd0'), inp = el('input', { type: 'color', value: c }); inp.setAttribute('aria-label', 'Color');
+      const s = el('span', { className: 'sw' }); s.style.background = c; let first = true;
+      inp.oninput = () => { if (first) { keep(); first = false; } const ids = new Set(sel); S = { ...S, items: S.items.map((i) => (ids.has(i.id) && i.t !== 'img' ? { ...i, fill: inp.value } : i)) }; s.style.background = inp.value; ctxB.dataset.k = selItems().map((i) => i.id + (i.fill || '') + (i.gid || '') + (i.tags || '') + (i.vec ? 'v' : '') + (i.fs || '') + (i.fw || '') + (i.it || '') + (i.rot || '') + (i.al || '') + (i.raw ? i.text.split('\n').length : '')).join(); draw(); save(); };
+      inp.onchange = () => { first = true; };
+      ctxB.append(el('label', { className: 'col', title: one && one.t === 'frame' ? 'Artboard color' : 'Color' }, s, inp));
+    }
+    if (one && one.t === 'img') {
+      if (!one.vec) b('Remove background', 'Remove background', () => cutBg(one.id));
+      b(one.vec ? 'Back to photo' : 'Vectorize', one.vec ? 'Restore the original image' : 'Redraw as vector', () => (one.vec ? (keep(), patch(new Set([one.id]), () => ({ vec: undefined }))) : redraw(one.id)));
+    }
+    if (refs.length === l.length) { const t = refs[0].tags || []; b(t.length ? esc(t.join(', ')) : 'Take what?', 'What to take from this reference', () => tagMenu(ctxB.querySelector('[data-tg]'), () => (by(refs[0].id) || {}).tags || [], (v) => { keep(); patch(new Set(sel), () => ({ tags: v })); })); ctxB.lastChild.dataset.tg = 1; }
+    if (l.length > 1) b(one || l.every((i) => i.gid && i.gid === l[0].gid) ? 'Ungroup' : 'Group', 'Group (Cmd+G)', group);
+    if (l.length && l.every((i) => i.t !== 'frame')) libBtn(b);
+    if (one && one.rot) rotCtl(one);
+    if (one && one.t === 'frame') b('Size', 'Artboard name and size', () => { cur = one.id; sizeDlg(); });
+    b(ic('chat'), 'Comment for Claude (N)', () => cmOpen());
+    if (!(one && one.t === 'frame')) { b(ic('dup'), 'Duplicate (Cmd+D)', dup); b(ic('trash'), 'Delete', del); }
+  }
+  const bb = l.length === 1 && l[0].rot ? rotBox(l[0]) : bbox(l), [x, y] = scr(bb.x, bb.y), W = stage.clientWidth, w = ctxB.offsetWidth;
+  ctxB.style.left = clamp(x + bb.w * view.z / 2 - w / 2, 8, Math.max(8, W - w - 8)) + 'px';
+  ctxB.style.top = (l.length === 1 && l[0].t === 'frame' ? (y > 84 ? y - 74 : y + 10) : y > 54 ? y - 50 : Math.min(y + bb.h * view.z + 12, stage.clientHeight - 130)) + 'px';
+}
+
+/* действия */
+const expand = (ids) => { const g = new Set(S.items.filter((i) => ids.has(i.id) && i.gid).map((i) => i.gid)); return new Set(S.items.filter((i) => ids.has(i.id) || (i.gid && g.has(i.gid))).map((i) => i.id)); };
+const grow = () => { const ch = new Map(); for (const f of frames()) { if (f.m) continue; const m = Math.max(0, ...S.items.filter((i) => i.t !== 'frame' && i.x + i.w / 2 > f.x && i.x + i.w / 2 < f.x + f.w && i.y < f.y + f.h && i.y >= f.y).map((i) => i.y + i.h)); if (m > f.y + f.h) ch.set(f.id, R(m - f.y + 80)); } if (ch.size) S = { ...S, items: S.items.map((i) => (ch.has(i.id) ? { ...i, h: ch.get(i.id) } : i)) }; };
+function add(o, quiet) { if (!quiet) keep(); const i = { id: nid++, ...o }; S = { ...S, items: [...S.items, i] }; grow(); sel = new Set([i.id]); draw(); save(); return i; }
+function del() { if (!sel.size) return; let ids = new Set(sel); if (frames().every((f) => ids.has(f.id))) ids.delete(cur); for (const f of frames()) if (ids.has(f.id)) kids(f).forEach((k) => ids.add(k.id)); keep(); sel = new Set(); set({ items: S.items.filter((i) => !ids.has(i.id)) }); }
+function copy(list, dx, dy) { const g = {}, k = {}; return list.map((i) => ({ ...i, id: nid++, ...(i.bk ? { bk: k[i.bk] = k[i.bk] || nid++ } : {}), x: i.x + dx, y: i.y + dy, ...(i.gid ? { gid: g[i.gid] = g[i.gid] || nid++ } : {}) })); }
+function dup() { const l = selItems(); if (!l.length) return; if (l[0].t === 'frame') return dupFrame(l[0]); keep(); const c = copy(l, 20, 20); sel = new Set(c.map((i) => i.id)); set({ items: [...S.items, ...c] }); }
+const nextName = (m) => { const n = frames().filter((f) => !!f.m === !!m).map((f) => +(f.name.match(/\d+$/) || [0])[0]), w = m ? 'Screen ' : (frames().find((f) => !f.m)?.name || 'About').replace(/\s*\d+$/, '') + ' '; return w + (Math.max(0, ...n) + 1); };
+function newFrame(m) { keep(); const x = Math.max(...frames().map((q) => q.x + q.w)) + 120, f = { id: nid++, t: 'frame', x, y: 0, w: m ? 390 : 1440, h: m ? 844 : 2200, name: nextName(m), ...(m ? { m: 1 } : {}) }; cur = f.id; sel = new Set(); set({ items: [...S.items, f] }); fit(); }
+function dupFrame(f, empty) { keep(); const x = Math.max(...frames().map((q) => q.x + q.w)) + 120, nf = { ...f, fid: undefined, id: nid++, x, y: 0, name: nextName(f.m), ...(empty && !f.m ? { h: 2200 } : {}) }, c = empty ? [] : copy(kids(f), x - f.x, -f.y); cur = nf.id; sel = new Set(); set({ items: [...S.items, nf, ...c] }); fit(); }
+function group() { const l = selItems(); if (l.length < 2) return; keep(); const un = l[0].gid && l.every((i) => i.gid === l[0].gid), g = un ? 0 : nid++; patch(new Set(sel), () => ({ gid: g })); }
+function order(d) { const l = selItems(); if (!l.length) return; keep(); const r = S.items.filter((i) => !sel.has(i.id)); set({ items: d > 0 ? [...r, ...l] : [...l, ...r] }); }
+function setTool(t) { tool = t; if (!['move', 'slot', 'pen', 'text'].includes(t)) shape = t; if (t !== 'move') sel = new Set(); bar(); over(); }
+const slug = (s) => s.toLowerCase().trim().replace(/[^a-zа-яё0-9]+/gi, '-').replace(/^-|-$/g, '') || 'about';
+
+/* нижняя панель */
+function bar() {
+  const b = $('bar'); b.textContent = '';
+  const t = (id, title) => { const n = el('button', { className: 't', innerHTML: ic(id), title: title + (KEYS[id] ? ' (' + KEYS[id] + ')' : ''), onclick: () => setTool(id) }); n.setAttribute('aria-label', title); n.setAttribute('aria-pressed', tool === id); n.dataset.tool = id; b.append(n); };
+  t('move', 'Select'); t('slot', 'Reference block'); t(shape, NAMES[shape]);
+  const c = el('button', { className: 'c', innerHTML: ic('caret'), title: 'More shapes', id: 'shapes', onclick: () => menu(c, ['rect', 'line', 'arrow', 'ellipse', 'poly', 'star'].map((k) => ({ icon: k, text: NAMES[k], key: KEYS[k], fn: () => setTool(k) })).concat({ icon: 'img', text: 'Image from computer', fn: () => pickImg(null) }), true) });
+  c.setAttribute('aria-label', 'More shapes'); b.append(c);
+  t('pen', 'Pencil'); t('text', 'Text'); b.append(el('i'));
+  const m = el('button', { id: 'mic', innerHTML: ic('mic'), title: 'Dictate (M)', onclick: () => mic() }); m.setAttribute('aria-label', 'Dictate'); m.classList.toggle('on', !!rec); b.append(m);
+  const h = el('button', { className: 't', innerHTML: ic('chat'), title: 'Type', id: 'chatBtn', onclick: () => ($('chat').hidden ? openChat() : closeChat()) }); h.setAttribute('aria-label', 'Type'); b.append(h);
+  const p = $('penopt'); p.hidden = tool !== 'pen'; p.textContent = '';
+  if (tool === 'pen') {
+    for (const k of ['#16181a', '#ff5a36', '#2f3cff', '#ffffff']) { const s = el('span', { className: 'sw' }); s.style.background = k; const n = el('button', { title: 'Color', onclick: () => { pen.c = k; bar(); } }, s); n.setAttribute('aria-label', 'Color ' + k); n.setAttribute('aria-pressed', pen.c === k); p.append(n); }
+    for (const w of [2, 4, 10]) { const s = el('span'); s.style.cssText = `width:16px;height:${Math.max(2, w * .7)}px;border-radius:5px;background:#fff`; const n = el('button', { title: 'Stroke ' + w, onclick: () => { pen.w = w; bar(); } }, s); n.setAttribute('aria-label', 'Stroke ' + w); n.setAttribute('aria-pressed', pen.w === w); p.append(n); }
+    const n = el('button', { innerHTML: ic('wand') + 'Snap', title: 'A hand-drawn rectangle becomes a block, a circle a circle, a line a line', onclick: () => { pen.fix = !pen.fix; bar(); } }); n.setAttribute('aria-pressed', pen.fix); p.append(n);
+  }
+  stage.style.cursor = space ? 'grab' : tool === 'move' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
+}
+
+/* меню */
+let mNode = null, mFrom = null;
+const shut = () => { if (mNode) { mNode.remove(); mNode = null; mFrom.setAttribute('aria-expanded', 'false'); } };
+function menu(from, items, up) {
+  const was = mFrom === from && mNode; shut(); if (was) return;
+  mFrom = from; from.setAttribute('aria-expanded', 'true'); mNode = el('div', { className: 'menu' });
+  for (const i of items) {
+    if (!i) { mNode.append(el('hr')); continue; }
+    if (i.cap) { mNode.append(el('div', { className: 'cap', textContent: i.cap })); continue; }
+    if (i.input) { const n = el('input', { placeholder: i.input, value: i.value || '' }); n.setAttribute('aria-label', i.input); n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && n.value.trim()) { shut(); i.fn(n.value.trim()); } if (e.key === 'Escape') shut(); }; mNode.append(n); continue; }
+    const b = el('button', { onclick: () => { shut(); i.fn(); } }); if (i.icon) b.innerHTML = ic(i.icon); b.append(el('span', { textContent: i.text })); if (i.key) b.append(el('kbd', { textContent: i.key }));
+    if (i.x) { const x = el('button', { innerHTML: ic(i.xi || 'x'), title: i.xt, onclick: () => { shut(); i.x(); } }); x.setAttribute('aria-label', i.xt); mNode.append(el('div', { className: 'row' }, b, x)); } else mNode.append(b);
+  }
+  document.body.append(mNode);
+  const r = from.getBoundingClientRect(), m = mNode.getBoundingClientRect();
+  mNode.style.left = clamp(r.left, 8, innerWidth - m.width - 8) + 'px';
+  mNode.style.top = clamp(up || r.bottom + m.height > innerHeight ? r.top - m.height - 8 : r.bottom + 4, 8, Math.max(8, innerHeight - m.height - 8)) + 'px';
+}
+addEventListener('pointerdown', (e) => { if (mNode && !mNode.contains(e.target) && !mFrom.contains(e.target)) shut(); }, true);
+$('frameBtn').onclick = () => menu($('frameBtn'), [
+  ...frames().map((f) => ({ text: f.name + (f.id === cur ? ' (open)' : ''), fn: () => { cur = f.id; sel = new Set(); fit(); draw(); } })), null,
+  { icon: 'dup', text: 'Duplicate this artboard', fn: () => dupFrame(by(cur)) }, { icon: 'plus', text: 'New web page, 1440', fn: () => newFrame(false) }, { icon: 'phone', text: 'New mobile screen, 390 × 844', fn: () => newFrame(true) }, { text: 'New page, 1920', fn: () => { newFrame(false); patch(new Set([cur]), () => ({ w: 1920 })); fit(); } }, { text: 'Artboard name and size', fn: () => sizeDlg() },
+  { icon: 'link', text: 'Paste an artboard from Figma', key: 'Cmd+V', fn: () => tell('Select the artboard in Figma, press Cmd+C, click here and press Cmd+V. Pasting again updates the blocks.') }, { input: 'Rename, Enter', value: by(cur).name, fn: (v) => { keep(); patch(new Set([cur]), () => ({ name: v })); } }, null,
+  { icon: 'trash', text: 'Delete this artboard', fn: () => { if (frames().length < 2) return tell('This is the only artboard, keeping it.'); sel = new Set([cur]); del(); fit(); } }
+]);
+$('skillBtn').onclick = () => menu($('skillBtn'), [
+  ...(S.skills.length ? [{ cap: 'Sent with the brief' }, ...S.skills.map((s) => ({ text: s.name, fn: () => {}, xt: 'Remove', x: () => set({ skills: S.skills.filter((q) => q !== s) }) })), null] : [{ cap: '.md files go into the brief in full' }]),
+  { icon: 'plus', text: 'Upload your skills', fn: () => $('fSkill').click() }
+]);
+function tagMenu(from, get, put2) { if (mNode) shut(); const go = () => { menu(from, [{ cap: 'What to take from this' }, ...TAGS.map((t) => ({ text: t, key: get().includes(t) ? '✓' : '', fn: () => { const v = get(); put2(v.includes(t) ? v.filter((q) => q !== t) : TAGS.filter((q) => v.includes(q) || q === t)); requestAnimationFrame(() => { if (!from.isConnected) from = document.querySelector('[data-tg]') || from; if (from.isConnected) go(); }); } }))]); }; go(); }
+$('fSkill').onchange = async (e) => { const a = []; for (const f of e.target.files) a.push({ name: f.name.replace(/\.(md|txt|skill|zip)$/i, ''), body: /\.(md|txt)$/i.test(f.name) ? (await f.text()).slice(0, 60000) : '' }); e.target.value = ''; if (!a.length) return; set({ skills: [...S.skills.filter((s) => !a.some((q) => q.name === s.name)), ...a] }); tell('Uploaded: ' + a.map((s) => s.name).join(', ') + (a.some((s) => !s.body) ? '. Archives add only their name to the brief.' : '.')); };
+
+/* мышь на артборде */
+let drag = null;
+const pt = (e) => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }; };
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#dock,#ctx,#edit')) return;
+  if (editing) endEdit();
+  if (!$('chat').hidden && !$('sayIn').value) closeChat();
+  document.activeElement?.blur?.();
+  const p = pt(e), h = e.target.dataset?.h, fl = e.target.dataset?.frame;
+  if (e.button === 1 || space) { drag = { m: 'pan', cx: e.clientX, cy: e.clientY, v: { ...view } }; stage.setPointerCapture(e.pointerId); return e.preventDefault(); }
+  if (e.button) return;
+  stage.setPointerCapture(e.pointerId);
+  if (h) { const l = selItems(); drag = { m: 'size', h, p, b: bbox(l), o: S, l: new Map(l.map((i) => [i.id, i])) }; return over(); }
+  if (fl) { const f = by(+fl); cur = f.id; sel = new Set([f.id]); drag = { m: 'move', p, o: S, ids: new Set([f.id, ...kids(f).map((k) => k.id)]) }; return draw(); }
+  if (tool === 'move') {
+    const g = e.target.closest('[data-id]'), i = g && by(+g.dataset.id);
+    if (i && i.t !== 'frame') {
+      const ids = expand(new Set([i.id]));
+      if (e.shiftKey) { ids.forEach((k) => (sel.has(k) ? sel.delete(k) : sel.add(k))); return draw(); }
+      if (!sel.has(i.id)) sel = ids;
+      const f = frames().find((q) => inside(i, q)); if (f) cur = f.id;
+      drag = { m: 'move', p, o: S, ids: new Set(sel), alt: e.altKey }; return draw();
+    }
+    if (i) cur = i.id;
+    drag = { m: 'marq', p, base: e.shiftKey ? new Set(sel) : new Set() }; sel = new Set(drag.base); return draw();
+  }
+  if (tool === 'text') { textDown(e, p); return; }
+  drag = { m: tool === 'pen' ? 'pen' : 'shape', p, pts: [[p.x, p.y]] };
+});
+const snap = (b, ids) => {
+  const t = 6 / view.z, tx = [], ty = []; guides = [];
+  for (const i of S.items) if (!ids.has(i.id)) { tx.push(i.x, i.x + i.w / 2, i.x + i.w); ty.push(i.y, i.y + i.h, ...(i.t === 'frame' ? [] : [i.y + i.h / 2])); }
+  const near = (list, own) => { let best = null; for (const a of list) for (const o of own) { const d = a - o; if (Math.abs(d) < t && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, a }; } return best; };
+  const x = near(tx, [b.x, b.x + b.w / 2, b.x + b.w]), y = near(ty, [b.y, b.y + b.h / 2, b.y + b.h]);
+  if (x) guides.push({ x: x.a }); if (y) guides.push({ y: y.a });
+  return [x ? x.d : 0, y ? y.d : 0];
+};
+const norm = (a, b, sh) => { let w = b.x - a.x, h = b.y - a.y; if (sh) { const m = Math.max(Math.abs(w), Math.abs(h)); w = Math.sign(w || 1) * m; h = Math.sign(h || 1) * m; } return { x: Math.min(a.x, a.x + w), y: Math.min(a.y, a.y + h), w: Math.abs(w), h: Math.abs(h), fx: w < 0, fy: h < 0 }; };
+stage.addEventListener('pointermove', (e) => {
+  if (!drag) return; const p = pt(e), d = drag;
+  if (d.m === 'pan') { view = { ...view, x: d.v.x + e.clientX - d.cx, y: d.v.y + e.clientY - d.cy }; return over(); }
+  let dx = p.x - d.p.x, dy = p.y - d.p.y;
+  if (!d.go) { if (Math.hypot(dx, dy) * view.z < 3) return; d.go = true; }
+  if (d.m === 'move') {
+    if (d.alt) { d.alt = false; const c = copy(d.o.items.filter((i) => d.ids.has(i.id)), 0, 0); d.base = { ...d.o, items: [...d.o.items, ...c] }; d.ids = new Set(c.map((i) => i.id)); sel = new Set(d.ids); }
+    const base = d.base || d.o, l = base.items.filter((i) => d.ids.has(i.id)), b = bbox(l[0].t === 'frame' ? [l[0]] : l);
+    if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? dy = 0 : dx = 0;
+    dx = R(dx); dy = R(dy);
+    S = { ...S, items: base.items };
+    const [sx, sy] = e.metaKey || e.ctrlKey ? (guides = [], [0, 0]) : snap({ ...b, x: b.x + dx, y: b.y + dy }, d.ids);
+    S = { ...S, items: base.items.map((i) => (d.ids.has(i.id) ? { ...i, x: i.x + dx + sx, y: i.y + dy + sy } : i)) }; return draw();
+  }
+  if (d.m === 'size') {
+    const b = d.b, k = d.h; let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h; const rot1 = d.l.size === 1 ? ([...d.l.values()][0].rot || 0) : 0; if (rot1) { const a = -rot1 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); [dx, dy] = [dx * c - dy * s, dx * s + dy * c]; }
+    if (k.includes('w')) x0 = Math.min(x0 + dx, x1 - 4); if (k.includes('e')) x1 = Math.max(x1 + dx, x0 + 4);
+    if (k.includes('n')) y0 = Math.min(y0 + dy, y1 - 4); if (k.includes('s')) y1 = Math.max(y1 + dy, y0 + 4);
+    const only = [...d.l.values()], lock = k.length === 2 && b.w && b.h && (only.some((i) => i.t === 'img' || i.t === 'text' || i.t === 'fig') !== e.shiftKey);
+    if (lock) { const q = Math.max((x1 - x0) / b.w, (y1 - y0) / b.h), w = b.w * q, h = b.h * q; if (k.includes('w')) x0 = x1 - w; else x1 = x0 + w; if (k.includes('n')) y0 = y1 - h; else y1 = y0 + h; }
+    const qx = b.w ? (x1 - x0) / b.w : 1, qy = b.h ? (y1 - y0) / b.h : 1;
+    S = { ...S, items: d.o.items.map((i) => { if (!d.l.has(i.id)) return i; const n = { ...i, x: R(x0 + (i.x - b.x) * qx), y: R(y0 + (i.y - b.y) * qy), w: R(i.w * qx), h: R(i.h * qy) }; if (i.t === 'text') { if (k === 'e' || k === 'w') Object.assign(n, boxText(i, Math.max(40, (i.bw || i.w) * qx))); else { n.fs = Math.max(6, +(i.fs * qy).toFixed(1)); Object.assign(n, i.raw != null ? boxText({ ...i, fs: n.fs }, Math.max(40, i.bw * qy)) : measure(n)); } } return rot1 ? rotFix(i, n, k) : n; }) }; return draw();
+  }
+  if (d.m === 'marq') { marq = norm(d.p, p); const hit = S.items.filter((i) => i.t !== 'frame' && i.x < marq.x + marq.w && i.x + i.w > marq.x && i.y < marq.y + marq.h && i.y + i.h > marq.y).map((i) => i.id); sel = expand(new Set([...d.base, ...hit])); return over(); }
+  if (d.m === 'pen') { for (const q of e.getCoalescedEvents?.() || [e]) { const z = pt(q); d.pts.push([z.x, z.y]); } live = stroke(d.pts); return over(); }
+  if (d.m === 'shape') { d.end = p; live = made(d.p, p, e.shiftKey); over(); }
+});
+const made = (a, b, sh) => {
+  const n = norm(a, b, sh && tool !== 'line' && tool !== 'arrow'), o = { t: tool, x: R(n.x), y: R(n.y), w: R(n.w), h: R(n.h) };
+  if (tool === 'line' || tool === 'arrow') { if (sh) o.w > o.h ? (o.h = 0) : (o.w = 0); return { ...o, sw: 4, fill: '#16181a', pts: [[n.fx ? 1 : 0, n.fy ? 1 : 0], [n.fx ? 0 : 1, n.fy ? 0 : 1]] }; }
+  return tool === 'slot' ? o : { ...o, fill: '#c9cfd0' };
+};
+const stroke = (p) => { const X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y; return { t: 'pen', x, y, w, h, sw: pen.w, fill: pen.c, pts: p.map((q) => [w ? (q[0] - x) / w : 0, h ? (q[1] - y) / h : 0]) }; };
+/* рисунок от руки: прямоугольник, круг, линия */
+function guess(s, p) {
+  const L = p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0), a = p[0], b = p[p.length - 1], gap = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 50) return null;
+  if (gap > L * .93) { const dev = Math.max(...p.map((q) => Math.abs((b[0] - a[0]) * (a[1] - q[1]) - (a[0] - q[0]) * (b[1] - a[1])) / gap)); if (dev < gap * .05) { const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); let w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]); if (h < w * .06) h = 0; if (w < h * .06) w = 0; return { t: 'line', x: R(x), y: R(y), w: R(w), h: R(h), sw: s.sw, fill: s.fill, pts: [[a[0] > b[0] ? 1 : 0, a[1] > b[1] ? 1 : 0], [a[0] > b[0] ? 0 : 1, a[1] > b[1] ? 0 : 1]] }; } }
+  if (gap > L * .15 || s.w < 40 || s.h < 40) return null;
+  const mean = (f) => s.pts.reduce((q, z) => q + f(z), 0) / s.pts.length;
+  const box = mean(([x, y]) => Math.min(x, 1 - x, y, 1 - y)), el2 = mean(([x, y]) => Math.abs(Math.hypot((x - .5) * 2, (y - .5) * 2) - 1));
+  const o = { x: R(s.x), y: R(s.y), w: R(s.w), h: R(s.h) };
+  if (box < .045 && box < el2) return { ...o, t: 'slot' };
+  if (el2 < .09) return { ...o, t: 'ellipse', fill: '#c9cfd0' };
+  return null;
+}
+const finish = (e) => {
+  if (!drag) return; const d = drag; drag = null; guides = [];
+  if (d.go && (d.m === 'move' || d.m === 'size')) { undoS.push(d.o); redoS = []; grow(); save(); }
+  if (d.m === 'pen' && live) { const s = live, g = pen.fix && guess(s, d.pts); live = null; add(g || { ...s, pts: s.pts.filter((_, k) => k % 2 === 0 || k === s.pts.length - 1) }); sel = new Set(); }
+  if (d.m === 'shape') { const o = live && (live.w > 4 || live.h > 4) ? live : made(d.p, { x: d.p.x + (tool === 'slot' ? 640 : 200), y: d.p.y + (tool === 'slot' ? 240 : tool === 'line' || tool === 'arrow' ? 0 : 200) }); live = null; const F = (q) => frames().find((f) => q.x >= f.x - 20 && q.x <= f.x + f.w + 20 && q.y >= f.y && q.y <= f.y + f.h), A = o.t === 'arrow' && F(d.p), B = A && d.end && F(d.end); add(A && B && A !== B ? { ...o, a: A.id, b: B.id, fill: '#2f3cff', sw: 5 } : o); tool = 'move'; bar(); }
+  marq = null; live = null; draw();
+};
+stage.addEventListener('pointerup', finish); stage.addEventListener('pointercancel', finish);
+stage.addEventListener('dblclick', (e) => { const tg = document.elementFromPoint(e.clientX, e.clientY) || e.target, g = tg.closest('[data-id]'), i = g && by(+g.dataset.id), f = tg.dataset?.frame; if (i && (i.t === 'text' || i.t === 'slot')) edit(i.id); if (f) { if (by(+f)) cur = +f; draw(); sizeDlg(); } });
+stage.addEventListener('wheel', (e) => { if (e.target.closest('#chat')) return; e.preventDefault(); const r = stage.getBoundingClientRect(); if (e.ctrlKey || e.metaKey) return zoom(Math.exp(-e.deltaY * .01), e.clientX - r.left, e.clientY - r.top); view = { ...view, x: view.x - (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX), y: view.y - (e.shiftKey && !e.deltaX ? 0 : e.deltaY) }; over(); }, { passive: false });
+
+/* текст */
+const mc = document.createElement('canvas').getContext('2d');
+const measure = (i) => { mc.font = `${i.it ? 'italic ' : ''}${wt(i)} ${i.fs}px ${fam(i)}`; const l = i.text.split('\n'); return { w: i.bw || Math.max(12, Math.ceil(Math.max(...l.map((s) => mc.measureText(s).width)))), h: Math.ceil(l.length * i.fs * (i.lh || 1.2)) }; };
+function edit(id, fresh) {
+  const i = by(id); if (!i) return; const t = el('textarea', { id: 'edit', value: (i.raw != null ? i.raw : i.text) || '', spellcheck: false }); t.setAttribute('aria-label', 'Text'); editing = { id, t, fresh, o: S };
+  const size = () => { const n = by(id), fs = n.t === 'text' ? n.fs : 24, m = n.raw != null ? boxText({ ...n, raw: t.value || ' ' }, n.bw) : measure({ ...(n.t === 'text' ? n : {}), text: t.value || ' ', fs }), [x, y] = scr(n.x, n.y); t.style.cssText = `left:${x}px;top:${y}px;font:${n.it ? 'italic ' : ''}${n.t === 'text' ? wt(n) : 400} ${fs * view.z}px/${n.lh || 1.2} ${fam(n)};width:${(n.raw != null ? n.bw : Math.max(n.t === 'slot' ? n.w : 0, m.w + fs)) * view.z}px;white-space:${n.raw != null ? 'pre-wrap' : 'pre'};overflow-wrap:break-word;height:${m.h * view.z + 2}px`; };
+  t.oninput = size; t.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) endEdit(); }; t.onblur = endEdit;
+  size(); stage.append(t); nodes.get(id).g.style.opacity = i.t === 'text' ? 0 : 1; t.focus(); t.select(); over();
+}
+function endEdit() {
+  if (!editing) return; const { id, t, fresh, o } = editing; editing = null; const v = t.value; t.remove(); if (nodes.get(id)) nodes.get(id).g.style.opacity = 1; const i = by(id); if (!i) return;
+  if (i.t === 'text' && !v.trim()) { S = { ...S, items: S.items.filter((q) => q.id !== id) }; sel = new Set(); if (fresh) undoS.pop(); else undoS.push(o); return draw(), save(); }
+  if (v !== ((i.raw != null ? i.raw : i.text) || '')) { if (!fresh) keep(); patch(new Set([id]), (q) => (q.t === 'text' && q.raw != null ? boxText({ ...q, raw: v }, q.bw) : { text: v, lw: undefined, ...(q.t === 'text' ? measure({ ...q, text: v }) : {}) })); } else draw();
+}
+
+/* клавиши, по физическим кнопкам: русская раскладка тоже работает */
+addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  const c = e.code, m = e.metaKey || e.ctrlKey;
+  if (c === 'Space') { if (document.activeElement?.tagName === 'BUTTON') return; e.preventDefault(); if (!space) { space = true; bar(); } return; }
+  if (m) {
+    if (c === 'KeyZ') { e.preventDefault(); return e.shiftKey ? back(redoS, undoS) : back(undoS, redoS); }
+    if (c === 'KeyD') { e.preventDefault(); return dup(); } if (c === 'KeyG') { e.preventDefault(); return group(); }
+    if (c === 'KeyA') { e.preventDefault(); sel = new Set(kids(by(cur)).map((i) => i.id)); return draw(); }
+    if (c === 'BracketRight') { e.preventDefault(); return order(1); } if (c === 'BracketLeft') { e.preventDefault(); return order(-1); }
+    if (c === 'Equal' || c === 'Minus') { e.preventDefault(); return zoom(c === 'Equal' ? 1.25 : .8, stage.clientWidth / 2, stage.clientHeight / 2); }
+    if (c === 'Digit0') { e.preventDefault(); return fit(); } return;
+  }
+  if (e.altKey) return;
+  if (c === 'Delete' || c === 'Backspace') { e.preventDefault(); return del(); }
+  if (c === 'Escape') { shut(); closeChat(); sel = new Set(); return setTool('move'); }
+  if (c.startsWith('Arrow') && sel.size) { e.preventDefault(); const s = e.shiftKey ? 10 : 1, x = c === 'ArrowLeft' ? -s : c === 'ArrowRight' ? s : 0, y = c === 'ArrowUp' ? -s : c === 'ArrowDown' ? s : 0; if (!e.repeat) keep(); return patch(new Set(sel), (i) => ({ x: i.x + x, y: i.y + y })); }
+  if (e.shiftKey && c === 'Digit1') return fit();
+  const t = { KeyV: 'move', KeyF: 'slot', KeyR: 'rect', KeyO: 'ellipse', KeyL: e.shiftKey ? 'arrow' : 'line', KeyP: 'pen', KeyT: 'text' }[c];
+  if (t) { e.preventDefault(); return setTool(t); } if (c === 'KeyM' && !e.repeat) mic();
+});
+addEventListener('keyup', (e) => { if (e.code === 'Space' && space) { space = false; bar(); } });
+
+/* картинки */
+const readFile = (f) => new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(r.result); r.onerror = n; r.readAsDataURL(f); });
+const load = (src, cors) => new Promise((y, n) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => y(i); i.onerror = () => n(new Error('img')); i.src = src; });
+const canv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, R(w)); c.height = Math.max(1, R(h)); return c; };
+const flat = (img, max = 1600) => { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, max / Math.max(w, h)), c = canv(w * k, h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return { src: c.toDataURL('image/webp', .92), w: c.width, h: c.height }; };
+/* расширение может скачать файл напрямую, даже если сайт запрещает это обычной странице */
+async function take(src, name) {
+  if (/^data:|^blob:/.test(src)) return { ...flat(await load(src)), name };
+  const q = await fetch(src, { credentials: 'include' }); if (!q.ok) throw new Error('http'); const u = URL.createObjectURL(await q.blob());
+  try { return { ...flat(await load(u)), name }; } finally { URL.revokeObjectURL(u); }
+}
+/* кладём из лотка: картинку или блок со всеми слоями */
+function put(T, p) {
+  const f = (p && frames().find((q) => p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h)) || by(cur); cur = f.id;
+  const free = S.items.filter((i) => i.t === 'slot' && inside(i, f)).sort((a, b) => a.y - b.y), slot = p ? [...S.items].reverse().find((i) => i.t === 'slot' && p.x >= i.x && p.x <= i.x + i.w && p.y >= i.y && p.y <= i.y + i.h) : selItems().find((i) => i.t === 'slot') || free[0];
+  const m = { tid: T.id, from: T.name || '', url: T.url || '', tags: T.tags || [], ...(T.css ? { css: T.css } : {}), ...(slot ? { name: slot.text || '', note: slot.note || '', ...(slot.link ? { link: slot.link } : {}), ...(slot.mo ? { mo: 1 } : {}), ...(slot.fid ? { fid: slot.fid, was: slot.was } : {}) } : {}) };
+  if (!p) { const r = stage.getBoundingClientRect(); p = { x: clamp((r.width / 2 - view.x) / view.z, f.x, f.x + f.w), y: clamp((r.height / 2 - view.y) / view.z, f.y, f.y + f.h) }; }
+  keep(); if (slot) S = { ...S, items: S.items.filter((i) => i.id !== slot.id) };
+  const phone = f.m && T.h / T.w > 1.6, k = slot ? slot.w / T.w : phone ? f.w / T.w : Math.min(1, f.w * (T.parts ? (T.w > f.w * .85 ? 1 : .9) : T.w / T.h > 2.4 ? .9 : f.m ? .8 : .42) / T.w), w = T.w * k, h = T.h * k;
+  let x = slot ? slot.x : phone ? f.x : R(p.x - w / 2), y = slot ? slot.y : phone ? f.y : R(p.y - h / 2); if (!slot && !phone && w > f.w * .85) x = R(f.x + (f.w - w) / 2);
+  let add2;
+  if (T.parts) { const bk = nid++, one = (v) => +(v * k).toFixed(1); add2 = T.parts.map((q) => ({ ...q, ...m, id: nid++, bk, gid: bk, x: R(x + q.x * k), y: R(y + q.y * k), w: one(q.w), h: one(q.h), ...(q.fs ? { fs: one(q.fs) } : {}), ...(q.r ? { r: one(q.r) } : {}), ...(q.t === 'img' ? { fit: q.fit || 'slice' } : {}) })); }
+  else { const box = slot ? { x, y, w: slot.w, h: slot.h } : { x, y, w: R(w), h: R(h) }, z = box.w / box.h / (T.w / T.h); add2 = [{ id: nid++, t: 'img', src: T.src, ...(T.frames ? { frames: T.frames, dur: T.dur } : {}), ...m, ...box, fit: z > 1.5 || z < .67 ? 'meet' : 'slice' }]; }
+  S = { ...S, items: [...S.items, ...add2] }; grow(); sel = new Set(add2.map((i) => i.id)); draw(); save(); shelfUse(T);
+}
+const px = async (i, max) => { const im = await load(i.src), c = canv(...(() => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); return [im.naturalWidth * k, im.naturalHeight * k]; })()), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height); return { c, g, d: g.getImageData(0, 0, c.width, c.height) }; };
+async function cutBg(id) {
+  const i = by(id);
+  const { c, g, d } = await px(i, 1400), W = c.width, H = c.height, a = d.data, seen = new Uint8Array(W * H), q = [], T = 34;
+  const at = (n) => [a[n * 4], a[n * 4 + 1], a[n * 4 + 2]], bg = [0, W - 1, (H - 1) * W, W * H - 1].map(at);
+  const like = (n) => a[n * 4 + 3] < 10 || bg.some((b) => Math.abs(a[n * 4] - b[0]) + Math.abs(a[n * 4 + 1] - b[1]) + Math.abs(a[n * 4 + 2] - b[2]) < T);
+  const go = (n) => { if (!seen[n] && like(n)) { seen[n] = 1; q.push(n); } };
+  for (let x = 0; x < W; x++) { go(x); go((H - 1) * W + x); } for (let y = 0; y < H; y++) { go(y * W); go(y * W + W - 1); }
+  while (q.length) { const n = q.pop(), x = n % W; if (x) go(n - 1); if (x < W - 1) go(n + 1); if (n >= W) go(n - W); if (n < W * (H - 1)) go(n + W); }
+  let cnt = 0; for (let n = 0; n < W * H; n++) if (seen[n]) { a[n * 4 + 3] = 0; cnt++; }
+  if (cnt < W * H * .04) return tell('The background is uneven, a clean cut-out did not work.'); if (cnt > W * H * .97) return tell('This is almost all background, nothing to cut out.');
+  for (let n = 0; n < W * H; n++) if (!seen[n]) { const x = n % W; if ((x && seen[n - 1]) || (x < W - 1 && seen[n + 1]) || (n >= W && seen[n - W]) || (n < W * (H - 1) && seen[n + W])) a[n * 4 + 3] = 150; }
+  g.putImageData(d, 0, 0); if (!by(id)) return; keep(); patch(new Set([id]), () => ({ src: c.toDataURL('image/png'), cut: true, fit: 'meet' }));
+}
+/* лоток */
+const side = $('side'), host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const face = (T) => { if (T.src) return T.src; if (!T.url2) T.url2 = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${T.w}" height="${T.h}" viewBox="0 0 ${T.w} ${T.h}">` + T.parts.map((p) => `<g transform="translate(${p.x} ${p.y})">${inner(p)}</g>`).join('') + '</svg>'], { type: 'image/svg+xml' })); return T.url2; };
+const openSite = (u) => (globalThis.chrome?.tabs ? chrome.tabs.create({ url: u }) : window.open(u));
+function trayDraw() {
+  const box = $('cards'); $('empty').hidden = tray.length > 0; box.hidden = !tray.length; $('count').textContent = tray.length ? 'Shelf, ' + tray.length : 'Shelf';
+  const used = TAGS.filter((t) => tray.some((T) => T.tags.includes(t))); if (!used.includes(filter)) filter = '';
+  $('flt').hidden = !used.length; $('flt').textContent = ''; if (used.length) for (const t of ['', ...used]) { const b = el('button', { textContent: t || 'All', onclick: () => { filter = t; trayDraw(); } }); b.setAttribute('aria-pressed', filter === t); $('flt').append(b); }
+  box.textContent = '';
+  for (const T of tray) { if ((filter && !T.tags.includes(filter)) || !shelfOk(T)) continue;
+    const pic = el('button', { className: 'pic', title: 'Drag onto the artboard or click' }, el('img', { src: face(T), alt: T.title || T.name || 'Reference', loading: 'lazy' })); pic.onpointerdown = (e) => { if (!e.button) { e.preventDefault(); lift(e, T); } }; pic.onclick = (e) => { if (e.detail === 0) put(T); }; if (T.frames) clipCard(pic, T);
+    const tg = el('button', { className: 'tg' + (T.tags.length ? ' on' : ''), textContent: T.tags.join(', ') || 'Take what?' }); tg.onclick = () => tagMenu(tg, () => T.tags, (v) => { T.tags = v; tdb('readwrite', (s) => s.put(clean(T))); spread(T); tg.textContent = v.join(', ') || 'Take what?'; tg.classList.toggle('on', v.length > 0); });
+    const more = el('button', { className: 'ib', innerHTML: ic('caret'), title: 'More' }); more.setAttribute('aria-label', 'More'); more.onclick = () => menu(more, [...(T.url ? [{ icon: 'out', text: 'Open source, ' + T.name, fn: () => openSite(T.url) }] : []), ...shelfMenu(T, more), ...(T.frames ? clipMenu(T) : []), { icon: 'trash', text: 'Remove from shelf', fn: () => { tray = tray.filter((q) => q !== T); tdb('readwrite', (s) => s.delete(T.id)); trayDraw(); bus.postMessage({ t: 'tray' }); } }]);
+    box.append(shelfCard(T, el('div', { className: 'card' }, pic, el('div', { className: 'meta' }, tg, more))));
+  }
+}
+const clean = (T) => { const c = { ...T }; delete c.url2; return c; };
+/* метка из лотка доходит и до копий на артборде */
+const spread = (T) => { if (S.items.some((i) => i.tid === T.id)) patch(new Set(S.items.filter((i) => i.tid === T.id).map((i) => i.id)), () => ({ tags: T.tags })); };
+async function trayLoad() { const l = await tdb('readonly', (s) => s.getAll()); const old = new Map(tray.map((T) => [T.id, T])); tray = l.filter((T) => !T.tmp).sort((a, b) => b.ts - a.ts).map((T) => ({ ...T, url2: old.get(T.id)?.url2 })); trayDraw(); }
+async function trayAdd(l) { for (const i of l) { const T = { id: crypto.randomUUID(), name: i.name || '', url: i.url || '', title: '', tags: [], ts: Date.now(), src: i.src, w: i.w, h: i.h }; await tdb('readwrite', (s) => s.put(T)); } await trayLoad(); bus.postMessage({ t: 'tray' }); return tray[0]; }
+bus.onmessage = async ({ data: m }) => {
+  if (m.t === 'tray') { await trayLoad(); if (!m.id) return; const T = tray.find((q) => q.id === m.id); if (!T) return; if (m.tagged) return spread(T); if (document.visibilityState === 'visible' && selItems().length === 1 && selItems()[0].t === 'slot') put(T); }
+  if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }
+};
+/* тащим из лотка на артборд */
+function lift(e, T) {
+  const x0 = e.clientX, y0 = e.clientY; let gh = null;
+  const hit = (q) => { const b = stage.getBoundingClientRect(); return !stage.hidden && q.clientX > b.left && q.clientX < b.right && q.clientY > b.top && q.clientY < b.bottom; };
+  const mv = (q) => { if (!gh && Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return; if (!gh) { gh = el('div', { id: 'ghost' }, el('img', { src: face(T), alt: '' })); document.body.append(gh); } gh.style.left = q.clientX + 'px'; gh.style.top = q.clientY + 'px'; stage.classList.toggle('over', hit(q)); };
+  const up = (q) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); stage.classList.remove('over'); const go = !!gh; gh?.remove(); if (q.type === 'pointercancel') return; if (!go) put(T); else if (hit(q)) put(T, pt(q)); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+let imgTo = null; const pickImg = (to) => { imgTo = to; $('fImg').click(); };
+$('fImg').onchange = async (e) => { const l = await files([...e.target.files]); e.target.value = ''; if (!l.length) return; if (imgTo === 'tray') trayAdd(l); else l.forEach((i) => put(i)); };
+const files = async (fs) => { const l = []; for (const f of fs) if (f.type.startsWith('image/')) try { l.push(await take(await readFile(f), f.name.replace(/\.\w+$/, ''))); } catch {} return l; };
+$('trayAdd').onclick = () => pickImg('tray');
+$('trayMore').onclick = () => menu($('trayMore'), [{ cap: 'Open site' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null, ...(PANEL ? [{ icon: 'out', text: 'Open in a full tab', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []), { icon: 'trash', text: 'Clear shelf', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]);
+function undoTray(old) { tell('Shelf is empty.'); const b = el('button', { textContent: 'Undo', onclick: async () => { for (const T of old) await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); $('say').hidden = true; } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); }
+for (const [n, u] of SITES) $('sites').append(el('button', { textContent: n, onclick: () => openSite(u) }));
+const widths = () => { const big = innerWidth > 820, v = big && dockV(); side.style.width = big && !v ? clamp((innerWidth - 30) * (1 - split), 260, innerWidth - 470) + 'px' : ''; side.style.height = v ? clamp(sideVH() || 250, 60, innerHeight - 320) + 'px' : !big && sideH() ? clamp(sideH(), 52, innerHeight - 240) + 'px' : ''; $('app').classList.toggle('right', swapped); $('app').classList.toggle('vert', v); over(); };
+/* стороны и ширина */
+$('bgrip').innerHTML = GRIP; $('bgrip').onpointerdown = (e) => {
+  e.preventDefault(); let gh = null, to = false; const x0 = e.clientX, y0 = e.clientY;
+  const mv = (q) => { if (!gh && Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return; if (!gh) { gh = el('div', { id: 'ghost' }, el('b', { textContent: 'Artboard' })); document.body.append(gh); } gh.style.left = q.clientX + 'px'; gh.style.top = q.clientY + 'px'; to = !!document.elementFromPoint(q.clientX, q.clientY)?.closest('#side'); side.classList.toggle('over', to); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); gh?.remove(); side.classList.remove('over'); if (gh && to) { swapped = !swapped; widths(); save(); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+};
+$('split').onpointerdown = (e) => { e.preventDefault(); const mv = (q) => { if (innerWidth <= 820) { try { localStorage.sideH = Math.round(clamp(innerHeight - q.clientY - 8, 52, innerHeight - 240)); } catch {} return widths(); } if (dockV()) { try { localStorage.sideVH = Math.round(clamp(swapped ? q.clientY - 14 : innerHeight - q.clientY - 14, 60, innerHeight - 320)); } catch {} return widths(); } const k = (q.clientX - 10) / (innerWidth - 30); split = clamp(swapped ? 1 - k : k, .22, .94); widths(); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+
+/* перетаскивание с сайта и вставка */
+async function staged(id) { for (let k = 0; k < 80; k++) { const T = await tdb('readonly', (s) => s.get(id)); if (T) return T; await new Promise((y) => setTimeout(y, 150)); } return null; }
+async function pull(dt) {
+  const id = dt.getData('text/x-nabrosok'), fs = [...dt.files], html = dt.getData('text/html'), uri = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n').find((l) => l && l[0] !== '#')?.trim();
+  if (id) { tell('Getting the image', true); const T = await staged(id); $('say').hidden = true; if (T) return { T }; }
+  const src = html && new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.src;
+  for (const u of [src, uri]) if (u && /^(https?|data):/.test(u)) try { return { imgs: [{ ...(await take(u, host(uri || u))), url: /^http/.test(uri || '') ? uri : '' }] }; } catch {}
+  if (/^https?:/.test(uri || '') && globalThis.chrome?.runtime?.id) try { tell('Looking for the image behind this link', true); const q = await chrome.runtime.sendMessage({ t: 'og', url: uri }); $('say').hidden = true; if (q?.img) return { imgs: [{ ...(await take(q.img, host(uri))), url: uri }] }; } catch {}
+  const l = await files(fs); return l.length ? { imgs: l } : {};
+}
+let lit = null; const zone = (n) => (n.closest?.('#stage') ? stage : n.closest?.('#side') ? side : null), unlit = () => { lit?.classList.remove('over'); lit = null; };
+addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; const z = zone(e.target); if (z !== lit) { unlit(); lit = z; lit?.classList.add('over'); } });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) unlit(); });
+addEventListener('drop', async (e) => {
+  e.preventDefault(); const z = zone(e.target), p = pt(e); unlit(); if (!z) return; const r = await pull(e.dataTransfer);
+  if (r.T) { const T = r.T; if (z === stage) { put(T, p); await tdb('readwrite', (s) => s.delete(T.id)); } else { delete T.tmp; await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); } return; }
+  if (!r.imgs) return tell(NOIMG());
+  if (z === stage) r.imgs.forEach((i, k) => put(i, { x: p.x + 30 * k, y: p.y + 30 * k })); else trayAdd(r.imgs);
+});
+/* артборд из Figma: каждая секция отдельным блоком; та же копия второй раз обновляет, а не дублирует */
+const figImg = async (b) => { if (typeof b === 'string') { const q = await fetch(b, { signal: AbortSignal.timeout(30000) }); if (!q.ok) throw new Error('http'); b = await q.blob(); } const u = URL.createObjectURL(b); try { return flat(await load(u), 2000).src; } finally { URL.revokeObjectURL(u); } };
+async function fromFigma(html, D0) {
+  let D = D0; if (!D) { tell('Reading the Figma copy', true); try { D = await Figma.build(await Figma.parse(html), 'f' + nid++ + '_', figImg); } catch (x) { console.warn(x); return tell('Could not read this copy. In Figma press Cmd+Shift+C (copy as PNG) and paste it here.'); } }
+  if (!D.roots.length) return tell('The copy has no visible layers. Select the whole artboard and copy again.');
+  keep(); let made = 0, upd = 0, held = 0; const pick = new Set(), items = [...S.items], link = (id) => (D.key ? `https://www.figma.com/design/${D.key}/?node-id=${id.replace(':', '-')}` : '');
+  const sec = (p, x, y, k = 1) => ({ id: nid++, t: 'fig', fid: p.id, name: p.name, text: p.text, from: 'Figma', url: link(p.id), x: R(x), y: R(y), w: R(p.w * k), h: R(p.h * k), vw: p.w, vh: p.h, svg: p.svg, src: p.src, fkey: D.key });
+  for (const r of D.roots) {
+    if (r.page) {
+      let f = items.find((i) => i.t === 'frame' && i.fid === r.id && i.fkey === D.key);
+      if (f) { const n = items.indexOf(f); f = items[n] = { ...f, w: r.w, h: Math.max(r.h, f.h), fill: r.bg }; const on = (i) => i.x + i.w / 2 >= f.x && i.x + i.w / 2 <= f.x + f.w && i.y + i.h / 2 >= f.y && i.y + i.h / 2 <= f.y + f.h;
+        for (const p of r.parts) { const k = items.findIndex((i) => i.fid === p.id && i.t !== 'frame' && on(i)); if (k < 0) { items.push(sec(p, f.x + p.x, f.y + p.y)); made++; } else if (items[k].t === 'fig') { const o = items[k]; items[k] = { ...o, svg: p.svg, src: p.src, fkey: D.key, name: p.name, text: p.text, w: R(p.w * o.w / o.vw), h: R(p.h * o.h / o.vh), vw: p.w, vh: p.h }; upd++; } else held++; } }
+      else { const all = items.filter((i) => i.t === 'frame'), only = all.length === 1 && items.length === 1 ? all[0] : null, x = only ? only.x : Math.max(...all.map((q) => q.x + q.w)) + 120; f = { id: only ? only.id : nid++, t: 'frame', x, y: 0, w: r.w, h: r.h, name: r.name, fill: r.bg, fid: r.id, fkey: D.key, ...(r.w <= 500 ? { m: 1 } : {}) }; if (only) items[0] = f; else items.push(f); for (const p of r.parts) { items.push(sec(p, f.x + p.x, p.y)); made++; } }
+      cur = f.id;
+    } else { const f = items.find((i) => i.id === cur), p = r.parts[0], k = Math.min(1, f.w / p.w), below2 = Math.max(f.y, ...items.filter((i) => inside(i, f)).map((i) => i.y + i.h)); const o = sec(p, f.x + (f.w - p.w * k) / 2, below2 + (below2 > f.y ? 24 : 0), k); items.push(o); pick.add(o.id); made++; }
+  }
+  sel = pick; S = { ...S, items }; grow(); draw(); save(); if (!pick.size) fit();
+  tell((upd || held ? `Updated from Figma: ${upd}${made ? `, new: ${made}` : ''}${held ? `. Left your replacements alone: ${held}` : ''}.` : `Brought in from Figma, blocks: ${made}.`) + (D.miss ? ` Images without access: ${D.miss}, grey placeholders instead.` : ''));
+}
+addEventListener('paste', async (e) => { if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; const fh = e.clipboardData.getData('text/html'), sv = e.clipboardData.getData('text/plain').trim(); if (Figma.is(fh)) { e.preventDefault(); return figPaste(fh); }
+  if (figLink(sv)) { e.preventDefault(); return figByLink(sv); }
+  if (/^<svg[\s>]/i.test(sv) && /<\/svg>$/i.test(sv)) { e.preventDefault(); const u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv); try { const m = await load(u); return put({ src: u, w: m.naturalWidth || 400, h: m.naturalHeight || 300, name: 'SVG' }); } catch { return tell('This SVG did not open.'); } } const f = [...e.clipboardData.files].filter((q) => q.type.startsWith('image/')); if (f.length) { e.preventDefault(); return (await files(f)).forEach((i) => put({ ...i, name: 'Screenshot' })); } const t = e.clipboardData.getData('text/plain').trim(); if (t) { const r = stage.getBoundingClientRect(), i = { t: 'text', fs: by(cur).m ? 16 : 24, text: t.slice(0, 2000) }; add({ ...i, x: R((r.width / 3 - view.x) / view.z), y: R((r.height / 3 - view.y) / view.z), ...measure(i) }); } });
+
+/* голос и команды */
+let rec = null, sayT = 0;
+function tell(t, stay) { const s = $('say'); s.textContent = t; s.hidden = false; clearTimeout(sayT); if (!stay) sayT = setTimeout(() => { s.hidden = true; }, 2600 + t.length * 35); }
+let noteFor = null;
+function openChat(note) { noteFor = note ? new Set(sel) : null; $('chat').hidden = false; $('sayIn').placeholder = note ? 'Note on the selection' : 'What to do or remember'; $('sayIn').focus(); }
+function closeChat() { noteFor = null; $('sayIn').placeholder = 'Describe a change'; $('sayIn').blur(); }
+$('sayForm').onsubmit = (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; $('sayIn').value = ''; if (noteFor) { note(v, noteFor); closeChat(); } else run(v); };
+$('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { closeChat(); e.target.blur(); } };
+function micOld() {
+  if (rec) return rec.stop();
+  const K = window.SpeechRecognition || window.webkitSpeechRecognition; if (!K) { openChat(); return tell('Voice works in Chrome. You can type here.'); }
+  const r = rec = new K(); let done = ''; r.lang = 'ru-RU'; r.interimResults = true; r.continuous = true; tell('Listening. Press again when done.', true);
+  r.onresult = (e) => { let t = ''; for (const x of e.results) t += x[0].transcript; done = t.trim(); if (done) tell(done, true); };
+  r.onerror = (e) => { r.bad = { 'not-allowed': PANEL ? 'Allow the microphone in the tab I opened, then come back here.' : 'No microphone access. Allow it in the address bar.', network: 'Speech recognition needs a network. Type instead.', 'no-speech': 'Heard nothing.', 'audio-capture': 'No microphone found.' }[e.error] || (e.error === 'aborted' ? '' : 'Voice failed: ' + e.error); };
+  r.onend = () => { rec = null; bar(); $('say').hidden = true; if (done) run(done); else if (r.bad) { tell(r.bad); if (/сети|Не вижу/.test(r.bad)) openChat(); if (PANEL && /Разреши/.test(r.bad)) openSite(chrome.runtime.getURL('app.html#mic')); } };
+  try { r.start(); } catch { rec = null; tell('The microphone is busy, try again.'); } bar();
+}
+const COL = [[/красн/, '#e5372a'], [/оранж/, '#ff5a36'], [/жёлт|желт/, '#ffd43b'], [/зел[её]н/, '#1f8a5b'], [/син/, '#2f3cff'], [/голуб/, '#8fb8ff'], [/розов/, '#ffb8d2'], [/ч[её]рн/, '#16181a'], [/бел/, '#ffffff'], [/сер/, '#c9cfd0']];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function note(t, ids) {
+  const l = [...(ids || [])].filter(by); keep();
+  if (l.length) patch(new Set(l), (i) => ({ note: i.note ? i.note + '. ' + t : t })); else set({ notes: [...S.notes, { f: cur, t }] });
+  say2(t, l.length ? 'Noted on the selection, it is in the brief.' : 'Added to the brief.');
+}
+const say2 = (q, a) => tell(a);
+function run(q) {
+  const t = q.toLowerCase().replace(/[.!?,]+$/g, '').trim(), short = t.split(/\s+/).length <= 4, has = sel.size > 0; let m;
+  if ((m = t.match(/^(?:добавь|вставь|напиши|сделай) (?:мне )?(?:текст|заголовок)\s+(.+)/))) { const big = /заголовок/.test(t), v = cap(q.trim().slice(-m[1].length - (q.trim().length - t.length)).replace(/[.!?,]+$/, '')), i = { t: 'text', fs: by(cur).m ? (big ? 32 : 16) : big ? 72 : 32, text: v }, b = below(); add({ ...i, ...b, ...measure(i) }); sel = new Set(); draw(); return say2(q, 'Text added.'); }
+  if ((m = t.match(/^(?:добавь|вставь|сделай|нужен) (?:мне )?(?:ещ[её] )?(?:один )?блок(?:\s+(?:про|с|под|для)?\s*(.+))?/))) { const f = by(cur), b = below(); add({ t: 'slot', x: f.x, y: b.y, w: f.w, h: f.m ? 200 : 400, text: m[1] ? cap(m[1]) : '' }); sel = new Set(); draw(); return say2(q, 'Block added. Drop a reference into it.'); }
+  if (/нов(ый|ого) экран|ещ[её] экран|мобильн/.test(t) && short) { newFrame(true); return say2(q, 'Mobile screen added.'); }
+  if (/новый вариант|ещ[её] вариант|копи[яю] вариант/.test(t) && short) { dupFrame(by(cur), !/копи/.test(t)); return say2(q, 'Done, opened a new artboard.'); }
+  if (/^(отмени|отменить|назад|верни)/.test(t) && short) { back(undoS, redoS); return say2(q, 'Undone.'); }
+  if (/^(отдай|собери|отправь)/.test(t) && short) { say2(q, 'Brief built.'); return giveCopy(); }
+  if (short && has) {
+    if (/^(удали|убери|сотри)/.test(t)) { del(); return say2(q, 'Deleted.'); } if (/дублир|скопируй|копию/.test(t)) { dup(); return say2(q, 'Duplicated.'); }
+    if (/фон/.test(t) && /вырез|убер|удал/.test(t)) { selItems().filter((i) => i.t === 'img').forEach((i) => cutBg(i.id)); return; }
+    const k = /круп|больш|увелич/.test(t) ? 1.25 : /мельч|меньш|уменьш/.test(t) ? .8 : 0;
+    if (k) { const b = bbox(selItems()); keep(); patch(new Set(sel), (i) => { const n = { x: R(b.x + (i.x - b.x) * k), y: R(b.y + (i.y - b.y) * k), w: R(i.w * k), h: R(i.h * k) }; if (i.t === 'text') { n.fs = +(i.fs * k).toFixed(1); Object.assign(n, measure({ ...i, ...n })); } return n; }); return say2(q, k > 1 ? 'Made bigger.' : 'Made smaller.'); }
+    const c = COL.find((x) => x[0].test(t)); if (c && selItems().some((i) => i.t !== 'img')) { keep(); patch(new Set(sel), (i) => (i.t === 'img' ? {} : { fill: c[1] })); return say2(q, 'Recolored.'); }
+  }
+  note(q, sel);
+}
+const below = () => { const f = by(cur), k = kids(f); const g = f.m ? 20 : 80; return { x: f.x + g, y: k.length ? Math.max(...k.map((i) => i.y + i.h)) + g / 2 : f.y + g }; };
+
+/* бриф */
+const pal = new Map();
+function colors(i) {
+  if (pal.has(i.src)) return pal.get(i.src); pal.set(i.src, []);
+  load(i.src).then((im) => { const c = canv(40, 40), g = c.getContext('2d'); g.drawImage(im, 0, 0, 40, 40); const d = g.getImageData(0, 0, 40, 40).data, h = {}; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { const q = [d[k], d[k + 1], d[k + 2]].map((v) => v >> 5).join(), o = h[q] = h[q] || [0, 0, 0, 0]; o[0]++; o[1] += d[k]; o[2] += d[k + 1]; o[3] += d[k + 2]; } pal.set(i.src, Object.values(h).sort((a, b) => b[0] - a[0]).slice(0, 4).map((o) => '#' + [1, 2, 3].map((n) => R(o[n] / o[0]).toString(16).padStart(2, '0')).join(''))); sideSync(); if (!$('md').hidden) mdDraw(); }).catch(() => {});
+  return [];
+}
+const scope = () => { const f = by(cur); return f.m ? frames().filter((q) => q.m).sort((a, b) => a.x - b.x || a.y - b.y) : [f]; };
+function brief() {
+  const fs = scope(), mob = !!fs[0].m, sec = (h, b) => (b.length ? `\n## ${h}\n${b.join('\n')}\n` : ''); let any = false, body = '';
+  const uniq = (a) => [...new Set(a.filter(Boolean))], place = (i, f) => `x ${R(i.x - f.x)}, y ${R(i.y - f.y)}, ${R(i.w)} × ${R(i.h)}${i.rot ? ', поворот ' + R(i.rot) + '°' : ''}`;
+  for (const f of fs) {
+    const l = kids(f), own = l.filter((i) => !i.bk), un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen' && !(i.lm && i.gid))]; any = any || l.length > 0;
+    for (const g of uniq(own.map((i) => i.lm && i.gid))) { const p = own.filter((i) => i.lm && i.gid === g); un.push({ ...bbox(p), id: p[0].id, t: 'lmod', name: p[0].lm, n: p.length }); }
+    for (const bk of uniq(l.map((i) => i.bk))) { const p = l.filter((i) => i.bk === bk); un.push({ ...p[0], ...bbox(p), t: 'block', parts: p }); }
+    un.sort((a, b) => a.y - b.y || a.x - b.x);
+    const row = (i, n) => {
+      if (i.t === 'lmod') return `${n + 1}. Секция «${i.name}» из библиотеки (${place(i, f)})\n   Каркас секции: состав и расположение как на картинке, её тексты в списке ниже`;
+      if (i.t === 'block' && i.fid && i.from === 'Figma') i = { ...i, t: 'fig', text: i.parts.filter((q) => q.t === 'text').map((q) => q.text.replace(/\n/g, ' ')).join(' / ').slice(0, 300) };
+      if (i.t === 'fig') return `${n + 1}. Готовый блок из Figma «${i.name}» (${place(i, f)})\n   Оставить как есть, новое подстроить под него${i.url ? '\n   Макет: ' + i.url : ''}${i.text ? '\n   Текст: «' + i.text + '»' : ''}${cmt(i) ? '\n   Заметка: ' + cmt(i) : ''}`;
+      if (i.t !== 'block' && i.t !== 'img') return `${n + 1}. ${NAMES[i.t]}${i.t === 'slot' && i.text ? ' «' + i.text + '»' : ''}${i.t === 'slot' && i.fid ? ', придумать заново' : ''} (${place(i, f)})${i.fill && i.t !== 'slot' ? `, цвет ${i.fill}` : ''}${cmt(i) ? `\n   Заметка: ${cmt(i)}` : ''}`;
+      const tx = (i.parts || []).filter((q) => q.t === 'text').sort((a, b) => b.fs - a.fs), c = i.parts ? uniq(i.parts.filter((q) => q.t === 'rect' || q.t === 'text').map((q) => q.fill !== 'none' && q.fill)).slice(0, 6) : colors(i);
+      return `${n + 1}. ${i.parts ? 'Блок-референс' : i.frames ? `Клип-референс анимации (${i.frames.length} кадров за ${i.dur} с, раскадровка ${clipFile(i)})` : i.gen ? 'Своя картинка, вставить в страницу как есть, адрес img:' + i.id : 'Картинка-референс'}${i.name ? ' на место «' + i.name + '»' : ''} (${place(i, f)})${i.gen ? '' : '\n   Взять: ' + (i.tags?.length ? i.tags.map((t) => TAKE[t]).join(', ') : 'общее направление')}` + (i.was ? `\n   Раньше тут было: «${i.was}»` : '') + (i.from ? `\n   Источник: ${i.from}${i.url ? ' ' + i.url : ''}` : '') + (i.css ? '\n   Стили с сайта: ' + cssLine(i.css) : '') + (c.length ? `\n   Цвета: ${c.join(' ')}` : '') + (tx.length ? `\n   Шрифты: ${uniq(tx.map((q) => q.ff)).slice(0, 3).join(', ')}, кегли ${uniq(tx.map((q) => R(q.fs))).slice(0, 5).join(', ')}` : '') + (i.cut ? '\n   Нужна сама фигура без фона' : '') + (cmt(i) ? `\n   Заметка: ${cmt(i)}` : '');
+    };
+    const texts = own.filter((i) => i.t === 'text').sort((a, b) => a.y - b.y).map((i) => `- «${i.text.replace(/\n/g, ' / ')}», кегль ${i.fs}${i.fw ? ', жирность ' + i.fw : ''}${i.it ? ', курсив' : ''} (${place(i, f)})${cmt(i) ? '. Заметка: ' + cmt(i) : ''}`), pens = own.filter((i) => i.t === 'pen' && !(i.lm && i.gid)), wide = S.notes.filter((n) => n.f === f.id).map((n) => '- ' + n.t);
+    if (mob) body += `\n# ${f.name}\n${f.w} × ${f.h}${f.fill ? ', фон ' + f.fill : ''}\n`;
+    body += sec('Структура', un.map(row)) + sec('Мои тексты', texts) + sec('Пометки карандашом', pens.length ? [`${pens.length} шт., смотри на картинке`, ...pens.filter((i) => cmt(i)).map((i) => '- ' + cmt(i))] : []) + sec('Анимации', motions(f, l)) + sec('Правки от клиента', fbLines()) + sec('Указания', [...(cmt(f) ? ['- ' + cmt(f)] : []), ...wide]);
+  }
+  const flow = mob ? S.items.filter((i) => i.a && fs.some((f) => f.id === i.a)).map((i) => `- ${by(i.a)?.name} → ${by(i.b)?.name}${cmt(i) ? ': ' + cmt(i) : ''}`) : [];
+  const mine = uniq(fs.flatMap(kids).filter((i) => !i.bk && i.t !== 'img' && i.t !== 'slot' && i.t !== 'fig' && i.fill !== '#c9cfd0').map((i) => i.fill));
+  return (mob ? `# Мобильные экраны, ${fs.length} шт.\n` : `# ${fs[0].name}\n\nАртборд ${fs[0].w} × ${fs[0].h}.${fs[0].fill ? ' Фон артборда ' + fs[0].fill + '.' : ''}`) + ' Координаты от левого верхнего угла, порядок сверху вниз.\n' + (any ? '' : '\nПока пусто. Начни собирать, бриф сложится сам.\n') + body
+    + sec('Переходы', flow) + sec('Мои цвета', mine.length ? [mine.join(' ')] : []) + sec('Skills', S.skills.map((s) => `### ${s.name}\n${s.body || '(файл приложу отдельно)'}`))
+    + (any ? `\n## Что сделать\nЭто набросок направления, а не финальный макет. Сохрани структуру, порядок и пропорции. Из каждого референса бери только то, что указано в строке «Взять». Сведи всё к одному стилю: один шрифт, одна сетка, одна палитра. Чужие тексты, логотипы и картинки не копируй. Пустые блоки предложи сам.${fs.flatMap(kids).some((i) => i.t === 'fig') ? ' Блоки из Figma готовы: перенеси их точно, возьми из них шрифты, цвета и отступы для всей страницы.' : ''} ${mob ? 'Собери кликабельный прототип этих экранов в HTML, ширина 390, переходы по списку выше.' : 'Собери чистую адаптивную страницу в HTML.'}\n` : '');
+}
+const showMd = (m) => { if (editing) endEdit(); $('md').hidden = !m; stage.hidden = m; $('page').hidden = true; $('vP').setAttribute('aria-pressed', false); $('vM').setAttribute('aria-pressed', m); $('vS').setAttribute('aria-pressed', !m); if (m) mdDraw(true); else over(); };
+$('vS').onclick = () => showMd(false); $('vM').onclick = () => showMd(true);
+const dl = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const svgOut = () => { const fs = scope(), b = bbox(fs), g = fs.length > 1 ? 40 : 0, link = S.items.filter((i) => i.a && fs.some((f) => f.id === i.a)); return { w: b.w + g * 2, h: b.h + g * 2, s: `<svg xmlns="${NS}" width="${b.w + g * 2}" height="${b.h + g * 2}" viewBox="${b.x - g} ${b.y - g} ${b.w + g * 2} ${b.h + g * 2}">` + (g ? `<rect x="${b.x - g}" y="${b.y - g}" width="100%" height="100%" fill="#e6e9e9"/>` : '') + [...fs, ...S.items.filter((i) => fs.some((f) => inside(i, f))), ...link].map((i) => { const own = i.t === 'frame' || i.a ? null : fs.find((f) => inside(i, f)); return `<g${own ? ` clip-path="url(#xc${own.id})"` : ''}><g id="${esc(i.name || i.text || NAMES[i.t] || 'item')}" transform="translate(${i.x} ${i.y})${i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''}">${inner(i)}</g></g>`; }).join('') + '<defs>' + fs.map((f) => `<clipPath id="xc${f.id}" clipPathUnits="userSpaceOnUse"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/></clipPath>`).join('') + '</defs></svg>' }; };
+async function png() { const o = svgOut(), k = Math.min(1, 7000 / Math.max(o.w, o.h)), u = URL.createObjectURL(new Blob([o.s], { type: 'image/svg+xml' })), im = await load(u), c = canv(o.w * k, o.h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return new Promise((y) => c.toBlob(y, 'image/png')); }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = el('textarea', { value: t }); document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
+async function giveCopy() { const n = by(cur).m ? 'app' : slug(by(cur).name); const ok = await copyText(brief()); try { dl(await png(), n + '.png'); } catch {} tell(ok ? 'Brief copied, artboard image downloaded. Paste both into Claude.' : 'Image downloaded, take the brief from the tab ' + n + '.md.'); }
+$('give').onclick = () => { const n = by(cur).m ? 'app' : slug(by(cur).name); menu($('give'), [{ text: 'Build page', fn: () => buildPage('art') }, { text: 'Model: ' + modelName(), fn: () => setTimeout(() => modelMenu($('give')), 0) }, { text: 'Generate images', fn: () => genOpen() }, null, { icon: 'dup', text: 'Copy brief and download image', fn: giveCopy }, null, ...(clipsOf(by(cur)).length ? [{ text: 'Download brief with clips, zip', fn: givePack }] : []), { text: `Download ${n}.md`, fn: () => dl(new Blob([brief()], { type: 'text/markdown' }), n + '.md') }, { text: 'Download SVG for Figma', fn: () => dl(new Blob([svgOut().s], { type: 'image/svg+xml' }), n + '.svg') }, { text: 'Download PNG', fn: async () => dl(await png(), n + '.png') }]); };
+
+/* автосохранение в этом браузере */
+let dbp = null, saveT = 0;
+const open = () => (dbp = dbp || new Promise((y, n) => { const r = indexedDB.open('nabrosok', 1); r.onupgradeneeded = () => { r.result.createObjectStore('s'); r.result.createObjectStore('tray', { keyPath: 'id' }); }; r.onsuccess = () => y(r.result); r.onerror = () => n(r.error); }));
+const use = (st) => (m, f) => open().then((d) => new Promise((y, n) => { const q = f(d.transaction(st, m).objectStore(st)); q.onsuccess = () => y(q.result); q.onerror = () => n(q.error); })), store = use('s'), tdb = use('tray');
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store('readwrite', (s) => s.put({ S, nid, cur, split, swapped }, 'v1')).then(() => bus.postMessage({ t: 'saved', me: ME })).catch(() => tell('Could not save the board.')), 300); };
+async function restore(first) { const d = await store('readonly', (s) => s.get('v1')).catch(() => null); if (!d?.S?.items?.length) return; ({ S, nid, cur, split, swapped } = d); sel = new Set([...sel].filter(by)); if (first) widths(); draw(); if (first) fit(); }
+$('trayAdd').innerHTML = ic('plus');
+for (const b of ['frameBtn', 'skillBtn', 'trayMore']) $(b).insertAdjacentHTML('beforeend', ic('caret'));
+bar(); widths(); draw(); fit();
+const ro = new ResizeObserver(() => over()); ro.observe(stage);
+let rw = 0; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(widths, 60); });
+restore(true).then(async () => { const l = await tdb('readonly', (s) => s.getAll()); for (const T of l) if (T.tmp && Date.now() - T.ts > 6e4) await tdb('readwrite', (s) => s.delete(T.id)); await trayLoad(); });
+/* пока Набросок открыт, на страницах включён захват */
+if (globalThis.chrome?.storage) { const beat = () => chrome.storage.local.set({ beat: Date.now() }).catch(() => {}); beat(); setInterval(beat, 20000); addEventListener('pagehide', () => chrome.storage.local.set({ beat: 0 })); }
+if (location.hash === '#mic') navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); tell('Microphone allowed. You can close this tab and go back to the panel.', true); }, () => tell('Chrome blocked the microphone. Check the icon in the address bar.', true));
+document.fonts?.ready.then(() => { const t = new Set(S.items.filter((i) => i.t === 'text' && !i.bk).map((i) => i.id)); if (t.size && !drag && !editing) patch(t, (i) => measure(i)); });
+/* Набросок 0.3: перенос с сайтов, вектор, точная вставка из Figma, чат с Claude и голос */
+const CFG = { key: '', ws: '', model: 'claude-sonnet-5-6', figma: '', lang: 'ru-RU', oai: '', imodel: 'gpt-image-2.5-flare' };
+function wsHead() { return CFG.ws ? { 'anthropic-workspace-id': CFG.ws } : {}; }
+const cleanKey = (v) => String(v || '').replace(/[\s"'`]+/g, '');
+const cfgStore = globalThis.chrome?.storage?.local;
+const cfgLoad = async () => { try { Object.assign(CFG, cfgStore ? (await cfgStore.get('cfg')).cfg : JSON.parse(localStorage.cfg || '{}')); } catch {} };
+const cfgSave = () => { try { cfgStore ? cfgStore.set({ cfg: { ...CFG } }) : (localStorage.cfg = JSON.stringify(CFG)); } catch {} };
+function openCfg(focus) {
+  const d = $('cfg'); $('cKey').value = CFG.key; $('cFig').value = CFG.figma; $('cModel').value = CFG.model; $('cLang').value = CFG.lang; $('cOai').value = CFG.oai || ''; $('cImg').value = CFG.imodel || ''; $('cWs').value = CFG.ws || ''; $('cTestS').textContent = ''; $('cTestS').dataset.ok = ''; d.returnValue = ''; d.showModal();
+  ({ key: $('cKey'), figma: $('cFig'), oai: $('cOai') })[focus]?.focus();
+}
+$('cfg').addEventListener('close', () => {
+  if ($('cfg').returnValue !== 'ok') return; const had = CFG.key;
+  Object.assign(CFG, { key: cleanKey($('cKey').value), ws: cleanKey($('cWs').value), figma: $('cFig').value.trim(), model: $('cModel').value, lang: $('cLang').value, oai: $('cOai').value.trim(), imodel: $('cImg').value.trim() || 'gpt-image-2.5-flare' }); cfgSave();
+  if (CFG.key && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Ready. Talk or type below: I will edit the artboard, find references and say what is off.'); }
+  tell('Saved.');
+});
+$('cfgBtn').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>';
+$('cfgBtn').onclick = () => openCfg(); $('cNo').onclick = () => $('cfg').close('no');
+
+/* ---------- перенос с сайта, когда сайт не даёт тащить картинки обычным способом ---------- */
+let cal = null, ptr = null; try { cal = JSON.parse(localStorage.cal || 'null'); } catch {}
+for (const t of ['pointermove', 'pointerdown', 'pointerover']) addEventListener(t, (e) => { if (!e.isTrusted) return; cal = { x: e.screenX - e.clientX, y: e.screenY - e.clientY }; ptr = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+const cg = $('cg');
+const spot = (m) => { const k = (m.dpr || 1) / devicePixelRatio; return cal ? { x: m.sx * k - cal.x, y: m.sy * k - cal.y } : { x: (m.cx - m.iw) * k - 9, y: m.cy * k - 40 }; };
+const mine = (p) => document.visibilityState === 'visible' && p.x >= 0 && p.y >= 0 && p.x <= innerWidth && p.y <= innerHeight;
+const light = (p) => { const n = mine(p) && document.elementFromPoint(p.x, p.y), z = n ? zone(n) : null; if (z !== lit) { unlit(); lit = z; lit?.classList.add('over'); } return z; };
+async function dropAt(m) {
+  const t0 = performance.now(); cg.hidden = true; await new Promise((y) => setTimeout(y, 240));
+  const p = ptr && ptr.t >= t0 - 40 ? { x: ptr.x, y: ptr.y } : spot(m); try { localStorage.cal = JSON.stringify(cal); } catch {}
+  if (!mine(p)) return unlit(); const z = light(p) || side; unlit();
+  tell('Getting the image', true); const T = await staged(m.id); $('say').hidden = true;
+  if (!T) return tell('The site did not give this image. Press the plus on it and I will take a snapshot.');
+  if (z === stage) { put(T, pt({ clientX: p.x, clientY: p.y })); await tdb('readwrite', (s) => s.delete(T.id)); }
+  else { delete T.tmp; await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); }
+}
+globalThis.chrome?.runtime?.onMessage?.addListener((m) => {
+  if (m.t === 'drop') { dropAt(m); return; }
+  if (m.t !== 'carry') return;
+  if (m.off) { cg.hidden = true; unlit(); return; }
+  if (m.start) { const w = m.ar >= 1 ? 120 : 120 * m.ar; cg.style.cssText = `width:${w}px;height:${w / (m.ar || 1)}px` + (m.src ? `;background-image:url("${m.src.replace(/["\\\n]/g, '')}")` : ''); }
+  const p = spot(m); if (!mine(p)) { cg.hidden = true; unlit(); return; }
+  cg.hidden = false; cg.style.transform = `translate(${p.x + 12}px,${p.y + 12}px)`; light(p);
+});
+
+/* ---------- перерисовка в вектор, считается в фоне ---------- */
+let tw = null, tn = 0; const tj = {};
+const palette = (d) => {
+  const a = d.data, h = new Map(), out = []; let hole = false, N = 0;
+  for (let k = 0; k < a.length; k += 4) { if (a[k + 3] < 128) { a[k] = a[k + 1] = a[k + 2] = a[k + 3] = 0; hole = true; continue; } a[k + 3] = 255; N++; const q = (a[k] >> 3) << 10 | (a[k + 1] >> 3) << 5 | a[k + 2] >> 3, o = h.get(q) || [0, 0, 0, 0]; o[0]++; o[1] += a[k]; o[2] += a[k + 1]; o[3] += a[k + 2]; h.set(q, o); }
+  for (const o of [...h.values()].sort((x, y) => y[0] - x[0])) { if (out.length >= 28 || (out.length > 3 && o[0] < N * .0006)) break; const c = { r: R(o[1] / o[0]), g: R(o[2] / o[0]), b: R(o[3] / o[0]), a: 255 }; if (out.every((p) => Math.hypot(p.r - c.r, p.g - c.g, p.b - c.b) > 30)) out.push(c); }
+  if (hole) out.push({ r: 0, g: 0, b: 0, a: 0 }); while (out.length < 2) out.push({ r: 255, g: 255, b: 255, a: 255 }); return out;
+};
+const trace = (d, pal) => new Promise((y, n) => {
+  if (!tw) { tw = new Worker('trace.js'); tw.onmessage = (e) => { const j = tj[e.data.n]; delete tj[e.data.n]; e.data.s ? j[0](e.data.s) : j[1](new Error(e.data.e)); }; tw.onerror = () => { for (const k in tj) { tj[k][1](new Error('worker')); delete tj[k]; } tw = null; }; }
+  tj[++tn] = [y, n]; tw.postMessage({ n: tn, d, pal });
+});
+const drawing = new Set();
+async function redraw(id) {
+  const i = by(id); if (!i || i.t !== 'img' || drawing.has(id)) return; drawing.add(id); tell('Vectorizing. Keep working.', true);
+  try {
+    const im = await load(i.src), k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = canv(im.naturalWidth * k, im.naturalHeight * k), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height), s = await trace(d, palette(d)), v = s.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<path [^>]*opacity="0(\.\d{1,2})?"[^>]*\/>/g, (m) => (/opacity="0(\.[0-3]\d?)?"/.test(m) ? '' : m));
+    if (by(id)) { keep(); patch(new Set([id]), () => ({ vec: v, vw: d.width, vh: d.height })); tell('Done, this is a vector now. Back to photo restores the original.'); }
+  } catch (x) { console.warn(x); tell('Could not vectorize this image.'); }
+  drawing.delete(id);
+}
+
+/* ---------- Figma: точная вставка через её API ---------- */
+const figGet = async (path) => { const r = await fetch('https://api.figma.com/v1' + path, { headers: { 'X-Figma-Token': CFG.figma } }); if (!r.ok) throw Object.assign(new Error('figma ' + r.status), { status: r.status }); return r.json(); };
+const figErr = (x) => (x.status === 403 ? 'Figma rejected the token or it has no access to this file. Check the token in Settings.' : x.status === 404 ? 'Figma did not find this file. The token must belong to an account that can open it.' : x.status === 429 ? 'Figma asks to wait: too many requests. Try again in a minute.' : 'Figma did not respond. Check the network and try again.');
+const shot = async (u, max) => { const bm = await createImageBitmap(await (await fetch(u)).blob()), k = Math.min(1, max / Math.max(bm.width, bm.height)), c = canv(bm.width * k, bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .92); };
+const pool = async (l, n, f) => { const out = []; let k = 0; await Promise.all(Array.from({ length: n }, async () => { while (k < l.length) { const j = k++; try { out[j] = await f(l[j]); } catch { out[j] = null; } } })); return out; };
+const vis = (n) => n.visible !== false && n.absoluteBoundingBox && n.absoluteBoundingBox.width > 0 && n.absoluteBoundingBox.height > 0;
+const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+const paints = (n, k = 'fills') => (n[k] || []).filter((p) => p.visible !== false && (p.opacity ?? 1) > 0);
+const words = (n, out = []) => { if (n.visible === false) return out; if (n.type === 'TEXT' && n.characters) out.push(n.characters.replace(/\s+/g, ' ').trim()); (n.children || []).forEach((c) => words(c, out)); return out; };
+const BOX = /^(FRAME|GROUP|COMPONENT|COMPONENT_SET|INSTANCE|SECTION)$/;
+const renders = async (key, ids) => { const im = {}; for (let k = 0; k < ids.length; k += 40) Object.assign(im, (await figGet(`/images/${key}?ids=${encodeURIComponent(ids.slice(k, k + 40).join(','))}&format=png&scale=2`)).images || {}); return im; };
+async function figApi(key, ids) {
+  tell('Getting it from Figma', true);
+  const j = await figGet(`/files/${key}/nodes?ids=${encodeURIComponent(ids.join(','))}`), roots = [], want = [];
+  for (const id of ids) {
+    const d = j.nodes?.[id]?.document; if (!d || !vis(d)) continue; const B = d.absoluteBoundingBox;
+    let ks = (d.children || []).filter(vis); const page = BOX.test(d.type) && B.width >= 320 && B.height >= 500 && ks.length > 0;
+    if (page) while (ks.length === 1 && (ks[0].children || []).filter(vis).length > 1) ks = ks[0].children.filter(vis);
+    const bg = paints(d).find((p) => p.type === 'SOLID');
+    const r = { id, name: d.name, w: R(B.width), h: R(B.height), page, bg: page ? (bg ? hex(bg.color) : '#ffffff') : undefined, parts: (page ? ks : [d]).map((n) => { const b = n.absoluteRenderBounds || n.absoluteBoundingBox; return { id: n.id, name: n.name, x: b.x - B.x, y: b.y - B.y, w: b.width, h: b.height, text: words(n).join(' / ').slice(0, 300) }; }) };
+    roots.push(r); want.push(...r.parts);
+  }
+  if (!roots.length) throw Object.assign(new Error('none'), { none: 1 });
+  const im = await renders(key, want.map((p) => p.id)), got = await pool(want, 5, (p) => (im[p.id] ? shot(im[p.id], 3600) : null)); let lost = 0;
+  want.forEach((p, k) => { if (got[k]) p.src = got[k]; else lost++; });
+  for (const r of roots) r.parts = r.parts.filter((p) => p.src);
+  return { key, roots: roots.filter((r) => r.parts.length), miss: 0, lost };
+}
+const figLink = (t) => { const m = /figma\.com\/(?:design|file|proto|board)\/([A-Za-z0-9]+)(?:\/branch\/([A-Za-z0-9]+))?[^\s]*?[?&]node-id=(\d+)(?:-|:|%3A)(\d+)/.exec(t || ''); return m && !/\s/.test(t.trim()) ? { key: m[2] || m[1], id: m[3] + ':' + m[4] } : null; };
+async function figByLink(t) {
+  const l = figLink(t); if (!CFG.figma) { tell('To paste by link, add a Figma token in Settings.'); return openCfg('figma'); }
+  try { const D = await figApi(l.key, [l.id]); if (!D.roots.length) throw Object.assign(new Error('none'), { none: 1 }); await fromFigma('', D); } catch (x) { console.warn(x); tell(x.none ? 'No visible frame at this link. Select the artboard in Figma and copy its link (Cmd+L).' : figErr(x)); }
+}
+async function figPaste(html) {
+  if (!CFG.figma) { await fromFigma(html); return tell('Pasted an approximate copy without photos. For exact copies and layers, add a Figma token in Settings.'); }
+  let D0 = null; try { D0 = await Figma.build(await Figma.parse(html), 'f' + nid++ + '_', figImg); } catch (x) { console.warn(x); }
+  if (!D0?.key || !D0.roots.length) return tell('Could not read this copy. Select the artboard in Figma, copy its link (Cmd+L) and paste it here.');
+  try { const D = await figApi(D0.key, D0.roots.map((r) => r.id)); if (!D.roots.length) throw Object.assign(new Error('none'), { none: 1 }); await fromFigma('', D); if (D.lost) tell(`Brought in from Figma. Sections not rendered: ${D.lost}.`); }
+  catch (x) { console.warn(x); await fromFigma('', D0); tell((x.none ? 'Figma API did not find this frame from the copy.' : figErr(x)) + ' Pasted an approximate copy for now. For an exact one copy the artboard link (Cmd+L in Figma) and paste it here.'); }
+}
+const wrap = (tx, p, W, want) => {
+  mc.font = `${p.fw} ${p.fs}px ${fam(p)}`;
+  const go = (f) => tx.split('\n').flatMap((par) => { const out = []; let c = ''; for (const w of par.split(' ')) { const t = c ? c + ' ' + w : w; if (c && mc.measureText(t).width * f > W + 1) { out.push(c); c = w; } else c = t; } out.push(c); return out; });
+  let best = go(1); if (best.length !== want) for (const f of [.97, 1.03, .94, 1.06, .9, 1.1, .85, 1.16, .8, 1.25, .72, 1.35, .64, 1.5, .55]) { const l = go(f); if (l.length === want) { best = l; break; } }
+  const lw = best.map((l) => (mc.measureText(l).width > W ? 1 : 0)); if (lw.some(Boolean)) p.lw = lw; return best.join('\n');
+};
+async function figLayers(id) {
+  const it = by(id); if (!it?.fkey || !it.fid) return tell('This section has no link to Figma. Paste the artboard again.');
+  if (!CFG.figma) { tell('Layers come through the Figma API. Add a Figma token in Settings.'); return openCfg('figma'); }
+  tell('Splitting into layers', true);
+  try {
+    const doc = (await figGet(`/files/${it.fkey}/nodes?ids=${encodeURIComponent(it.fid)}`)).nodes?.[it.fid]?.document; if (!doc) throw Object.assign(new Error('none'), { none: 1 });
+    const B0 = doc.absoluteRenderBounds || doc.absoluteBoundingBox, parts = [], shots = [], refs = new Set(), rel = (b) => ({ x: b.x - B0.x, y: b.y - B0.y, w: b.width, h: b.height });
+    const hasText = (n) => n.type === 'TEXT' || (n.children || []).some((c) => c.visible !== false && hasText(c));
+    const snap = (n) => { if (shots.length >= 150) return; shots.push(n.id); parts.push({ t: 'img', ...rel(n.absoluteRenderBounds || n.absoluteBoundingBox), sid: n.id, fit: 'meet' }); };
+    const walk = (n, op) => {
+      if (!vis(n)) return; const b = n.absoluteBoundingBox, o = op * (n.opacity ?? 1), fs = paints(n), st = paints(n, 'strokes').find((p) => p.type === 'SOLID'), rot = Math.abs(n.rotation || 0) > .01, rad = n.cornerRadius || 0;
+      if (n.type === 'TEXT') {
+        const s = n.style || {}, f = fs.find((p) => p.type === 'SOLID'); if (!f || rot || !s.fontSize || !(n.characters || '').trim()) return snap(n);
+        const tx = s.textCase === 'UPPER' ? n.characters.toUpperCase() : n.characters, lh = (s.lineHeightPx || s.fontSize * 1.2) / s.fontSize;
+        const p = { t: 'text', ...rel(b), text: tx, fs: s.fontSize, ff: s.fontFamily, fw: s.fontWeight || 400, lh: +lh.toFixed(3), fill: hex(f.color), op: +(o * (f.opacity ?? 1)).toFixed(2), ...(s.textAlignHorizontal === 'CENTER' ? { al: 'c' } : {}) };
+        if (s.textAutoResize !== 'WIDTH_AND_HEIGHT') p.text = wrap(tx, p, b.width, Math.max(1, Math.round(b.height / (s.fontSize * lh))));
+        return parts.push(p);
+      }
+      const solid = fs.length && fs.every((p) => p.type === 'SOLID') ? fs[fs.length - 1] : null, pic = fs.length === 1 && fs[0].type === 'IMAGE' && fs[0].imageRef ? fs[0] : null;
+      const own = () => {
+        if (solid || (!fs.length && st)) parts.push({ t: 'rect', ...rel(b), fill: solid ? hex(solid.color) : 'none', op: solid ? +(o * (solid.opacity ?? 1)).toFixed(2) : 1, r: rad, ...(st ? { st: hex(st.color), sw: n.strokeWeight || 1 } : {}) });
+        else if (pic) { refs.add(pic.imageRef); parts.push({ t: 'img', ...rel(b), ref: pic.imageRef, fit: pic.scaleMode === 'FIT' ? 'meet' : 'slice', r: rad }); }
+        else if (fs.length) { const g = fs.find((p) => p.gradientStops?.length); parts.push({ t: 'rect', ...rel(b), fill: g ? hex(g.gradientStops[0].color) : '#c9cfd0', r: rad }); }
+      };
+      if (!BOX.test(n.type)) { if (n.type === 'RECTANGLE' && !rot && !(n.effects || []).some((e) => e.visible !== false) && (solid || pic)) return own(); return snap(n); }
+      const ks = (n.children || []).filter(vis); if (rot || ks.some((c) => c.isMask) || !hasText(n)) return snap(n);
+      own(); ks.forEach((c) => walk(c, o));
+    };
+    walk(doc, 1); if (!parts.length) throw Object.assign(new Error('none'), { none: 1 });
+    const im = shots.length ? await renders(it.fkey, shots) : {}; let fills = {}; if (refs.size) { const q = await figGet(`/files/${it.fkey}/images`); fills = q.meta?.images || q.images || {}; }
+    const got = await pool(parts, 6, async (p) => (p.sid ? (im[p.sid] ? shot(im[p.sid], 2400) : null) : p.ref ? (fills[p.ref] ? shot(fills[p.ref], 2000) : null) : true));
+    const ok = parts.filter((p, k) => { if (got[k] === true) return true; if (!got[k]) return false; p.src = got[k]; delete p.sid; delete p.ref; return true; });
+    const k = it.w / B0.width, bk = nid++, one = (v) => +(v * k).toFixed(1);
+    const add2 = ok.map((q) => ({ ...q, id: nid++, bk, gid: bk, fid: it.fid, fkey: it.fkey, from: 'Figma', url: it.url, name: it.name, x: R(it.x + q.x * k), y: R(it.y + q.y * k), w: one(q.w), h: one(q.h), ...(q.fs ? { fs: one(q.fs) } : {}), ...(q.r ? { r: one(q.r) } : {}) }));
+    keep(); S = { ...S, items: [...S.items.filter((i) => i.id !== id), ...add2] }; sel = new Set(add2.map((i) => i.id)); draw(); save();
+    tell(`Split into layers: ${add2.length}. Double click goes inside, text is editable.` + (ok.length < parts.length ? ` Not rendered: ${parts.length - ok.length}.` : ''));
+  } catch (x) { console.warn(x); tell(x.none ? 'Figma did not find this section. Paste the artboard again.' : figErr(x)); }
+}
+function figFree(bk) {
+  const p = S.items.filter((i) => i.bk === bk); if (!p.length) return; const b = bbox(p); keep();
+  S = { ...S, items: [...S.items.filter((i) => i.bk !== bk), { id: nid++, t: 'slot', x: b.x, y: b.y, w: b.w, h: b.h, text: p[0].name || '', fid: p[0].fid, was: p.filter((q) => q.t === 'text').map((q) => q.text.replace(/\n/g, ' ')).join(' / ').slice(0, 300) }] }; sel = new Set(); draw(); save();
+}
+
+/* ---------- чат с Claude ---------- */
+const log = $('log'), CH = { msgs: [], q: [], busy: false, noWeb: false, seen: '' }, SC = new WeakSet();
+const scrollLog = () => { $('talk').scrollTop = 1e9; };
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+const bubble = (cls, html, before) => { const n = el('div', { className: 'm ' + cls, innerHTML: html }); before ? log.insertBefore(n, before) : log.append(n); scrollLog(); return n; };
+function showTalk(on) {
+  sideTab0(); if (on) setSide(true);
+  $('tray').classList.toggle('talk', on); $('app').classList.toggle('talk', on); $('talk').hidden = !on; $('tTray').setAttribute('aria-pressed', !on); $('tTalk').setAttribute('aria-pressed', on);
+  if (on && !CFG.key && !log.querySelector('.setup')) { const n = bubble('setup', '<p>I help while you work: edit the artboard by voice, say what is off, find references for the task.</p><p>This needs a Claude API key. It is billed separately from a Claude subscription.</p>'); n.append(el('button', { className: 'dark', textContent: 'Add key', onclick: () => openCfg('key') })); }
+  if (on) { $('tTalk').classList.remove('new'); scrollLog(); }
+}
+$('tTray').onclick = () => showTalk(false); $('tTalk').onclick = () => showTalk(true);
+const go = async (u) => { try { if (PANEL && chrome.tabs) { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (t?.id) return chrome.tabs.update(t.id, { url: u }); } } catch {} openSite(u); };
+const viaG = (d) => (q) => `https://www.google.com/search?udm=2&q=site:${d}+${q}`;
+const RS = { dribbble: ['Dribbble', (q) => 'https://dribbble.com/search/' + q], pinterest: ['Pinterest', (q) => 'https://www.pinterest.com/search/pins/?q=' + q], behance: ['Behance', (q) => 'https://www.behance.net/search/projects?search=' + q], awwwards: ['Awwwards', (q) => 'https://www.awwwards.com/inspiration_search/?text=' + q], landbook: ['Land-book', (q) => 'https://land-book.com/?search=' + q], cosmos: ['Cosmos', viaG('cosmos.so')], contra: ['Contra', viaG('contra.com')], mobbin: ['Mobbin', viaG('mobbin.com')], google: ['Google Images', (q) => 'https://www.google.com/search?udm=2&q=' + q] };
+const takeName = (t) => (typeof TAKE !== 'undefined' && TAKE[t]) || t;
+function scene() {
+  const f = by(cur), l = kids(f).filter((i) => i.t !== 'frame'), seen = new Set(), rows = [], at = (b) => `x${R(b.x - f.x)} y${R(b.y - f.y)} ${R(b.w)}×${R(b.h)}`, tg = (i) => (i.tags?.length ? ', взять: ' + i.tags.map(takeName).join(', ') : '') + (cmt(i) ? ', заметка: ' + cmt(i) : '') + (sel.has(i.id) ? ' [выделен]' : '');
+  for (const i of l) {
+    if (i.bk) { if (seen.has(i.bk)) continue; seen.add(i.bk); const p = l.filter((q) => q.bk === i.bk); rows.push(`#${i.id} ${i.from === 'Figma' ? 'готовая секция из Figma' : 'блок-референс'}${i.name ? ' «' + i.name + '»' : ''} ${at(bbox(p))}${i.from && i.from !== 'Figma' ? ', ' + i.from : ''}${tg(i)}`); continue; }
+    const what = i.t === 'text' ? `текст «${i.text.slice(0, 90).replace(/\n/g, ' / ')}» кегль ${R(i.fs)}` : i.t === 'slot' ? `пустой блок «${i.text || ''}»${i.fid ? ' (придумать заново)' : ''}` : i.t === 'fig' ? `готовая секция из Figma «${i.name || ''}»` : i.t === 'img' ? `картинка-референс${i.name ? ' на место «' + i.name + '»' : ''}${i.from ? ', ' + i.from : ''}` : (NAMES[i.t] || i.t).toLowerCase();
+    rows.push(`#${i.id} ${what} ${at(i)}${i.fill && !/img|fig|slot/.test(i.t) ? ' ' + i.fill : ''}${tg(i)}`);
+  }
+  const nt = S.notes.filter((n) => n.f === f.id).map((n) => '- ' + n.t);
+  return `[Артборд «${f.name}» ${f.w}×${f.h}${f.m ? ', мобильный экран' : ''}${f.fill ? ', фон ' + f.fill : ''}. Объектов: ${rows.length}. Координаты от левого верхнего угла артборда]\n${rows.slice(0, 140).join('\n') || 'пусто'}${cmt(f) ? '\n[Комментарий ко всему артборду] ' + cmt(f) : ''}${nt.length ? '\n[Заметки в брифе]\n' + nt.join('\n') : ''}`;
+}
+async function snapJpg() {
+  const o = svgOut(), k = Math.min(1, 1400 / Math.max(o.w, o.h)), u = URL.createObjectURL(new Blob([o.s], { type: 'image/svg+xml' }));
+  try { const im = await load(u), c = canv(o.w * k, o.h * k), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72).split(',')[1]; } finally { URL.revokeObjectURL(u); }
+}
+const SYS = `Ты встроен в «Nabro»: инструмент дизайнера для быстрых набросков страниц и экранов. В нём артборд с блоками, референсы с сайтов, готовые секции из Figma и бриф, который потом уходит в Claude Code. Пользователь опытный продуктовый дизайнер. Он часто говорит голосом, пока работает руками, поэтому реплики бывают обрывочными, а распознавание речи ошибается: догадывайся по смыслу.
+
+Как себя вести:
+1. Отвечай коротко, как коллега за соседним столом: одно-три предложения, без вступлений и без списков, если не просили. Язык ответа такой же, как у пользователя.
+2. Просит что-то изменить на артборде: сразу делай инструментом canvas и одной фразой скажи, что сделал. Обратимые правки разрешения не требуют.
+3. Думает вслух и ничего не просит: не перебивай. Ответь одной короткой фразой, а если прозвучало решение о дизайне, запиши его в бриф (canvas, op note).
+4. Просит найти референсы, идеи, примеры: вызови references. В queries дай 3-5 разных направлений поиска: короткие английские запросы, какими ищут на Dribbble или Pinterest, и к каждому подходящие сайты. Если он ещё не понимает, что ищет, или нужны конкретные страницы, сначала найди их через web_search и положи 3-6 лучших в links с пояснением, чем полезна каждая.
+5. Критикуй честно. Слабую композицию, лишние блоки, конфликт референсов называй прямо и предлагай, что сделать.
+6. Ссылки не выдумывай: в links только то, что вернул поиск.
+7. Готовые секции из Figma не трогай, если прямо не попросили: новое подстраивается под них.
+
+Состояние артборда приходит в каждом сообщении в квадратных скобках, картинка прилагается, когда он изменился. #число это id объекта для canvas.
+8. Когда направление неясно, он сомневается или просит помочь понять, что он строит, веди короткий квиз через choose: один вопрос за раз, 2-4 варианта, исходя из того, что уже лежит на артборде. После ответа задай следующий вопрос или сделай правку. Не больше пяти вопросов подряд.
+10. «заметка:» у объекта это комментарий дизайнера к нему, учитывай его в любых правках и при сборке страницы. Если она начинается с «АНИМАЦИЯ», это описание движения: при сборке страницы оно должно быть реализовано на CSS. Ссылку из комментария не выдавай за просмотренную: видео и чужие анимации ты не видишь, опирайся на описание и скажи, если его не хватает.
+11. Песочница (лоток) это личная библиотека референсов пользователя. Если он просит подобрать что-то из своей песочницы, лотка или сохранённого, не ищи в интернете: вызови shelf с op list, посмотри карточки и их картинки, выбери подходящие по смыслу и вызови shelf с op use и их id. Коротко скажи, что выбрал и почему.
+9. Объекты с пометкой [выделен] пользователь выделил сам. Если он говорит «это», «тут», «улучши», «переделай» без уточнений, речь о них: меняй их, а остальное не трогай.
+
+Готовая страница: если пользователь просит собрать, сверстать или показать страницу, вызови build_page. Если он смотрит на собранную страницу и просит её поменять (крупнее, другой цвет, переставить, переписать текст), правь её через edit_page точечными заменами и не трогай артборд. find бери дословно из HTML и такой длины, чтобы он встречался один раз.`;
+const TOOLS = [
+  { name: 'canvas', description: 'Меняет артборд пользователя пачкой операций. Координаты и размеры в пикселях, от левого верхнего угла текущего артборда. add_block: пустой блок под референс (text это подпись, по умолчанию во всю ширину под последним объектом). add_text: текст (size это кегль). add_shape: прямоугольник или круг. move и resize: по id. set: поменять text, fill, name или size у объекта. delete: удалить. note: записать решение в бриф (с id привязывает к объекту). new_artboard: новый вариант страницы или мобильный экран.', input_schema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object', properties: { op: { type: 'string', enum: ['add_block', 'add_text', 'add_shape', 'move', 'resize', 'set', 'delete', 'note', 'new_artboard'] }, id: { type: 'integer' }, x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' }, text: { type: 'string' }, name: { type: 'string' }, fill: { type: 'string', description: 'цвет в виде #rrggbb' }, size: { type: 'number' }, shape: { type: 'string', enum: ['rect', 'ellipse'] }, mobile: { type: 'boolean' } }, required: ['op'] } } }, required: ['ops'] } },
+  { name: 'edit_page', description: 'Правит собранную страницу точечными заменами в её HTML. find должен дословно встречаться в HTML ровно один раз, replace встаёт на его место. Меняй только нужный кусок CSS или разметки.', input_schema: { type: 'object', properties: { edits: { type: 'array', items: { type: 'object', properties: { find: { type: 'string' }, replace: { type: 'string' } }, required: ['find', 'replace'] } } }, required: ['edits'] } },
+  { name: 'build_page', description: 'Собирает готовую HTML-страницу: from artboard по наброску на артборде, from tray просто по картинкам из лотка, без раскладки.', input_schema: { type: 'object', properties: { from: { type: 'string', enum: ['artboard', 'tray'] } } } },
+  { name: 'choose', description: 'Задаёт пользователю один вопрос с вариантами-кнопками в чате. Он нажимает вариант, и ответ приходит следующим сообщением. После вызова остановись и жди ответа.', input_schema: { type: 'object', properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'object', properties: { label: { type: 'string', description: 'короткий вариант, 1-5 слов' }, detail: { type: 'string', description: 'одна строка, что это значит для страницы' } }, required: ['label'] } } }, required: ['question', 'options'] } },
+  { name: 'references', description: 'Показывает пользователю в чате карточку с вариантами поиска референсов и конкретными ссылками. По клику поиск открывается на сайте рядом с артбордом, откуда он перетаскивает картинки. queries: направления поиска. links: конкретные страницы из web_search.', input_schema: { type: 'object', properties: { title: { type: 'string' }, queries: { type: 'array', items: { type: 'object', properties: { label: { type: 'string', description: 'название направления на языке пользователя' }, q: { type: 'string', description: 'поисковый запрос на английском, 2-5 слов' }, sites: { type: 'array', items: { type: 'string', enum: Object.keys(RS) } } }, required: ['label', 'q'] } }, links: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' }, why: { type: 'string' } }, required: ['title', 'url'] } } } } }
+];
+const TOOL = {
+  choose({ question, options = [] }) {
+    const box = el('div', { className: 'm refs quiz' }, el('h3', { textContent: question || 'Which one?' })), ch = el('div', { className: 'opts' });
+    for (const o of options.slice(0, 5)) { if (!o?.label) continue; ch.append(el('button', { onclick: () => { for (const b of ch.children) b.disabled = true; ask(o.label); } }, el('b', { textContent: o.label }), ...(o.detail ? [el('small', { textContent: o.detail })] : []))); }
+    box.append(ch); log.insertBefore(box, log.querySelector('.wait')); showTalk(true); return 'Вопрос показан. Жди ответа пользователя, сам не продолжай.';
+  },
+  edit_page({ edits = [] }) {
+    let h = by(cur).page; if (!h) return 'Страницы ещё нет. Сначала build_page.'; const out = []; let n = 0;
+    for (const e of edits) { const k = e.find ? h.split(e.find).length - 1 : 0; if (k !== 1) { out.push(`не применил: «${String(e.find).slice(0, 50)}» встречается ${k} раз, нужен ровно один`); continue; } h = h.replace(e.find, () => e.replace ?? ''); n++; out.push('ок'); }
+    if (n) { keep(); patch(new Set([cur]), (q) => ({ page: h, hist: pgHist(q, 'edit by words') })); pgDraw(); bubble('act', `Page edited, changes: ${n}. Cmd+Z undoes it.`, log.querySelector('.wait')); }
+    return out.join('; ');
+  },
+  build_page({ from }) { setTimeout(() => buildPage(from === 'tray' ? 'tray' : 'art'), 0); return 'Сборка запущена. Страница появится во вкладке «Страница» примерно через минуту.'; },
+  canvas({ ops = [] }) {
+    const out = []; keep();
+    for (const o of ops) {
+      const f = by(cur), i = o.id != null ? by(+o.id) : null, X = (v) => R(f.x + v), Y = (v) => R(f.y + v), team = i ? S.items.filter((q) => q.id === i.id || (i.bk && q.bk === i.bk) || (i.gid && q.gid === i.gid)) : [], ids = new Set(team.map((q) => q.id));
+      if (/^(move|resize|set|delete)$/.test(o.op) && (!i || i.t === 'frame')) { out.push(`${o.op}: нет объекта #${o.id}`); continue; }
+      if (o.op === 'add_block') { const n = add({ t: 'slot', x: o.x != null ? X(o.x) : f.x, y: o.y != null ? Y(o.y) : below().y, w: R(o.w || f.w), h: R(o.h || (f.m ? 200 : 400)), text: o.text || o.name || '' }, true); out.push(`add_block: #${n.id}`); }
+      else if (o.op === 'add_text') { const t = { t: 'text', fs: R(o.size || (f.m ? 16 : 32)), text: String(o.text || 'Text'), ...(o.fill ? { fill: o.fill } : {}) }, b = below(), n = add({ ...t, x: o.x != null ? X(o.x) : b.x, y: o.y != null ? Y(o.y) : b.y, ...measure(t) }, true); out.push(`add_text: #${n.id}`); }
+      else if (o.op === 'add_shape') { const n = add({ t: o.shape === 'ellipse' ? 'ellipse' : 'rect', x: X(o.x || 0), y: Y(o.y || 0), w: R(o.w || 200), h: R(o.h || 200), fill: o.fill || '#c9cfd0' }, true); out.push(`add_shape: #${n.id}`); }
+      else if (o.op === 'move') { const b = bbox(team), dx = o.x != null ? f.x + o.x - b.x : 0, dy = o.y != null ? f.y + o.y - b.y : 0; patch(ids, (q) => ({ x: R(q.x + dx), y: R(q.y + dy) })); out.push('move: ок'); }
+      else if (o.op === 'resize') { if (team.length > 1) { out.push('resize: это группа, её размер не меняю'); continue; } patch(ids, (q) => ({ w: R(o.w || q.w), h: R(o.h || q.h) })); out.push('resize: ок'); }
+      else if (o.op === 'set') { patch(new Set([i.id]), (q) => { const n = { ...(o.fill ? { fill: o.fill } : {}), ...(o.name ? { name: o.name } : {}), ...(o.text != null && /text|slot/.test(q.t) ? { text: o.text } : {}), ...(o.size && q.t === 'text' ? { fs: R(o.size) } : {}) }; return q.t !== 'text' ? n : q.raw != null ? { ...n, ...boxText({ ...q, ...n, raw: n.text ?? q.raw }, q.bw) } : { ...n, ...measure({ ...q, ...n }) }; }); out.push('set: ок'); }
+      else if (o.op === 'delete') { S = { ...S, items: S.items.filter((q) => !ids.has(q.id)) }; sel = new Set(); out.push('delete: ок'); }
+      else if (o.op === 'note') { if (!o.text) continue; if (i) patch(ids, (q) => ({ note: q.note ? q.note + '. ' + o.text : o.text })); else S = { ...S, notes: [...S.notes, { f: cur, t: o.text }] }; out.push('note: записал'); }
+      else if (o.op === 'new_artboard') { newFrame(!!o.mobile); if (o.name) patch(new Set([cur]), () => ({ name: o.name })); out.push(`new_artboard: «${by(cur).name}»`); }
+    }
+    draw(); save(); const n = out.filter((s) => !/нет объекта|не меняю/.test(s)).length; if (n) bubble('act', `Artboard edited, changes: ${n}. Cmd+Z undoes it.`, log.querySelector('.wait'));
+    return out.join('; ') + '\n' + scene();
+  },
+  references({ title, queries = [], links = [] }) {
+    const box = el('div', { className: 'm refs' }); if (title) box.append(el('h3', { textContent: title }));
+    for (const q of queries.slice(0, 6)) { if (!q?.q) continue; const ch = el('div', { className: 'chips' }); for (const s of (q.sites?.length ? q.sites : ['dribbble', 'pinterest', 'cosmos']).filter((s) => RS[s]).slice(0, 5)) ch.append(el('button', { textContent: RS[s][0], title: `Open «${q.q}» on ${RS[s][0]} next to the artboard`, onclick: () => go(RS[s][1](encodeURIComponent(q.q))) })); box.append(el('div', { className: 'q' }, el('b', { textContent: q.label || q.q }), el('small', { textContent: q.q }), ch)); }
+    for (const l of links.slice(0, 8)) {
+      if (!/^https?:\/\//.test(l?.url || '')) continue; const th = el('div', { className: 'th' }), a = el('div', { className: 'lk', tabIndex: 0, onclick: () => go(l.url), onkeydown: (e) => { if (e.key === 'Enter') go(l.url); } }, th, el('div', {}, el('b', { textContent: l.title || host(l.url) }), el('small', { textContent: host(l.url) + (l.why ? '. ' + l.why : '') }))); a.setAttribute('role', 'link'); box.append(a);
+      globalThis.chrome?.runtime?.sendMessage({ t: 'og', url: l.url }).then((r) => { if (!r?.img) return; th.style.backgroundImage = `url("${r.img.replace(/["\\\n]/g, '')}")`; th.draggable = true; th.title = 'Drag the image onto the artboard'; th.ondragstart = (e) => { e.dataTransfer.setData('text/uri-list', r.img); e.dataTransfer.setData('text/plain', r.img); e.dataTransfer.effectAllowed = 'copy'; }; }, () => {});
+    }
+    log.insertBefore(box, log.querySelector('.wait')); showTalk(true); return 'Карточка показана пользователю.';
+  }
+};
+const apiErr = (x) => { const m = x.message || ''; return /not scoped to a workspace/i.test(m) ? 'This key is scoped to the whole organization, not to one workspace. Enter a workspace ID in settings or create a key in Claude Console that is scoped to one workspace.' : /CORS requests are not allowed/i.test(m) ? 'The organization in Claude Console blocks requests from a browser, so this key will not work here.' : x.status === 401 ? 'Claude rejected the key: it is wrong, disabled or expired. Check it in settings.' : x.status === 403 ? 'The account linked to this key has no permission to send requests in this workspace.' : x.status === 404 && /workspace/i.test(m) ? 'No workspace with this ID, or the key does not work in it. Check the ID in settings.' : x.status === 404 ? 'Claude does not know this model. Pick another one in settings.' : x.status === 429 ? 'Too many requests to Claude. Wait a minute.' : /credit balance/i.test(m) ? 'The Claude API account is out of credit. Top it up in the Claude Console.' : x.status >= 500 ? 'Claude is overloaded right now. Try again shortly.' : x.status ? 'Claude rejected the request: ' + m : 'Cannot reach Claude. Check the network.'; };
+async function call() {
+  const body = { model: CFG.model, max_tokens: 2000, system: SYS, messages: CH.msgs, tools: [...TOOLS, ...(CH.noWeb ? [] : [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }])] };
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) { const msg = j.error?.message || ''; if (r.status === 400 && /web.?search/i.test(msg) && !CH.noWeb) { CH.noWeb = true; return call(); } throw Object.assign(new Error(msg), { status: r.status }); }
+  return j;
+}
+function say(content, w) {
+  let text = ''; const src = new Map();
+  for (const b of content) { if (b.type === 'text') { text += b.text; for (const c of b.citations || []) if (c.url) src.set(c.url, c.title || host(c.url)); } else if (b.type === 'server_tool_use' && b.input?.query) bubble('act', 'Searching: ' + esc(b.input.query), w); }
+  if (!text.trim()) return; const n = bubble('ai', md(text.trim()), w); if ($('talk').hidden) $('tTalk').classList.add('new'); tell(text.trim().length > 160 ? text.trim().slice(0, 157) + '…' : text.trim());
+  if (src.size) { const s = el('div', { className: 'srcs' }); for (const [u, t] of [...src].slice(0, 6)) s.append(el('a', { href: u, target: '_blank', rel: 'noopener', textContent: host(u), title: t })); n.append(s); }
+}
+async function turn(text, w) {
+  for (const m of CH.msgs) if (m.role === 'user' && Array.isArray(m.content)) m.content = m.content.filter((b) => !SC.has(b));
+  const pg = !$('page').hidden && by(cur).page, sc = { type: 'text', text: scene() + (pg ? '\n[Пользователь смотрит на собранную страницу. Её HTML ниже. Правки вноси через edit_page]\n' + pg.slice(0, 90000) : '') }, content = [sc]; SC.add(sc);
+  if (sc.text !== CH.seen && kids(by(cur)).length) { const d = await snapJpg().catch(() => null); if (d) { const b = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }; SC.add(b); content.push(b); } }
+  CH.seen = sc.text; content.push({ type: 'text', text }); CH.msgs.push({ role: 'user', content });
+  while (CH.msgs.length > 16) { CH.msgs.shift(); while (CH.msgs.length && !(CH.msgs[0].role === 'user' && CH.msgs[0].content.some((b) => b.type === 'text'))) CH.msgs.shift(); }
+  for (let n = 0; n < 6; n++) {
+    const r = await call(); CH.msgs.push({ role: 'assistant', content: r.content }); say(r.content, w);
+    if (r.stop_reason === 'pause_turn') continue;
+    const uses = r.content.filter((b) => b.type === 'tool_use'); if (!uses.length) break;
+    const res = []; for (const u of uses) { let out; try { out = await TOOL[u.name](u.input || {}); } catch (x) { console.warn(x); out = 'Ошибка: ' + x.message; } res.push({ type: 'tool_result', tool_use_id: u.id, content: Array.isArray(out) ? out : String(out) }); }
+    CH.msgs.push({ role: 'user', content: res });
+  }
+}
+async function pump() {
+  if (CH.busy) return; CH.busy = true;
+  while (CH.q.length) { const w = bubble('ai wait', 'Thinking'), n = CH.msgs.length; if ($('talk').hidden) tell('Thinking…', true); try { await turn(CH.q.splice(0).join('\n'), w); } catch (x) { console.warn(x); CH.msgs.length = n; bubble('ai err', esc(apiErr(x)), w); tell(apiErr(x)); if (x.status === 401) openCfg('key'); } w.remove(); if ($('say').textContent === 'Thinking…') $('say').hidden = true; }
+  CH.busy = false;
+}
+function ask(text) { if (!CFG.key) return run(text); bubble('me', esc(text)); CH.q.push(text); pump(); }
+$('sayForm').onsubmit = (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; $('sayIn').value = ''; if (noteFor) { note(v, noteFor); closeChat(); } else ask(v); };
+
+/* ---------- голос: слушает, пока не выключишь, и отправляет фразу после паузы ---------- */
+function mic() {
+  if (rec) { rec.off = true; try { rec.r.stop(); } catch {} return; }
+  const K = window.SpeechRecognition || window.webkitSpeechRecognition; if (!K) { openChat(); return tell('Voice works in Chrome. You can type here.'); }
+  const v = rec = { off: false, buf: '', t: 0, bad: '' };
+  const flush = () => { const t = v.buf.trim(); v.buf = ''; if (t) { $('say').hidden = true; ask(t); } };
+  const start = () => {
+    const r = v.r = new K(); r.lang = CFG.lang; r.interimResults = true; r.continuous = true;
+    r.onresult = (e) => { let tmp = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const x = e.results[k]; if (x.isFinal) v.buf = (v.buf + ' ' + x[0].transcript).trim(); else tmp += x[0].transcript; } clearTimeout(v.t); if (!tmp && v.buf) v.t = setTimeout(flush, 850); const live = (v.buf + ' ' + tmp).trim(); if (live) tell(live, true); };
+    r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return; v.off = true; v.bad = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? (PANEL ? 'Allow the microphone in the tab I opened, then turn voice on again.' : 'No microphone access. Allow it in the address bar.') : e.error === 'network' ? 'Speech recognition needs a network. Type instead.' : 'The microphone did not respond. Try again.'; };
+    r.onend = () => { if (!v.off && rec === v) return setTimeout(() => { if (!v.off && rec === v) try { start(); } catch { v.off = true; r.onend(); } }, 200); clearTimeout(v.t); rec = null; bar(); $('mic')?.classList.remove('live'); flush(); if (v.bad) { tell(v.bad); if (PANEL && /Allow the microphone in the tab/.test(v.bad)) openSite(chrome.runtime.getURL('app.html#mic')); } else if ($('say').textContent.startsWith('Listening')) $('say').hidden = true; };
+    r.start();
+  };
+  try { start(); } catch { rec = null; return tell('The microphone is busy, try again.'); }
+  bar(); $('mic')?.classList.add('live'); tell(CFG.key ? 'Listening. Talk while you work, press the button to stop.' : 'Listening. Simple commands and notes for the brief. With a Claude key I understand any request.', true);
+}
+
+/* ---------- масштаб: кнопки для всех, щипок и сдвиг пальцем для телефона и планшета ---------- */
+const zr = el('div', { id: 'zoomer' }), zc = (k) => { const r = stage.getBoundingClientRect(); zoom(k, r.width / 2, r.height / 2); };
+for (const [t, lab, fn] of [['−', 'Zoom out', () => zc(1 / 1.35)], ['<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>', 'Fit the artboard', () => fit()], ['+', 'Zoom in', () => zc(1.35)]]) { const b = el('button', { innerHTML: t, title: lab, onclick: fn }); b.setAttribute('aria-label', lab); zr.append(b); }
+zr.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(zr);
+const tp = new Map(); let pin = null, tpan = null;
+const tmid = () => { const [a, b] = [...tp.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+stage.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || e.target.closest('#dock,#ctx,#zoomer')) return; tp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (tp.size === 2) { drag = null; marq = null; live = null; tpan = null; pin = tmid(); draw(); e.stopImmediatePropagation(); return e.preventDefault(); }
+  if (tp.size > 2) return e.stopImmediatePropagation();
+  const g = e.target.closest('[data-id]'), i = g && by(+g.dataset.id), f = +e.target.dataset?.frame || (i?.t === 'frame' ? i.id : 0);
+  if (tool === 'move' && !editing && (!i || i.t === 'frame') && !e.target.closest('#ui')) { tpan = { x: e.clientX, y: e.clientY, v: { ...view }, f, moved: false }; e.stopImmediatePropagation(); }
+}, true);
+stage.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch' || !tp.has(e.pointerId)) return; tp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pin) { e.stopImmediatePropagation(); if (tp.size < 2) return; const m = tmid(), r = stage.getBoundingClientRect(); zoom(m.d / pin.d, m.x - r.left, m.y - r.top); view = { ...view, x: view.x + m.x - pin.x, y: view.y + m.y - pin.y }; over(); pin = m; return; }
+  if (tpan) { e.stopImmediatePropagation(); const dx = e.clientX - tpan.x, dy = e.clientY - tpan.y; if (!tpan.moved && Math.hypot(dx, dy) < 6) return; tpan.moved = true; view = { ...view, x: tpan.v.x + dx, y: tpan.v.y + dy }; over(); }
+}, true);
+const tend = (e) => {
+  if (e.pointerType !== 'touch' || !tp.has(e.pointerId)) return; tp.delete(e.pointerId);
+  if (pin) { e.stopImmediatePropagation(); if (!tp.size) pin = null; return; }
+  if (tpan) { const t = tpan; tpan = null; e.stopImmediatePropagation(); if (!t.moved && e.type === 'pointerup') { if (t.f && by(t.f)) cur = t.f; sel = new Set(); draw(); } }
+};
+stage.addEventListener('pointerup', tend, true); stage.addEventListener('pointercancel', tend, true);
+
+/* ---------- третье поле: готовая страница и её код ---------- */
+const PG = { busy: false, code: false, live: '', t: 0 };
+const PSYS = `Ты верстаешь страницу по материалам дизайнера. Верни один полный HTML-документ и ничего кроме него: без пояснений и без markdown-ограждений.
+
+Код: всё в одном файле, CSS внутри <style>, без JavaScript и без внешних библиотек. Шрифты можно подключить с Google Fonts через <link>. Адаптивная вёрстка от 360 px, семантические теги, достаточный контраст.
+
+Картинки: чужие фото и иллюстрации не копируй и не ссылайся на них. На их месте ставь аккуратные заглушки: блок нужной формы с тонкой подписью, что здесь будет, или простую inline SVG-графику в стиле страницы.
+
+Как читать материалы. Набросок артборда задаёт порядок и пропорции блоков. Пустые блоки с подписью это секции, которые надо придумать. У референса указано, что взять: «композиция» значит раскладка без цветов, «шрифт» значит характер типографики, «цвет» значит палитра, «настроение» значит общее ощущение. Без пометки бери общее впечатление. Готовые секции из Figma воспроизводи как есть, новое подстраивай под их стиль. Заметки из брифа это решения дизайнера, они важнее референсов.
+
+Тексты: осмысленные, по теме страницы, на языке текстов из наброска, а если их нет, на языке описания. Не lorem ipsum.
+
+Комментарии дизайнера. Строка «Заметка» у объекта в брифе это прямое указание к этому месту страницы, выполни его. Заметка с пометкой «АНИМАЦИЯ» описывает движение, и его надо реализовать, а не описать: только на CSS (@keyframes, transition, :hover, для появления при прокрутке animation-timeline: view() и запасной вариант без неё). Что движется, когда и как быстро, бери из описания; если длительность не названа, 400-700 мс с плавным замедлением. Всё движение оберни в @media (prefers-reduced-motion: no-preference). Ссылку из заметки ты открыть не можешь: опирайся на описание словами, а саму ссылку оставь HTML-комментарием рядом с этим блоком, чтобы разработчик видел пример. Раздел «Анимации» в брифе это полный список движения на странице, ничего из него не пропусти.
+
+Свои картинки дизайнера. Если в материалах у картинки есть адрес вида img:ЧИСЛО, это готовая картинка для этой страницы, а не референс. Вставляй её тегом <img src="img:ЧИСЛО" alt="..."> ровно с таким адресом, с object-fit: cover и размерами места из наброска. Заглушку на её месте не ставь.
+
+Стили с сайта. Строка «Стили с сайта» у референса это точные значения, снятые с исходной страницы: шрифты с кеглем и жирностью, цвета текста и фона, скругления, кнопки. Если у референса отмечено «шрифт» или «цвет» или не отмечено ничего, бери эти значения за основу типографики и палитры, а не угадывай их по картинке. Раздел «Правки от клиента» в брифе это обязательные изменения, внеси их все.
+
+Качество: работа уровня сеньор-дизайнера. Одна ясная идея на экран, крупная типографика, выверенные отступы, без шаблонных градиентов и одинаковых карточек. Если референсы спорят между собой, выбери одно направление и держись его.`;
+const small = async (src, max = 1100) => { const im = await load(src), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = canv(im.naturalWidth * k, im.naturalHeight * k), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', .8).split(',')[1] } }; };
+const pageOnly = (t) => { const a = t.search(/<!doctype html|<html[\s>]/i); if (a < 0) return t.replace(/^\s*```\w*\n?/, '').replace(/```\s*$/, '').trim(); const b = t.toLowerCase().lastIndexOf('</html>'); return t.slice(a, b > a ? b + 7 : undefined).trim(); };
+async function stream(body, on) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify({ ...body, stream: true }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+  for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (!line.startsWith('data:')) continue; let e; try { e = JSON.parse(line.slice(5)); } catch { continue; } if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') on(e.delta.text); else if (e.type === 'error') throw Object.assign(new Error(e.error?.message || ''), { status: 529 }); } }
+}
+function see(v) { showMd(v === 'm'); if (v !== 'p') return; stage.hidden = true; $('page').hidden = false; $('vS').setAttribute('aria-pressed', false); $('vP').setAttribute('aria-pressed', true); pgDraw(); }
+function pgDraw() {
+  const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
+  $('pgStat').textContent = PG.busy ? 'Building, usually about a minute' : ''; for (const b of ['pgRe', 'pgCopy', 'pgDl', 'pgIn']) $(b).disabled = PG.busy;
+  $('pgV').setAttribute('aria-pressed', !PG.code); $('pgC').setAttribute('aria-pressed', PG.code); $('pgFrame').hidden = PG.code; $('pgCode').hidden = !PG.code;
+  if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = pgHtml(h); if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
+}
+async function buildPage(from) {
+  if (PG.busy) return tell('Already building, hold on.'); if (!CFG.key) { see('p'); tell('Building pages needs a Claude API key.'); return openCfg('key'); }
+  const f = by(cur), about = $('pgAbout').value.trim() || localStorage.pgAbout || '', content = [], pic = async (label, src, max) => { try { const b = await small(src, max); content.push({ type: 'text', text: label }, b); return true; } catch { return false; } };
+  tell('Preparing materials', true);
+  if (from === 'tray') {
+    const l = ((await tdb('readonly', (s) => s.getAll())) || []).filter((T) => !T.tmp).slice(0, 10); if (!l.length) { $('say').hidden = true; return tell('The shelf is empty. Add images with the plus or drag them here.'); }
+    content.push({ type: 'text', text: `Страница: «${f.name}»${about ? '. О чём: ' + about : ''}. Набросок дизайнер не делал: придумай структуру сам по этим референсам. Собери из них одно цельное направление, а не коллаж.` });
+    let n = 0; for (const T of l) if (await pic(`Reference ${n + 1}${T.name ? ', ' + T.name : ''}${T.tags?.length ? '. Взять: ' + T.tags.map(takeName).join(', ') : ''}`, face(T))) n++;
+    if (!n) { $('say').hidden = true; return tell('Could not read the shelf images. Add them as files or with Cmd+V.'); }
+  } else {
+    const l = kids(f).filter((i) => i.t !== 'frame'); if (!l.length) { $('say').hidden = true; return tell('The artboard is empty. Sketch some blocks or build the page from the shelf.'); }
+    content.push({ type: 'text', text: `Страница: «${f.name}»${about ? '. О чём: ' + about : ''}. Ширина макета ${f.w}px${f.m ? ', это мобильный экран' : ''}.\n\nБриф дизайнера:\n${brief()}` });
+    try { content.push({ type: 'text', text: 'Набросок артборда целиком:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await snapJpg() } }); } catch {}
+    let n = 0; for (const i of l.filter((q) => q.t === 'fig' && q.src).slice(0, 4)) await pic(`Готовая секция из Figma «${i.name || ''}». Воспроизвести как есть:`, i.src, 1400);
+    for (const i of l.filter((q) => q.t === 'img' && !q.bk)) { if (n >= 8) break; if (await pic(i.gen ? `Своя картинка дизайнера, адрес img:${i.id}. Вставь её в страницу на это место тегом <img src="img:${i.id}">` : `Reference${i.name ? ' на место «' + i.name + '»' : ''}${i.from ? ', ' + i.from : ''}${i.tags?.length ? '. Взять: ' + i.tags.map(takeName).join(', ') : ''}${cmt(i) ? '. Заметка: ' + cmt(i) : ''}`, i.src)) n++; }
+    clipsFor(f, content);
+  }
+  if (about) localStorage.pgAbout = about; $('say').hidden = true; PG.busy = true; PG.live = ''; see('p');
+  try {
+    await stream({ model: CFG.model, max_tokens: 24000, system: PSYS, messages: [{ role: 'user', content }] }, (t) => { PG.live += t; const n = performance.now(); if (n - PG.t > 1200) { PG.t = n; if (!$('page').hidden) pgDraw(); } });
+    const out = pageOnly(PG.live); if (!/<(body|main|section|header|h1|div)[\s>]/i.test(out)) throw Object.assign(new Error('Claude did not return a page. Try again.'), { status: 422 });
+    PG.busy = false; if (by(f.id)) { keep(); patch(new Set([f.id]), (q) => ({ page: out, hist: pgHist(q, 'before rebuild') })); } tell('The page is ready. Type or say what to change.');
+  } catch (x) { console.warn(x); PG.busy = false; tell(apiErr(x)); if (x.status === 401) openCfg('key'); }
+  PG.live = ''; if (!$('page').hidden) pgDraw();
+}
+$('vP').onclick = () => see('p'); $('pgAbout').value = localStorage.pgAbout || '';
+$('pgGo').onclick = () => buildPage('art'); $('pgLazy').onclick = $('lazy').onclick = () => buildPage('tray');
+$('pgV').onclick = () => { PG.code = false; pgDraw(); }; $('pgC').onclick = () => { PG.code = true; pgDraw(); };
+$('pgRe').onclick = () => menu($('pgRe'), [{ text: 'From board', fn: () => buildPage('art') }, { text: 'From shelf, no arranging', fn: () => buildPage('tray') }]);
+$('pgCopy').onclick = async () => { try { await navigator.clipboard.writeText(pgHtml(by(cur).page || '')); tell('Code copied.'); } catch { PG.code = true; pgDraw(); tell('Clipboard access was denied. The code is open, select and copy it.'); } };
+$('pgDl').onclick = () => dl(new Blob([pgHtml(by(cur).page || '')], { type: 'text/html' }), (by(cur).m ? 'app' : slug(by(cur).name)) + '.html');
+$('pgForm').onsubmit = (e) => { e.preventDefault(); const v = $('pgIn').value.trim(); if (!v) return; if (!CFG.key) { tell('Editing with words needs a Claude API key.'); return openCfg('key'); } $('pgIn').value = ''; ask(v); };
+
+/* ---------- где стоит лоток с чатом: справа, слева, снизу или сверху ---------- */
+function sideH() { try { return +localStorage.sideH || 0; } catch { return 0; } }
+$('split').title = 'Drag to resize the windows'; $('split').setAttribute('role', 'separator');
+function dockV() { try { return localStorage.dockV !== '0'; } catch { return true; } }
+function sideVH() { try { return +localStorage.sideVH || 0; } catch { return 0; } }
+{ let gx = 0, gy = 0; const g = $('bgrip'); g.addEventListener('pointerdown', (e) => { gx = e.clientX; gy = e.clientY; });
+  g.addEventListener('click', (e) => { if (Math.hypot(e.clientX - gx, e.clientY - gy) > 5) return; const to = (v, sw) => () => { try { localStorage.dockV = v ? '1' : '0'; } catch {} swapped = sw; widths(); save(); };
+    menu(g, [{ text: 'Shelf and chat on the right', fn: to(0, false) }, { text: 'On the left', fn: to(0, true) }, { text: 'At the bottom, full width', fn: to(1, false) }, { text: 'At the top, full width', fn: to(1, true) }]); });
+  g.title = 'Click: where the shelf and chat sit. Drag: swap sides'; g.tabIndex = 0; g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Window layout'); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gx = gy = 0; g.dispatchEvent(new MouseEvent('click', { clientX: 0, clientY: 0, bubbles: true })); } }); }
+
+/* ---------- понятные сообщения, откат кнопками, сетка, текст-рыба, скрываемая подсказка ---------- */
+function NOIMG() { return globalThis.chrome?.runtime?.id ? 'What you dropped has no image in it. Hover the image on the site: a red Nabro plus appears.' : 'Images from this site cannot be dragged this way. Right-click it, Copy image, then Cmd+V here. The extension grabs from any site.'; }
+{ const key = (shift) => () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', key: 'z', ctrlKey: true, metaKey: /Mac|iPhone|iPad/.test(navigator.platform), shiftKey: shift, bubbles: true }));
+  const mk = (svg, lab, fn) => { const b = el('button', { innerHTML: `<svg viewBox="0 0 20 20" aria-hidden="true">${svg}</svg>`, title: lab, onclick: fn }); b.setAttribute('aria-label', lab); return b; };
+  const gb = mk('<path d="M3 3v14M8 3v14M12 3v14M17 3v14"/>', 'Grid: columns, gutter, margins', () => gridMenu(gb)); gb.id = 'gridBtn';
+  zr.prepend(mk('<path d="M7 5 3 9l4 4M3 9h9a5 5 0 0 1 0 10h-2"/>', 'Undo, Cmd+Z', key(false)), mk('<path d="m13 5 4 4-4 4M17 9H8a5 5 0 0 0 0 10h2"/>', 'Redo, Shift+Cmd+Z', key(true)), gb, el('i')); }
+const go2 = el('div', { id: 'gridO' }); go2.hidden = true; stage.prepend(go2);
+const gridOf = (f) => f.grid || { on: false, c: f.m ? 4 : 12, g: f.m ? 16 : 24, m: f.m ? 16 : 80 };
+function gridMenu(from) {
+  const f = by(cur), G = gridOf(f), set = (o) => () => { keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: true, ...o } })); gridTick(); }, pick = (k, l, unit) => l.map((v) => ({ text: `${G[k] === v && G.on ? '● ' : ''}${v}${unit}`, fn: set({ [k]: v }) }));
+  menu(from, [{ text: G.on ? 'Hide grid' : 'Show grid', fn: set({ on: !G.on }) }, null, ...pick('c', f.m ? [2, 4, 6] : [2, 3, 4, 6, 8, 12], ' columns'), null, ...pick('g', [8, 16, 24, 32, 40], ' px gutter'), null, ...pick('m', f.m ? [0, 16, 24] : [0, 24, 48, 80, 120, 160], ' px margins')]);
+}
+function gridTick() {
+  const f = by(cur), G = f && gridOf(f); if (!G?.on || stage.hidden) { go2.hidden = true; return; }
+  const key = [view.x, view.y, view.z, f.x, f.y, f.w, f.h, G.c, G.g, G.m].join(); if (go2.dataset.k !== key) { go2.dataset.k = key; go2.style.cssText = `left:${view.x + (f.x + G.m) * view.z}px;top:${view.y + f.y * view.z}px;width:${(f.w - 2 * G.m) * view.z}px;height:${f.h * view.z}px;gap:${G.g * view.z}px`; if (go2.childElementCount !== G.c) go2.replaceChildren(...Array.from({ length: G.c }, () => el('i'))); }
+  go2.hidden = false; requestAnimationFrame(gridTick);
+}
+setInterval(() => { if (go2.hidden) gridTick(); }, 400);
+const LOREM = 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur'.split(' ');
+function boxText(i, W) {
+  const raw = i.raw != null ? i.raw : i.text; mc.font = `${i.it ? 'italic ' : ''}${wt(i)} ${i.fs}px ${fam(i)}`; const out = [];
+  for (const par of raw.split('\n')) { let c = ''; for (const w of par.split(' ')) { const t = c ? c + ' ' + w : w; if (c && mc.measureText(t).width > W) { out.push(c); c = w; } else c = t; } out.push(c); }
+  return { raw, bw: R(W), text: out.join('\n'), lw: undefined, w: R(W), h: Math.ceil(out.length * i.fs * (i.lh || 1.2)) };
+}
+function unwrap(v, q) { mc.font = `${wt(q)} ${q.fs}px ${fam(q)}`; const l = v.split('\n'); let out = ''; l.forEach((s, k) => { out += s; if (k === l.length - 1) return; const nx = l[k + 1].split(' ')[0]; out += s && nx && mc.measureText(s + ' ' + nx).width > q.bw ? ' ' : '\n'; }); return out; }
+function loremRaw(t, W, lines) { let n = 4, raw = ''; for (; n < 600; n++) { const r2 = Array.from({ length: n }, (_, k) => LOREM[k % LOREM.length]).join(' '); if (boxText({ ...t, raw: r2 }, W).text.split('\n').length > lines) break; raw = r2; } return raw[0].toUpperCase() + raw.slice(1); }
+function lorem(id, lines, al) {
+  const i = by(id); if (!i) return; const f = by(cur), t = { t: 'text', fs: i.t === 'text' ? i.fs : f.m ? 16 : 20, ff: i.ff, fw: i.fw, lh: i.lh, text: '', ...(al === 'c' ? { al: 'c' } : {}) }, W = Math.max(120, i.t === 'text' ? i.bw || Math.max(i.w, 420) : i.w), b = boxText({ ...t, raw: loremRaw(t, W, lines) }, W); keep();
+  if (i.t === 'text') patch(new Set([id]), () => ({ ...b, al: t.al })); else { S = { ...S, items: S.items.filter((q) => q.id !== id) }; add({ ...t, x: i.x, y: i.y, ...b }, true); }
+  draw(); save();
+}
+function loremNew() { const f = by(cur), t = { t: 'text', fs: f.m ? 16 : 20, text: '' }, W = f.m ? f.w - 32 : 560, p = below(); add({ ...t, x: p.x, y: p.y, ...boxText({ ...t, raw: loremRaw(t, W, 4) }, W) }); tell('Text box. Drag the side handles and the lines reflow. Lines and alignment are under Lorem.'); }
+function loremMenu(id) { menu($('ctx'), [2, 3, 5, 8, 12].flatMap((n) => [{ text: `${n} lines, left`, fn: () => lorem(id, n) }, { text: `${n} lines, centered`, fn: () => lorem(id, n, 'c') }])); }
+{ const off = () => { try { return localStorage.hintOff === '1'; } catch { return false; } }, ap = () => $('tray').classList.toggle('nohint', off());
+  $('empty').append(el('button', { className: 'plain', id: 'hintOff', textContent: 'Got it, hide', onclick: () => { try { localStorage.hintOff = '1'; } catch {} ap(); } })); ap(); }
+
+/* ---------- кнопка текста-рыбы на панели, размер артборда, строка чата всегда на виду ---------- */
+{ const put2 = () => { const m = $('mic'); if (!m || $('loBtn')) return; const b = el('button', { id: 'loBtn', className: 't', textContent: 'Lo', title: 'Placeholder text: a Lorem ipsum box that reflows by width', onclick: loremNew }); b.setAttribute('aria-label', 'Add placeholder text'); m.parentNode.insertBefore(b, m.previousElementSibling?.tagName === 'I' ? m.previousElementSibling : m); };
+  void put2; }
+function sizeDlg() { const f = by(cur); $('szN').value = f.name || ''; $('szW').value = f.w; $('szH').value = f.h; $('szC').value = f.fill || '#ffffff'; $('sz').returnValue = ''; $('sz').showModal(); }
+$('szNo').onclick = () => $('sz').close('no'); for (const b of $('sz').querySelectorAll('[data-w]')) b.onclick = () => { $('szW').value = b.dataset.w; if (+b.dataset.w <= 430) $('szH').value = 844; };
+$('sz').addEventListener('close', () => { if ($('sz').returnValue !== 'ok') return; const w = clamp(Math.round(+$('szW').value || 0), 200, 6000), h = clamp(Math.round(+$('szH').value || 0), 200, 30000); const name = $('szN').value.trim() || by(cur).name; keep(); patch(new Set([cur]), () => ({ w, h, name, fill: $('szC').value.toLowerCase() === '#ffffff' ? undefined : $('szC').value.toLowerCase() })); fit(); save(); });
+
+
+/* ---------- 0.7: инструменты столбцом справа, компактная строка Claude, сворачиваемая панель, ручки артборда, клавиши ---------- */
+stage.append($('bar')); $('bar').addEventListener('pointerdown', (e) => e.stopPropagation());
+const sf = $('sayForm'), okB = sf.querySelector('button'), selC = el('span', { id: 'selChip' }); selC.hidden = true;
+sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat') + '<span>Ask Claude</span>', title: 'Open the conversation with Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
+sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>'; okB.setAttribute('aria-label', 'Send'); okB.title = 'Send, Enter';
+function chatOn(v) { $('chat').hidden = !v; try { localStorage.chatOff = v ? '' : '1'; } catch {} if (v) $('sayIn').focus(); }
+$('chat').hidden = (() => { try { return localStorage.chatOff === '1'; } catch { return false; } })(); $('sayIn').placeholder = 'Describe a change';
+new MutationObserver(() => { const c = $('chatBtn'); if (c) { c.onpointerdown = () => { c.dataset.f = document.activeElement === $('sayIn') ? '1' : ''; }; c.onclick = () => ($('chat').hidden ? chatOn(true) : c.dataset.f ? chatOn(false) : $('sayIn').focus()); } }).observe($('bar'), { childList: true }); bar();
+setInterval(() => { const n = sel.size; selC.hidden = !n; if (n) selC.textContent = 'Selected: ' + n; }, 300);
+const shelfB = el('button', { id: 'shelfBtn', textContent: 'Shelf and chat', title: 'Show shelf and chat (S)', onclick: () => setSide(true) }); shelfB.hidden = true; shelfB.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(shelfB);
+{ const x = el('button', { className: 'ib', id: 'sideX', title: 'Collapse panel (S)', innerHTML: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>', onclick: () => setSide(false) }); x.setAttribute('aria-label', 'Collapse panel'); $('trayAdd').after(x); }
+function setSide(on) { $('app').classList.remove('maxb', 'maxs'); maxSync(); $('app').classList.toggle('noside', !on); try { localStorage.sideOff = on ? '' : '1'; } catch {} shelfB.hidden = on; widths(); }
+try { if (localStorage.sideOff === '1') setSide(false); } catch {}
+const fhB = el('div', { id: 'fhB', title: 'Drag to change the artboard height' }), fhR = el('div', { id: 'fhR', title: 'Drag to change the artboard width' }); stage.append(fhB, fhR);
+for (const [h, ax] of [[fhB, 'y'], [fhR, 'x']]) h.addEventListener('pointerdown', (e) => {
+  e.stopPropagation(); e.preventDefault(); const f = by(cur), r = stage.getBoundingClientRect(); keep(); h.setPointerCapture(e.pointerId);
+  const mv = (q) => { const v = ax === 'y' ? (q.clientY - r.top - view.y) / view.z - f.y : (q.clientX - r.left - view.x) / view.z - f.x; patch(new Set([f.id]), () => (ax === 'y' ? { h: R(clamp(v, 200, 30000)) } : { w: R(clamp(v, 200, 6000)) })); };
+  const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); save(); }; h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+function uiTick() {
+  const f = by(cur); if (f && !stage.hidden) { const x = view.x + f.x * view.z, y = view.y + f.y * view.z, w = f.w * view.z, hh = f.h * view.z, k = [x, y, w, hh, stage.clientHeight].map(Math.round).join(); if (fhB.dataset.k !== k) { fhB.dataset.k = k; fhB.style.cssText = `left:${x + w / 2 - 30}px;top:${y + hh - 4}px`; fhR.style.cssText = `left:${x + w - 4}px;top:${clamp(stage.clientHeight / 2 - 30, y + 8, Math.max(y + 8, y + hh - 68))}px`; } }
+  requestAnimationFrame(uiTick);
+}
+uiTick();
+{ let lt = 0, lf = 0; stage.addEventListener('pointerdown', (e) => { const f = +e.target?.dataset?.frame || 0; if (!f) { lf = 0; return; } const n = performance.now(); if (f === lf && n - lt < 450) { lf = 0; e.stopImmediatePropagation(); e.preventDefault(); if (by(f)) cur = f; draw(); sizeDlg(); } else { lf = f; lt = n; } }, true); }
+const TS = [['H1', 72, 700, 1.05, 40], ['H2', 48, 700, 1.1, 28], ['H3', 32, 600, 1.2, 22], ['Body', 20, 400, 1.45, 16], ['Small', 14, 400, 1.45, 13]], tsSize = (k) => (by(cur).m ? TS[k][4] : TS[k][1]);
+function styleName(i) { const k = TS.findIndex((t, n) => Math.abs(i.fs - tsSize(n)) < .6 && (i.fw || 400) === t[2]); return k < 0 ? R(i.fs) + ' px' : TS[k][0]; }
+function setStyle(id, k) { keep(); patch(new Set([id]), (q) => { const n = { fs: tsSize(k), fw: TS[k][2], lh: TS[k][3] }; return { ...n, ...(q.raw != null ? boxText({ ...q, ...n }, q.bw) : measure({ ...q, ...n })) }; }); }
+function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${tsSize(k)} px`, key: 'Alt+' + (k + 1), fn: () => setStyle(id, k) }))); }
+const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
+const zen = (v) => $('app').classList.toggle('zen', v);
+const HOTK = [['Select', 'V'], ['Reference block', 'F'], ['Rectangle', 'R'], ['Ellipse', 'O'], ['Line, arrow', 'L, Shift+L'], ['Pencil', 'P'], ['Text', 'T'], ['Placeholder text', 'K'], ['Text style H1…Small', 'Alt+1…5'], ['Grid', 'G'], ['Shelf and chat', 'S'], ['Claude line', 'C'], ['Voice', 'M'], ['Comment on the object', 'N'], ['Bold, italic', 'Cmd+B, Cmd+I'], ['Font size', 'Shift+Cmd+< >'], ['Hide the whole interface', '\\'], ['Fit artboard', 'Shift+1'], ['Undo, redo', 'Cmd+Z, Shift+Cmd+Z'], ['Duplicate, group', 'Cmd+D, Cmd+G']];
+{ const kb = el('button', { textContent: '?', title: 'Shortcuts', onclick: () => menu(kb, [{ text: 'Tour on a live example, 1 minute', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.14', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Shortcut list'); zr.append(kb); }
+addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
+  if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
+  else if (e.altKey) { const one = sel.size === 1 && by([...sel][0]); if (/^Digit[1-5]$/.test(c) && one?.t === 'text') setStyle(one.id, +c.slice(5) - 1); else hit = false; }
+  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn($('chat').hidden); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
+  if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+addEventListener('pointerdown', (e) => { if (!cmBox.hidden && !cmBox.contains(e.target) && !e.target.closest?.('.pin, .menu')) cmSave(); if (mNode && !mNode.contains(e.target) && !(mFrom && mFrom.contains(e.target))) shut(); }, true);
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('pointerdown', (e) => { if (e.target === d) d.close('no'); });
+cfgLoad();
+// 0.8: комментарии на объектах. note это текст, link это ссылка, mo значит «это про анимацию»
+function cmHas(i) { return !!(i && (i.note || i.link || (i.mo && (i.mk || i.cf)))); }
+function mspec(i) { const k = MK[i.mk]; return k ? `тип «${k[0]}» (${k[1]}), ${MT[i.mt] || MT.load}, ${i.md || 600} мс${i.mw ? ', задержка ' + i.mw + ' мс' : ''}, кривая ${i.mk === 'marq' || i.mk === 'par' ? 'linear' : EASE}` : ''; }
+function cmt(i) { if (!cmHas(i)) return ''; const body = [i.mo ? mspec(i) : '', i.note || ''].filter(Boolean).join('. '); return (i.mo ? 'АНИМАЦИЯ, реализовать: ' : '') + body + (i.link ? (body ? '. ' : '') + (i.mo ? 'Пример по ссылке: ' : 'Ссылка: ') + i.link : '') + (i.mo && i.cf ? (body || i.link ? '. ' : '') + `Клип-пример: ${i.cf.length} кадров за ${i.cd} с, раскадровка ${clipFile(i)}` : ''); }
+function motions(f, l) {
+  const seen = new Set(), out = [], name = (i) => (i.t === 'text' ? 'текст «' + i.text.slice(0, 50).replace(/\n/g, ' ') + '»' : i.bk || i.t === 'img' ? 'референс' + (i.name ? ' «' + i.name + '»' : '') : i.t === 'slot' ? 'блок' + (i.text ? ' «' + i.text + '»' : '') : (NAMES[i.t] || i.t).toLowerCase());
+  if (f.mo && cmt(f)) out.push('- вся страница: ' + (f.note || '') + (f.link ? (f.note ? '. ' : '') + 'Пример: ' + f.link : ''));
+  for (const i of [...l].sort((a, b) => a.y - b.y)) { if (!(i.mo && cmt(i)) && !i.frames) continue; const k = i.bk ? 'b' + i.bk : i.gid ? 'g' + i.gid : 'i' + i.id; if (seen.has(k)) continue; seen.add(k); out.push(i.mo && cmt(i) ? `- ${name(i)} (y ${R(i.y - f.y)}): ${cmt(i).replace('АНИМАЦИЯ, реализовать: ', '').replace('Пример по ссылке: ', 'Пример: ')}` : `- клип-референс (y ${R(i.y - f.y)}): движение смотри в раскадровке ${clipFile(i)}, ${i.frames.length} кадров за ${i.dur} s`); }
+  return out;
+}
+const EASE = 'cubic-bezier(.2,.8,.2,1)', UP = [{ opacity: 0, translate: '0 40px' }, { opacity: 1, translate: '0 0' }];
+const MK = {
+  up: ['Fade up', 'opacity 0→1 и сдвиг по Y 40px→0', UP], fade: ['Fade in', 'opacity 0→1', [{ opacity: 0 }, { opacity: 1 }]],
+  left: ['Slide from left', 'opacity 0→1 и сдвиг по X -60px→0', [{ opacity: 0, translate: '-60px 0' }, { opacity: 1, translate: '0 0' }]], right: ['Slide from right', 'opacity 0→1 и сдвиг по X 60px→0', [{ opacity: 0, translate: '60px 0' }, { opacity: 1, translate: '0 0' }]],
+  scale: ['Scale in', 'opacity 0→1 и scale 0.92→1', [{ opacity: 0, scale: '.92' }, { opacity: 1, scale: '1' }]], stag: ['Stagger', 'вложенные элементы появляются снизу один за другим с шагом 80 мс', UP],
+  lift: ['Lift on hover', 'сдвиг по Y 0→-6px и мягкая тень, при уходе курсора обратно', [{ translate: '0 0' }, { translate: '0 -10px', offset: .4 }, { translate: '0 -10px', offset: .6 }, { translate: '0 0' }]],
+  marq: ['Marquee', 'бесконечная прокрутка по горизонтали с постоянной скоростью, содержимое продублировано для бесшовности', [{ translate: '0 0' }, { translate: '-120px 0' }]],
+  par: ['Parallax', 'блок движется медленнее прокрутки, сдвиг по Y около 60px на высоту экрана', [{ translate: '0 40px' }, { translate: '0 -40px' }]],
+};
+const MT = { load: 'при загрузке страницы', scroll: 'при появлении в окне во время прокрутки', hover: 'при наведении', loop: 'постоянно, по кругу' }, MTN = { load: 'On load', scroll: 'On scroll', hover: 'On hover', loop: 'Always' };
+const clipFile = (i) => 'clip-' + i.id + '.png';
+const pins = el('div', { id: 'pins' }), cmBox = el('div', { id: 'cm', hidden: true });
+{
+  const t = el('textarea', { id: 'cmT', rows: 3, placeholder: 'Comment for Claude' }), u = el('input', { id: 'cmL', type: 'text', inputMode: 'url', placeholder: 'Link, if any', autocomplete: 'off', spellcheck: false });
+  const m = el('input', { id: 'cmM', type: 'checkbox' }), ml = el('label', { className: 'cmM' }, m, el('span', { textContent: 'This is about animation' }));
+  const d = el('button', { id: 'cmDel', type: 'button', textContent: 'Delete', onclick: () => { $('cmT').value = ''; $('cmL').value = ''; $('cmK').value = ''; cmClip = null; cmSave(); } }), o = el('button', { id: 'cmOk', type: 'button', className: 'dark', textContent: 'Save', onclick: () => cmSave() });
+  cmBox.append(el('b', { id: 'cmH' }), t, u, ml, cmMotion(), el('div', { className: 'cmB' }, d, o)); cmBox.setAttribute('role', 'dialog'); cmBox.setAttribute('aria-labelledby', 'cmH');
+  m.onchange = cmHint;
+  cmBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+  cmBox.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cmClose(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || e.target.id === 'cmL')) { e.preventDefault(); cmSave(); } });
+  for (const k of ['keyup', 'keypress', 'paste', 'copy', 'cut', 'wheel', 'dblclick']) cmBox.addEventListener(k, (e) => e.stopPropagation());
+  pins.addEventListener('pointerdown', (e) => { const b = e.target.closest('.pin'); if (!b) return; e.stopPropagation(); e.preventDefault(); const id = +b.dataset.pin; if (cmIds && cmIds[0] === id) return cmSave(); if (!cmBox.hidden) cmSave(); cmOpen(cmGroup(by(id)).map((q) => q.id)); });
+  pins.addEventListener('dblclick', (e) => e.stopPropagation());
+  stage.append(pins, cmBox);
+}
+let cmIds = null, cmClip = null;
+function cmGroup(i) { return !i ? [] : i.bk ? S.items.filter((q) => q.bk === i.bk) : i.gid ? S.items.filter((q) => q.gid === i.gid) : [i]; }
+function cmHint() { const mo = $('cmM').checked, i = cmIds && by(cmIds[0]); $('cmT').placeholder = mo ? 'What moves, when (load, scroll, hover) and how fast' : 'Comment for Claude'; $('cmL').placeholder = mo ? 'Link to an animation example' : 'Link, if any'; $('cmH').textContent = i && i.t === 'frame' ? 'Comment on the whole artboard' : 'Comment on the object'; $('cmA').hidden = !mo; const k = !!MK[$('cmK').value]; $('cmW').disabled = $('cmD').disabled = $('cmDl').disabled = !k; $('cmPlay').hidden = !k || !i || i.t === 'frame'; const own = i && i.frames ? { f: i.frames, d: i.dur } : null, c = cmClip || own; $('cmCl').textContent = cmClip ? 'Clip: ' + cmClip.d + ' s' : 'Example clip'; $('cmCl').classList.toggle('on', !!cmClip); $('cmCl').hidden = !!own; $('cmAI').hidden = !c; if (!cmBox.hidden) cmPlace(); }
+function cmOpen(ids) {
+  if (stage.hidden) return; if (!cmBox.hidden) cmSave();
+  ids = (ids ? [...ids] : sel.size ? [...sel] : [cur]).filter(by); const i = by(ids[0]); if (!i) return;
+  cmIds = ids; $('cmT').value = i.note || ''; $('cmL').value = i.link || ''; $('cmM').checked = !!i.mo; $('cmK').value = MK[i.mk] ? i.mk : ''; $('cmW').value = MT[i.mt] ? i.mt : 'load'; $('cmD').value = i.md || 600; $('cmDl').value = i.mw || 0; cmClip = i.cf ? { f: i.cf, d: i.cd } : null; $('cmDel').hidden = !cmHas(i); cmHint(); cmBox.hidden = false; cmPlace(); $('cmT').focus();
+}
+function cmClose() { cmBox.hidden = true; cmIds = null; }
+function cmSave() {
+  if (!cmIds) return cmClose(); const ids = cmIds.filter(by), a = by(ids[0]), t = $('cmT').value.trim(); let u = $('cmL').value.trim().replace(/\s+/g, ''); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const mk = $('cmM').checked && MK[$('cmK').value] ? $('cmK').value : undefined, cf = $('cmM').checked && cmClip ? cmClip : null, mo = $('cmM').checked && (t || u || mk || cf) ? 1 : undefined;
+  const n = { note: t || undefined, link: u || undefined, mo, mk, mt: mk ? $('cmW').value : undefined, md: mk ? clamp(Math.round(+$('cmD').value || 600), 100, 6000) : undefined, mw: mk && +$('cmDl').value > 0 ? clamp(Math.round(+$('cmDl').value), 0, 5000) : undefined, cf: cf ? cf.f : undefined, cd: cf ? cf.d : undefined };
+  cmClose(); if (!a || Object.keys(n).every((k) => a[k] === n[k])) return;
+  keep(); patch(new Set(ids), () => n);
+}
+function cmPlace() {
+  if (cmBox.hidden || !cmIds) return; const i = by(cmIds[0]); if (!i) return cmClose(); const b = i.t === 'frame' ? i : bbox(cmIds.map(by).filter(Boolean)), W = stage.clientWidth, H = stage.clientHeight, w = cmBox.offsetWidth, h = cmBox.offsetHeight;
+  let [x, y] = scr(b.x + b.w, b.y); x += 34; if (x + w > W - 62) x = scr(b.x + b.w, 0)[0] - w - 14; cmBox.style.left = clamp(x, 8, Math.max(8, W - w - 62)) + 'px'; cmBox.style.top = clamp(y - 6, 8, Math.max(8, H - h - 70)) + 'px';
+}
+const PIN = { c: '<svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg>', m: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>' };
+function cmTick() {
+  try {
+    if (!stage.hidden) {
+      const seen = new Set(), out = [], fr = frames();
+      for (const i of S.items) {
+        if (!cmHas(i)) continue; const k = i.t === 'frame' ? 'f' + i.id : i.bk ? 'b' + i.bk : i.gid ? 'g' + i.gid : 'i' + i.id; if (seen.has(k)) continue; seen.add(k);
+        let b = i.t === 'frame' ? i : bbox(cmGroup(i)); const f = i.t !== 'frame' && fr.find((q) => inside({ ...b, t: 'x' }, q));
+        if (f) { const x0 = Math.max(b.x, f.x), y0 = Math.max(b.y, f.y); b = { x: x0, y: y0, w: Math.min(b.x + b.w, f.x + f.w) - x0, h: Math.min(b.y + b.h, f.y + f.h) - y0 }; }
+        const [x, y] = scr(b.x + b.w, b.y); out.push([i.id, Math.round(x), Math.round(y), i.mo ? 1 : 0, i.t === 'frame' ? 1 : 0, cmt(i), b.w * view.z >= 44 && b.h * view.z >= 36 ? 1 : 0]);
+      }
+      const key = JSON.stringify(out) + '|' + (cmIds ? cmIds[0] : '');
+      if (key !== pins.dataset.k) { pins.dataset.k = key; pins.replaceChildren(...out.map(([id, x, y, mo, fr, tx, big]) => { const b = el('button', { type: 'button', className: 'pin' + (mo ? ' mo' : '') + (cmIds && cmIds[0] === id ? ' on' : ''), title: tx.slice(0, 400), innerHTML: mo ? PIN.m : PIN.c }); b.dataset.pin = id; b.setAttribute('aria-label', (mo ? 'Animation: ' : 'Comment: ') + tx.slice(0, 120)); b.style.cssText = fr ? `left:${x - 26}px;top:${y - 30}px` : big ? `left:${x - 30}px;top:${y + 6}px` : `left:${x + 6}px;top:${y - 28}px`; return b; })); }
+      cmPlace();
+    }
+  } catch (e) { console.warn(e); }
+  requestAnimationFrame(cmTick);
+}
+cmTick();
+// 0.8: панель инструментов можно перетащить к любому краю. Слева и справа она вертикальная, сверху и снизу горизонтальная
+let navPos = { side: 't', at: 1 }; try { const q = JSON.parse(localStorage.navPos || 'null'); if (q && /^[tb]$/.test(q.side)) navPos = { side: q.side, at: clamp(+q.at || 0, 0, 1) }; } catch {}
+let barPos = { side: 'r', at: 0 }; try { const q = JSON.parse(localStorage.barPos || 'null'); if (q && /^[rltb]$/.test(q.side)) barPos = { side: q.side, at: +q.at || 0 }; } catch {}
+const barGrip = el('div', { id: 'barGrip', title: 'Drag the toolbar to any edge. Double click puts it back on the right', tabIndex: 0 }); barGrip.setAttribute('role', 'button'); barGrip.setAttribute('aria-label', 'Move the toolbar'); barGrip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/></svg>'; $('bar').prepend(barGrip);
+function navApply() {
+  const z = $('zoomer'), W = stage.clientWidth, H = stage.clientHeight; if (!z || !W || !H || z.dataset.drag) return; if (W <= 480) { z.style.cssText = ''; return; }
+  const zw = z.offsetWidth, low = !$('chat').hidden ? 76 : 14, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
+  z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? 'top:10px;bottom:auto' : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
+}
+function barApply() {
+  navApply();
+  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = !$('chat').hidden ? 76 : 14;
+  b.classList.toggle('h', h); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
+  if (h) { let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
+    if (same && x + bw > zl - 8 && x < zrr + 8) { if (zl - bw - 12 >= 10) x = zl - bw - 12; else if (zrr + 12 + bw <= W - 10) x = zrr + 12; else stack = true; }
+    b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : 10}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
+  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : 10, lowV = hit && nb ? zt : W <= 480 ? 124 : 14, room = H - min - lowV; bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
+}
+function barSet(side, at) { barPos = { side, at: clamp(at, 0, 1) }; try { localStorage.barPos = JSON.stringify(barPos); } catch {} barApply(); }
+barGrip.addEventListener('pointerdown', (e) => {
+  if (e.button) return; e.preventDefault(); e.stopPropagation(); const b = $('bar'), r0 = b.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top; let moved = false; barGrip.setPointerCapture(e.pointerId);
+  const mv = (q) => { if (!moved && Math.hypot(q.clientX - e.clientX, q.clientY - e.clientY) < 4) return; moved = true; b.dataset.drag = 1; const sr = stage.getBoundingClientRect(); b.style.left = clamp(q.clientX - dx - sr.left, 4, sr.width - b.offsetWidth - 4) + 'px'; b.style.top = clamp(q.clientY - dy - sr.top, 4, sr.height - b.offsetHeight - 4) + 'px'; b.style.right = b.style.bottom = 'auto'; };
+  const up = (q) => { barGrip.removeEventListener('pointermove', mv); barGrip.removeEventListener('pointerup', up); barGrip.removeEventListener('pointercancel', up); if (!moved) return; delete b.dataset.drag; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect(), cx = (r.left + r.width / 2 - sr.left) / sr.width, cy = (r.top + r.height / 2 - sr.top) / sr.height, d = { l: cx, r: 1 - cx, t: cy * sr.height / sr.width, b: (1 - cy) * sr.height / sr.width }, side = Object.keys(d).sort((a, c) => d[a] - d[c])[0]; barSet(side, side === 't' || side === 'b' ? (q.clientX - dx - sr.left) / sr.width : (q.clientY - dy - sr.top) / sr.height); };
+  barGrip.addEventListener('pointermove', mv); barGrip.addEventListener('pointerup', up); barGrip.addEventListener('pointercancel', up);
+});
+barGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); barSet('r', 0); });
+barGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); barSet('rblt'['rblt'.indexOf(barPos.side) + 1] || 'r', barPos.side === 'r' || barPos.side === 'l' ? .5 : .3); } });
+new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
+// 0.9: текст (кегль, жирность, курсив), цвет артборда
+const WT = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extrabold']];
+let fszKeep = false;
+function textSet(n) { const ids = selItems().filter((i) => i.t === 'text').map((i) => i.id); if (!ids.length) return; keep(); patch(new Set(ids), (q) => { const m = typeof n === 'function' ? n(q) : n; return { ...m, ...(q.raw != null ? boxText({ ...q, ...m }, q.bw) : measure({ ...q, ...m })) }; }); }
+function textSize(d) { textSet((q) => ({ fs: clamp(Math.round(q.fs + d * (q.fs >= 48 ? 4 : q.fs >= 24 ? 2 : 1)), 6, 400) })); }
+function textCtl(l, b) {
+  const a = l[0];
+  if (l.length === 1) { const sn = styleName(a); b(/ px$/.test(sn) ? 'Style' : sn, 'Text style: H1, H2, H3, Body, Small', () => styleMenu(a.id)); }
+  const n = el('input', { type: 'number', className: 'fsz', min: 6, max: 400, step: 1, value: R(a.fs), title: 'Font size, px' }); n.setAttribute('aria-label', 'Font size, px');
+  const go = () => { const v = clamp(Math.round(+n.value || a.fs), 6, 400); const now = by(a.id); if (!now || v === R(now.fs)) return; fszKeep = document.activeElement === n; textSet({ fs: v }); };
+  n.onchange = go; n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); n.blur(); } else if (e.key === 'Escape') { n.value = R(a.fs); n.blur(); } }; n.onpointerdown = (e) => e.stopPropagation();
+  ctxB.append(n); if (fszKeep) { fszKeep = false; queueMicrotask(() => n.focus()); }
+  const w = wt(a), wn = (WT.find((q) => q[0] === w) || [w, String(w)])[1];
+  b(wn, 'Font weight', () => menu(ctxB, WT.map(([v, t]) => ({ text: `${t}, ${v}`, key: v === 700 ? 'Cmd+B' : '', fn: () => textSet({ fw: v }) })))); ctxB.lastChild.dataset.fw = w;
+  b('<span class="itl">I</span>', 'Italic (Cmd+I)', () => textSet((q) => ({ it: q.it ? undefined : 1 }))); ctxB.lastChild.classList.toggle('on', !!a.it); ctxB.lastChild.setAttribute('aria-pressed', a.it ? 'true' : 'false'); ctxB.lastChild.dataset.it = 1;
+}
+addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]') || !selItems().some((i) => i.t === 'text')) return; const c = e.code; let hit = true;
+  if (c === 'KeyB' && !e.shiftKey) textSet((q) => ({ fw: wt(q) >= 600 ? 400 : 700 })); else if (c === 'KeyI' && !e.shiftKey) textSet((q) => ({ it: q.it ? undefined : 1 })); else if (e.shiftKey && c === 'Period') textSize(1); else if (e.shiftKey && c === 'Comma') textSize(-1); else hit = false;
+  if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+// 0.10: пресеты анимации с предпросмотром, запись экрана в клип, раскадровка для Claude
+function mPlay(ids, mk, md, mw) {
+  const k = MK[mk]; if (!k) return; const l = ids.map(by).filter((i) => i && i.t !== 'frame').sort((a, b) => a.y - b.y || a.x - b.x), loop = mk === 'marq' || mk === 'par';
+  l.forEach((i, n) => { const g = nodes.get(i.id)?.g; if (!g) return; g.getAnimations().forEach((a) => a.cancel()); g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center';
+    const a = g.animate(k[2], { duration: clamp(+md || 600, 100, 6000) * (mk === 'lift' ? 2 : 1), delay: 120 + (+mw || 0) + (mk === 'stag' ? n * 80 : 0), easing: loop ? 'linear' : EASE, fill: 'backwards', iterations: mk === 'marq' ? 2 : 1 }); a.onfinish = a.oncancel = () => { g.style.transformBox = ''; g.style.transformOrigin = ''; }; });
+}
+function cmMotion() {
+  const sel2 = (id, opts, title) => { const n = el('select', { id, title }); n.setAttribute('aria-label', title); for (const [v, t] of opts) n.append(el('option', { value: v, textContent: t })); return n; };
+  const num = (id, title, step) => { const n = el('input', { id, type: 'number', min: 0, max: 6000, step, title }); n.setAttribute('aria-label', title); return n; };
+  const k = sel2('cmK', [['', 'Custom, in my own words'], ...Object.entries(MK).map(([v, q]) => [v, q[0]])], 'Animation type'), w = sel2('cmW', Object.entries(MTN), 'When it starts');
+  const d = num('cmD', 'Duration, ms', 50), dl2 = num('cmDl', 'Delay, ms', 50), play = el('button', { id: 'cmPlay', type: 'button', textContent: 'Preview', title: 'Play it on the object' });
+  const cl = el('button', { id: 'cmCl', type: 'button', textContent: 'Example clip', title: 'Attach a clip from the shelf as a motion example' }), ai = el('button', { id: 'cmAI', type: 'button', textContent: 'Describe from frames', title: 'Claude describes the motion from the clip storyboard' });
+  const go = () => mPlay(cmIds || [], k.value, d.value, dl2.value);
+  k.onchange = () => { if (k.value === 'lift') w.value = 'hover'; else if (k.value === 'marq') w.value = 'loop'; else if (k.value === 'par') w.value = 'scroll'; else if (w.value === 'loop' || (w.value === 'hover' && k.value)) w.value = 'load'; cmHint(); go(); };
+  d.onchange = dl2.onchange = go; play.onclick = go;
+  cl.onclick = () => { const l = tray.filter((T) => T.frames); menu(cl, [...l.slice(0, 8).map((T) => ({ text: 'Clip, ' + T.dur + ' s', fn: () => { cmClip = { f: T.frames, d: T.dur }; cmHint(); } })), ...(cmClip ? [{ icon: 'trash', text: 'Detach clip', fn: () => { cmClip = null; cmHint(); } }] : []), { text: 'Record screen', fn: () => recStart() }]); };
+  ai.onclick = async () => { const i = cmIds && by(cmIds[0]), c = cmClip || (i && i.frames ? { f: i.frames, d: i.dur } : null); if (!c) return; if (!CFG.key) { tell('A Claude API key is needed to describe a clip.'); return openCfg('key'); } ai.disabled = true; ai.textContent = 'Reading frames'; try { const t = await clipDescribe(c.f, c.d); if (!cmBox.hidden && t) { $('cmT').value = ($('cmT').value.trim() ? $('cmT').value.trim() + '\n' : '') + t; } } catch (e) { tell(apiErr(e)); } ai.disabled = false; ai.textContent = 'Describe from frames'; };
+  return el('div', { id: 'cmA', hidden: true }, k, el('div', { className: 'cmR' }, w, d, dl2), el('div', { className: 'cmR' }, play, cl, ai));
+}
+/* клип: кадры из записи, обрезка по времени и по области, в лоток */
+const b64 = (u) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: u.slice(u.indexOf(',') + 1) } }), pick = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, k) => l[Math.round(k * (l.length - 1) / (n - 1))]));
+async function clipDescribe(frames, dur) {
+  const l = pick(frames, 8), body = { model: CFG.model, max_tokens: 500, system: 'Ты описываешь анимацию интерфейса по раскадровке, чтобы другой разработчик воспроизвёл её на CSS. Пиши кратко, 2-4 предложения, без вступлений: что движется, откуда и куда, в каком порядке, примерная длительность и характер (плавно, с отскоком, линейно), что запускает движение, если это видно. Не выдумывай того, чего нет в кадрах. Пиши на языке: ' + 'английском' + '.', messages: [{ role: 'user', content: [{ type: 'text', text: `Раскадровка: ${l.length} кадров через равные интервалы, всего ${dur} с.` }, ...l.map(b64)] }] };
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+}
+const REC = { on: false }, recPill = el('div', { id: 'recPill', hidden: true }, el('i'), el('span', { id: 'recT', textContent: '0:00' }), el('button', { type: 'button', id: 'recStop', textContent: 'Stop', onclick: () => recStop() }));
+document.body.append(recPill);
+const recBtn = el('button', { id: 'recBtn', className: 'ib', title: 'Record the screen: the clip with the animation lands in the shelf', innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.8" fill="#e5484d"/></svg>', onclick: () => (REC.on ? recStop() : recStart()) }); recBtn.setAttribute('aria-label', 'Record screen'); $('trayAdd').before(recBtn);
+function recUi() { recPill.hidden = !REC.on; recBtn.classList.toggle('on', REC.on); if (REC.on) { const s = Math.floor((performance.now() - REC.t0) / 1000); $('recT').textContent = '0:' + String(s).padStart(2, '0'); } }
+async function recStart() {
+  if (REC.on) return; if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) return tell('This browser cannot record the screen. Open Nabro in Chrome on a computer.');
+  let st; try { st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }); } catch (e) { return e.name === 'NotAllowedError' || e.name === 'AbortError' ? null : tell('Could not start recording: ' + (e.message || e.name)); }
+  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) || '', mr = new MediaRecorder(st, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 6e6 }), chunks = [];
+  mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  mr.onstop = () => { const dur = (performance.now() - REC.t0) / 1000; st.getTracks().forEach((t) => t.stop()); clearInterval(REC.iv); REC.on = false; recUi(); $('say').hidden = true; const blob = new Blob(chunks, { type: mr.mimeType || 'video/webm' }); if (blob.size < 2000 || dur < .4) return tell('The recording is too short. Try again.'); clipEdit(blob, dur).catch((e) => { $('say').hidden = true; tell('Could not process the recording: ' + (e.message || e)); }); };
+  st.getVideoTracks()[0].addEventListener('ended', () => { if (mr.state !== 'inactive') mr.stop(); });
+  REC.mr = mr; REC.on = true; REC.t0 = performance.now(); mr.start(200); REC.iv = setInterval(() => { recUi(); if (performance.now() - REC.t0 > 15000) recStop(); }, 250); recUi();
+  tell('Recording. Show the animation and press Stop. 15 seconds at most.', true);
+}
+function recStop() { if (REC.mr && REC.mr.state !== 'inactive') REC.mr.stop(); }
+async function clipFrames(blob, dur) {
+  const v = document.createElement('video'), u = URL.createObjectURL(blob); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+  const once = (ev, ms) => new Promise((y) => { const t = setTimeout(y, ms), f = () => { clearTimeout(t); y(); }; v.addEventListener(ev, f, { once: true }); });
+  try {
+    await once('loadeddata', 6000); if (!v.videoWidth) throw new Error('video');
+    if (!isFinite(v.duration)) { v.currentTime = 1e7; await once('seeked', 4000); } const D = isFinite(v.duration) && v.duration > .2 ? v.duration : dur;
+    const n = clamp(Math.ceil(D * 8), 6, 72), k = Math.min(1, 1280 / v.videoWidth), c = canv(v.videoWidth * k, v.videoHeight * k), g = c.getContext('2d'), out = [];
+    for (let q = 0; q < n; q++) { v.currentTime = Math.min(D - .03, (q + .5) * D / n); await once('seeked', 2500); g.drawImage(v, 0, 0, c.width, c.height); out.push(c.toDataURL('image/jpeg', .82)); }
+    return { frames: out, w: c.width, h: c.height, dur: D };
+  } finally { URL.revokeObjectURL(u); v.removeAttribute('src'); v.load(); }
+}
+const clipD = el('dialog', { id: 'clip' }); clipD.setAttribute('aria-labelledby', 'clipT');
+{
+  const cv = el('canvas', { id: 'clipC' }), a = el('input', { id: 'clipA', type: 'range', min: 0, step: 1, title: 'Start' }), b = el('input', { id: 'clipB', type: 'range', min: 0, step: 1, title: 'End' }); a.setAttribute('aria-label', 'Clip start'); b.setAttribute('aria-label', 'Clip end');
+  clipD.append(el('form', { method: 'dialog' }, el('h2', { id: 'clipT', textContent: 'Clip' }), el('p', { className: 'fine', textContent: 'Drag over an area to keep only that. The sliders trim the start and the end.' }), el('div', { id: 'clipW' }, cv), el('div', { className: 'two' }, a, b), el('div', { className: 'row' }, el('span', { id: 'clipI' }), el('button', { type: 'button', id: 'clipX', className: 'plain', textContent: 'Whole area' }), el('button', { type: 'button', id: 'clipNo', className: 'plain', textContent: 'Cancel' }), el('button', { value: 'ok', className: 'dark', id: 'clipOk', textContent: 'To shelf' }))));
+  document.body.append(clipD); clipD.addEventListener('pointerdown', (e) => { if (e.target === clipD) clipD.close('no'); }); $('clipNo').onclick = () => clipD.close('no');
+}
+const CL = {};
+async function clipEdit(blob, dur) {
+  tell('Splitting the recording into frames', true); const o = await clipFrames(blob, dur); $('say').hidden = true; if (o.frames.length < 2) throw new Error('frames');
+  Object.assign(CL, { blob, ...o, imgs: await Promise.all(o.frames.map((f) => load(f))), crop: null, k: 0, t: 0 });
+  const cv = $('clipC'), a = $('clipA'), b = $('clipB'), n = o.frames.length; cv.width = o.w; cv.height = o.h; a.max = b.max = n - 1; a.value = 0; b.value = n - 1;
+  const g = cv.getContext('2d'), info = () => { const A = +a.value, B = +b.value, d = (B - A + 1) / n * CL.dur; $('clipI').textContent = d.toFixed(1) + ' s'; };
+  const paint = () => { const A = +a.value, B = +b.value; if (CL.k < A || CL.k > B) CL.k = A; g.drawImage(CL.imgs[CL.k], 0, 0); const c = CL.crop || CL.live; if (c) { g.fillStyle = 'rgba(22,24,26,.55)'; g.beginPath(); g.rect(0, 0, o.w, o.h); g.rect(c.x, c.y, c.w, c.h); g.fill('evenodd'); g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, o.w / 500); g.strokeRect(c.x, c.y, c.w, c.h); } };
+  clearInterval(CL.iv); CL.iv = setInterval(() => { if (!clipD.open) return clearInterval(CL.iv); if (!CL.live) CL.k++; paint(); }, clamp(CL.dur / n * 1000, 40, 400));
+  a.oninput = () => { if (+a.value > +b.value - 1) a.value = Math.max(0, +b.value - 1); CL.k = +a.value; info(); paint(); }; b.oninput = () => { if (+b.value < +a.value + 1) b.value = Math.min(n - 1, +a.value + 1); CL.k = +b.value; info(); paint(); };
+  const at = (e) => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width * o.w, 0, o.w), clamp((e.clientY - r.top) / r.height * o.h, 0, o.h)]; };
+  cv.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x0, y0] = at(e); CL.live = { x: x0, y: y0, w: 0, h: 0 }; const mv = (q) => { const [x, y] = at(q); CL.live = { x: Math.min(x0, x), y: Math.min(y0, y), w: Math.abs(x - x0), h: Math.abs(y - y0) }; paint(); }; const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); const c = CL.live; CL.live = null; CL.crop = c && c.w > 24 && c.h > 24 ? c : null; paint(); }; cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); };
+  $('clipX').onclick = () => { CL.crop = null; paint(); };
+  info(); paint(); clipD.returnValue = ''; clipD.showModal();
+}
+clipD.addEventListener('close', async () => {
+  clearInterval(CL.iv); if (clipD.returnValue !== 'ok' || !CL.imgs) { CL.imgs = null; CL.blob = null; return; }
+  const A = +$('clipA').value, B = +$('clipB').value, c = CL.crop || { x: 0, y: 0, w: CL.w, h: CL.h }, k = Math.min(1, 640 / Math.max(c.w, c.h)), cv = canv(c.w * k, c.h * k), g = cv.getContext('2d'), n = CL.imgs.length;
+  const frames = pick(CL.imgs.slice(A, B + 1), 12).map((im) => { g.drawImage(im, c.x, c.y, c.w, c.h, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', .76); }), dur = +((B - A + 1) / n * CL.dur).toFixed(1);
+  const T = { id: crypto.randomUUID(), name: 'Clip', url: '', title: '', tags: [], ts: Date.now(), src: frames[frames.length - 1], w: R(c.w), h: R(c.h), frames, dur, vid: CL.blob }; CL.imgs = null; CL.blob = null;
+  await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); if (typeof showTalk === 'function') showTalk(false); tell('The clip is in the shelf. Drag it onto the artboard or attach it to an animation comment.');
+});
+function clipCard(pic, T) { pic.classList.add('clip'); pic.append(el('span', { className: 'cb', textContent: '▶ ' + T.dur + ' s' })); const im = pic.querySelector('img'); let iv = 0, k = 0; pic.addEventListener('pointerenter', () => { clearInterval(iv); iv = setInterval(() => { k = (k + 1) % T.frames.length; im.src = T.frames[k]; }, clamp(T.dur / T.frames.length * 1000, 60, 400)); }); pic.addEventListener('pointerleave', () => { clearInterval(iv); im.src = T.src; }); }
+function clipMenu(T) { return [...(T.vid ? [{ text: 'Download clip, webm', fn: () => dl(T.vid, 'clip.webm') }] : []), { text: 'Download storyboard, png', fn: async () => dl(await clipSheet(T.frames, T.dur), 'clip.png') }]; }
+function clipBadge(w, h) { const r = clamp(Math.min(w, h) * .09, 12, 26); return `<g transform="translate(${r + 10} ${h - r - 10})" pointer-events="none"><circle r="${r}" fill="rgba(22,24,26,.72)"/><path d="M${-r * .28} ${-r * .42}L${r * .46} 0L${-r * .28} ${r * .42}Z" fill="#fff"/></g>`; }
+async function clipSheet(frames, dur) {
+  const im = await Promise.all(frames.map((f) => load(f))), cols = Math.min(4, im.length), rows = Math.ceil(im.length / cols), k = Math.min(1, 480 / im[0].naturalWidth), w = R(im[0].naturalWidth * k), h = R(im[0].naturalHeight * k), pad = 12, lab = 26, c = canv(cols * (w + pad) + pad, rows * (h + lab + pad) + pad), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.font = '600 15px sans-serif'; g.fillStyle = '#16181a'; g.textBaseline = 'middle';
+  im.forEach((q, n) => { const x = pad + (n % cols) * (w + pad), y = pad + Math.floor(n / cols) * (h + lab + pad); g.fillText(`${n + 1}/${im.length}  ${(n * dur / Math.max(1, im.length - 1)).toFixed(2)} s`, x, y + lab / 2); g.drawImage(q, x, y + lab, w, h); g.strokeStyle = '#c9cfd0'; g.strokeRect(x + .5, y + lab + .5, w - 1, h - 1); });
+  return new Promise((y) => c.toBlob(y, 'image/png'));
+}
+/* клип на артборде проигрывается, пока выделен */
+setInterval(() => { const l = selItems(), i = l.length === 1 && l[0].frames && !stage.hidden ? l[0] : null; if (REC.fb && (!i || REC.fb !== i.id)) { const q = by(REC.fb), im = nodes.get(REC.fb)?.g.querySelector('image'); if (q && im) im.setAttribute('href', q.src); REC.fb = 0; } if (!i) return; const im = nodes.get(i.id)?.g.querySelector('image'); if (!im) return; REC.fb = i.id; const D = Math.max(.4, i.dur) * 1000 + 500, f = i.frames[Math.min(i.frames.length - 1, Math.floor((performance.now() % D) / (D - 500) * i.frames.length))]; if (im.getAttribute('href') !== f) im.setAttribute('href', f); }, 60);
+/* клипы для Claude при сборке страницы и архив с брифом */
+function clipsOf(f) { const out = [], seen = new Set(); for (const i of kids(f)) { const k = i.bk ? 'b' + i.bk : i.gid ? 'g' + i.gid : 'i' + i.id; if (i.frames) out.push({ i, f: i.frames, d: i.dur, own: 1 }); else if (i.mo && i.cf && !seen.has(k)) { seen.add(k); out.push({ i, f: i.cf, d: i.cd }); } } if (f.mo && f.cf) out.push({ i: f, f: f.cf, d: f.cd }); return out; }
+function clipsFor(f, content) { for (const c of clipsOf(f).slice(0, 3)) { const l = pick(c.f, 8); content.push({ type: 'text', text: `Клип-пример анимации${c.own ? ' (лежит на артборде как референс' : ' для объекта (' }y ${R(c.i.y - f.y)}, раскадровка ${clipFile(c.i)}). ${l.length} кадров по порядку через равные интервалы, всего ${c.d} с. Восстанови по ним движение: что появляется, откуда, в каком порядке и с каким характером, и реализуй его на CSS${cmt(c.i) ? '. Указание дизайнера: ' + cmt(c.i) : ''}` }, ...l.map(b64)); } }
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return (b) => { let c = -1; for (let n = 0; n < b.length; n++) c = t[(c ^ b[n]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }; })();
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  for (const [name, data] of files) { const nm = enc.encode(name), crc = CRC(data), h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    parts.push(h.buffer, nm, data); cd.push(c.buffer, nm); off += 30 + nm.length + data.length; }
+  const size = cd.reduce((a, b) => a + (b.byteLength ?? b.length), 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, e.buffer], { type: 'application/zip' });
+}
+async function givePack() {
+  const f = by(cur), n = f.m ? 'app' : slug(f.name), u8 = async (b) => new Uint8Array(await b.arrayBuffer()), files = [[n + '.md', new TextEncoder().encode(brief())]]; tell('Building the archive', true);
+  try { files.push([n + '.png', await u8(await png())]); } catch {}
+  for (const c of clipsOf(f)) { files.push([clipFile(c.i), await u8(await clipSheet(c.f, c.d))]); const T = c.own && tray.find((q) => q.id === c.i.tid); if (T && T.vid) files.push(['clip-' + c.i.id + '.webm', await u8(T.vid)]); }
+  $('say').hidden = true; dl(zip(files), n + '.zip');
+}
+// 0.11: поворот объектов и выбор модели прямо у сборки
+function rotBox(i) { const t = (i.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(t)), q = Math.abs(Math.sin(t)), w = i.w * c + i.h * q, h = i.w * q + i.h * c; return { x: i.x + i.w / 2 - w / 2, y: i.y + i.h / 2 - h / 2, w, h }; }
+function rotFix(o, n, k) { const P = (i) => { const t = (i.rot || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), u = ((k.includes('w') ? 1 : k.includes('e') ? 0 : .5) - .5) * i.w, v = ((k.includes('n') ? 1 : k.includes('s') ? 0 : .5) - .5) * i.h; return [i.x + i.w / 2 + u * c - v * s, i.y + i.h / 2 + u * s + v * c]; }, a = P(o), b = P(n); return { ...n, x: n.x + a[0] - b[0], y: n.y + a[1] - b[1] }; }
+const rotH = el('div', { id: 'rotH', title: 'Rotate. Hold Shift for 15° steps', hidden: true }); rotH.setAttribute('role', 'slider'); rotH.setAttribute('aria-label', 'Rotate'); stage.append(rotH);
+function rotSel() { if (stage.hidden || editing || drag || tool !== 'move' || !sel.size) return null; const l = selItems().filter((i) => i.t !== 'frame' && !i.a); return l.length && l.length === sel.size ? l : null; }
+function rotTick() { try { const l = rotSel(); if (!l) rotH.hidden = true; else { const b = bbox(l), a = (l.length === 1 ? l[0].rot || 0 : 0) * Math.PI / 180, [cx, cy] = scr(b.x + b.w / 2, b.y + b.h / 2), d = b.h * view.z / 2 + 24; rotH.hidden = false; rotH.style.left = cx - Math.sin(a) * d - 8 + 'px'; rotH.style.top = cy + Math.cos(a) * d - 8 + 'px'; } } catch {} requestAnimationFrame(rotTick); }
+rotH.addEventListener('pointerdown', (e) => {
+  if (e.button) return; e.preventDefault(); e.stopPropagation(); const l0 = rotSel(); if (!l0) return; rotH.setPointerCapture(e.pointerId);
+  const o = S, ids = new Set(l0.map((i) => i.id)), b = bbox(l0), C = [b.x + b.w / 2, b.y + b.h / 2], ang = (q) => { const p = pt(q); return Math.atan2(p.y - C[1], p.x - C[0]) * 180 / Math.PI; }, a0 = ang(e), r0 = l0.length === 1 ? l0[0].rot || 0 : 0; let moved = false;
+  const nr = (v) => { v = ((v % 360) + 540) % 360 - 180; return Math.abs(v) < .05 ? undefined : +v.toFixed(1); };
+  const mv = (q) => { let dl = ang(q) - a0; if (q.shiftKey) dl = Math.round((r0 + dl) / 15) * 15 - r0; if (!moved) { if (Math.abs(dl) < .5) return; moved = true; keep(); }
+    const t = dl * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); S = { ...o, items: o.items.map((i) => { if (!ids.has(i.id)) return i; const x = i.x + i.w / 2 - C[0], y = i.y + i.h / 2 - C[1]; return { ...i, x: C[0] + x * c - y * s - i.w / 2, y: C[1] + x * s + y * c - i.h / 2, rot: nr((i.rot || 0) + dl) }; }) }; draw(); };
+  const up = () => { rotH.removeEventListener('pointermove', mv); rotH.removeEventListener('pointerup', up); rotH.removeEventListener('pointercancel', up); if (moved) save(); };
+  rotH.addEventListener('pointermove', mv); rotH.addEventListener('pointerup', up); rotH.addEventListener('pointercancel', up);
+});
+rotTick();
+function rotCtl(one) { const n = el('input', { type: 'number', className: 'fsz', min: -180, max: 180, step: 1, value: R(one.rot), title: 'Rotation angle in degrees. Zero resets it' }); n.setAttribute('aria-label', 'Rotation angle'); n.dataset.rot = 1; const go = () => { let v = Math.round(+n.value || 0); v = ((v % 360) + 540) % 360 - 180; const now = by(one.id); if (!now || v === (now.rot || 0)) return; keep(); patch(new Set([one.id]), () => ({ rot: v || undefined })); }; n.onchange = go; n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); n.blur(); } }; n.onpointerdown = (e) => e.stopPropagation(); ctxB.append(n, el('span', { className: 'deg', textContent: '°' })); }
+const MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-6', 'Opus 5.6'], ['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-haiku-5-5', 'Haiku 5.5']], modelName = () => (MODELS.find((m) => m[0] === CFG.model) || [0, CFG.model])[1];
+const pgModel = el('button', { id: 'pgModel', className: 'dd', title: 'Which model builds the page and answers in chat' }, el('span')); pgModel.setAttribute('aria-haspopup', 'menu'); pgModel.onclick = () => modelMenu(pgModel); $('pgRe').before(pgModel);
+function modelShow() { pgModel.firstChild.textContent = modelName(); }
+function modelMenu(from) { menu(from, MODELS.map(([v, t]) => ({ text: t, key: v === CFG.model ? '✓' : '', fn: () => { CFG.model = v; cfgSave(); modelShow(); tell('Model: ' + t); } }))); }
+$('cfg').addEventListener('close', () => setTimeout(modelShow, 0)); modelShow(); setTimeout(modelShow, 600); setTimeout(modelShow, 2000);
+// 0.12: проекты, категории и подбор из лотка, стили с сайта, правки клиента и версии, генерация картинок
+/* --- общее окно для названия --- */
+const nmD = el('dialog', { id: 'nm' }); nmD.setAttribute('aria-labelledby', 'nmT');
+nmD.append(el('form', { method: 'dialog' }, el('h2', { id: 'nmT' }), el('input', { id: 'nmI', type: 'text', maxLength: 60, autocomplete: 'off' }), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: 'Cancel', onclick: () => nmD.close('no') }), el('button', { value: 'ok', className: 'dark', textContent: 'Done' }))));
+document.body.append(nmD); nmD.addEventListener('pointerdown', (e) => { if (e.target === nmD) nmD.close('no'); });
+function askName(title, val) { return new Promise((y) => { $('nmT').textContent = title; $('nmI').value = val || ''; $('nmI').setAttribute('aria-label', title); nmD.returnValue = ''; nmD.onclose = () => y(nmD.returnValue === 'ok' ? $('nmI').value.trim() : ''); nmD.showModal(); $('nmI').select(); }); }
+/* --- проекты: рабочая копия лежит как раньше, остальные проекты рядом под своими ключами --- */
+const PJ = { list: [], cur: '' }, projBtn = el('button', { id: 'projBtn', className: 'dd', title: 'Project: switch, create, rename' }, el('span')); projBtn.setAttribute('aria-haspopup', 'menu'); projBtn.insertAdjacentHTML('afterbegin', '<svg class="pf" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'); projBtn.insertAdjacentHTML('beforeend', ic('caret')); $('frameBtn').before(projBtn);
+const pjName = () => (PJ.list.find((p) => p.id === PJ.cur) || { name: '' }).name, pjShow = () => { projBtn.querySelector('span').textContent = pjName(); projBtn.setAttribute('aria-label', 'Project: ' + pjName()); }, pjSave = () => store('readwrite', (q) => q.put({ list: PJ.list, cur: PJ.cur }, 'projects')).catch(() => {});
+async function pjLoad() { const d = await store('readonly', (q) => q.get('projects')).catch(() => null); if (d?.list?.length) Object.assign(PJ, d); else { PJ.list = [{ id: 'p1', name: 'Project 1', ts: Date.now() }]; PJ.cur = 'p1'; } pjShow(); }
+async function pjOpen(id, fresh) {
+  if (PG.busy || CH.busy) return tell('Wait until Claude finishes, then switch the project.'); if (!cmBox.hidden) cmSave();
+  await store('readwrite', (q) => q.put({ S, nid, cur, split, swapped }, 'p:' + PJ.cur)); const d = fresh ? null : await store('readonly', (q) => q.get('p:' + id)).catch(() => null); PJ.cur = id; await pjSave();
+  if (d?.S?.items?.length) ({ S, nid, cur } = d); else { S = { items: [{ id: 1, t: 'frame', x: 0, y: 0, w: 1440, h: 2200, name: 'About 1' }], notes: [], skills: S.skills || [] }; nid = 2; cur = 1; }
+  undoS = []; redoS = []; sel = new Set(); CH.msgs = []; CH.seen = ''; $('vS').click(); draw(); fit(); save(); pjShow(); trayDraw(); tell('Project: ' + pjName());
+}
+projBtn.onclick = () => menu(projBtn, [...PJ.list.map((p) => ({ text: p.name, key: p.id === PJ.cur ? '✓' : '', fn: () => { if (p.id !== PJ.cur) pjOpen(p.id); } })), null,
+  { text: 'New project', fn: async () => { const n = await askName('Project name', 'Project ' + (PJ.list.length + 1)); if (!n) return; const id = 'p' + Date.now().toString(36); PJ.list.push({ id, name: n, ts: Date.now() }); await pjOpen(id, true); } },
+  { text: 'Rename project', fn: async () => { const n = await askName('Project name', pjName()); if (!n) return; PJ.list.find((p) => p.id === PJ.cur).name = n; pjSave(); pjShow(); } },
+  ...(PJ.list.length > 1 ? [{ icon: 'trash', text: 'Delete this project', fn: () => setTimeout(() => menu(projBtn, [{ icon: 'trash', text: 'Yes, delete «' + pjName() + '»', fn: async () => { const id = PJ.cur, to = PJ.list.find((p) => p.id !== id).id; await pjOpen(to); PJ.list = PJ.list.filter((p) => p.id !== id); await pjSave(); store('readwrite', (q) => q.delete('p:' + id)).catch(() => {}); } }, { text: 'Cancel', fn: () => {} }]), 0) }] : [])]);
+const pjReady = pjLoad();
+/* --- стили с сайта одной строкой --- */
+function cssLine(c) { if (!c) return ''; const f = (c.fonts || []).map((q) => `${q.ff} ${q.fs}/${q.fw}${q.lh ? ' lh ' + q.lh : ''}${q.ls ? ' ls ' + q.ls + 'em' : ''}${q.caps ? ' caps' : ''}`).join(', '), b = (c.btn || []).map((q) => `фон ${q.bg}, текст ${q.color}, r ${q.r}px, отступы ${q.pad}, ${q.fs}/${q.fw}`).join('; ');
+  return [f && 'шрифты (семейство кегль/жирность): ' + f, c.text?.length && 'цвет текста ' + c.text.join(' '), c.bg?.length && 'фон ' + c.bg.join(' '), c.radius?.length && 'скругления ' + c.radius.join(', '), c.shadow?.length && 'тень ' + c.shadow.join(' | '), b && 'кнопка: ' + b, c.page && `страница: шрифт ${c.page.ff}, фон ${c.page.bg}`].filter(Boolean).join('; '); }
+/* --- категории и фильтр лотка --- */
+let shelfF = '';
+const cats = () => [...new Set(tray.map((T) => T.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b)), shelfOk = (T) => !shelfF || (shelfF === '@p' ? (T.pj || []).includes(PJ.cur) : shelfF === '@c' ? !!T.frames : shelfF === '@n' ? !T.cat : T.cat === shelfF.slice(1));
+const catBtn = el('button', { id: 'catBtn', className: 'dd', title: 'What the shelf shows: everything, this project or a category' }, el('span', { textContent: 'All' })); catBtn.setAttribute('aria-haspopup', 'menu'); catBtn.insertAdjacentHTML('beforeend', ic('caret')); $('trayMore').before(catBtn);
+const shelfSet = (v, t) => { shelfF = v; catBtn.firstChild.textContent = t; catBtn.classList.toggle('on', !!v); trayDraw(); slimFit(); };
+catBtn.onclick = () => menu(catBtn, [{ text: 'All', key: !shelfF ? '✓' : '', fn: () => shelfSet('', 'All') }, { text: 'This project', key: shelfF === '@p' ? '✓' : '', fn: () => shelfSet('@p', 'This project') }, ...(tray.some((T) => T.frames) ? [{ text: 'Clips', key: shelfF === '@c' ? '✓' : '', fn: () => shelfSet('@c', 'Clips') }] : []), ...(cats().length ? [null, ...cats().map((c) => ({ text: c, key: shelfF === '=' + c ? '✓' : '', fn: () => shelfSet('=' + c, c) })), { text: 'No category', key: shelfF === '@n' ? '✓' : '', fn: () => shelfSet('@n', 'No category') }] : [])]);
+const shelfPut = (T) => { tdb('readwrite', (q) => q.put(clean(T))).then(() => bus.postMessage({ t: 'tray' })).catch(() => {}); };
+function shelfUse(T) { if (!T || !T.id || !tray.includes(T) || (T.pj || []).includes(PJ.cur)) return; T.pj = [...(T.pj || []), PJ.cur]; shelfPut(T); }
+function shelfMenu(T, from) {
+  const setCat = (c) => { T.cat = c || undefined; shelfPut(T); trayDraw(); }, inP = (T.pj || []).includes(PJ.cur);
+  return [{ text: T.cat ? 'Category: ' + T.cat : 'To category', fn: () => setTimeout(() => menu(from, [...cats().map((c) => ({ text: c, key: T.cat === c ? '✓' : '', fn: () => setCat(c) })), { text: 'New category', fn: async () => { const n = await askName('Category name', ''); if (n) setCat(n); } }, ...(T.cat ? [{ text: 'No category', fn: () => setCat('') }] : [])]), 0) },
+    { text: inP ? 'Remove from this project' : 'Add to this project', fn: () => { T.pj = inP ? T.pj.filter((p) => p !== PJ.cur) : [...(T.pj || []), PJ.cur]; shelfPut(T); trayDraw(); } }];
+}
+function shelfCard(T, card) { if (T.cat) card.append(el('small', { className: 'cat', textContent: T.cat })); if (T.css) { const a = el('span', { className: 'aa', textContent: 'Aa', title: 'Captured from the site: ' + cssLine(T.css) }); card.firstChild.append(a); } return card; }
+/* кнопка захвата области есть только в расширении */
+if (globalThis.chrome?.tabs) { const b = el('button', { id: 'capBtn', className: 'ib', title: 'Capture an area on a site with its styles (Alt+Shift+S)', innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>', onclick: async () => { let ok = false; try { ok = (await chrome.runtime.sendMessage({ t: 'region' }))?.ok; } catch {} tell(ok ? 'Drag an area on the site or click an element.' : 'Open a site in the tab next to the panel and press again.'); } }); b.setAttribute('aria-label', 'Capture an area on a site'); $('trayAdd').before(b); }
+/* --- Claude подбирает из лотка --- */
+TOOLS.push({ name: 'shelf', description: 'Песочница (лоток) пользователя: его личная библиотека сохранённых референсов. op list возвращает карточки с id, источником, категорией и картинкой, чтобы ты посмотрел и выбрал (query это слова для отбора по названию, сайту, категории и меткам, category это точное имя категории, оба необязательны). op use кладёт карточки с этими id на текущий артборд и добавляет их в проект.', input_schema: { type: 'object', properties: { op: { type: 'string', enum: ['list', 'use'] }, query: { type: 'string' }, category: { type: 'string' }, ids: { type: 'array', items: { type: 'string' } } }, required: ['op'] } });
+TOOL.shelf = async ({ op, query = '', category = '', ids = [] }) => {
+  if (op === 'use') {
+    const l = [...new Set(ids.map((k) => tray.find((T) => T.id === k || T.id.startsWith(String(k)))).filter(Boolean))]; if (!l.length) return 'Не нашёл карточек с такими id. Сначала вызови op list.';
+    const f = by(cur), ks = kids(f), col = [0, 0]; let y0 = Math.max(f.y + 80, ...ks.map((i) => i.y + i.h + 60)); col[0] = col[1] = y0;
+    l.forEach((T, n) => { const c = col[0] <= col[1] ? 0 : 1, w = f.w * .42, h = w * T.h / T.w; put(T, { x: f.x + f.w * (c ? .74 : .26), y: col[c] + h / 2 }); col[c] += h + 40; });
+    bubble('act', 'Placed from the shelf on the artboard: ' + l.length, log.querySelector('.wait')); return `Положил на артборд ${l.length} шт. и добавил в проект «${pjName()}».`;
+  }
+  const q = query.toLowerCase().split(/[\s,]+/).filter((w) => w.length > 1), hay = (T) => [T.name, T.title, T.url, T.cat, ...(T.tags || []), T.frames ? 'клип анимация clip animation' : '', T.css ? cssLine(T.css) : ''].join(' ').toLowerCase(), sc = (T) => q.filter((w) => hay(T).includes(w)).length;
+  let l = tray.filter((T) => !category || (T.cat || '').toLowerCase() === category.toLowerCase()); if (q.length && l.some(sc)) l = [...l].sort((a, b) => sc(b) - sc(a)); l = l.slice(0, 24);
+  if (!l.length) return tray.length ? 'В этой категории пусто. Категории: ' + (cats().join(', ') || 'no') : 'Песочница пуста.';
+  const out = [{ type: 'text', text: `В песочнице ${tray.length} карточек, ниже ${l.length}. Категории: ${cats().join(', ') || 'no'}. Выбирай по картинкам и вызывай op use с id.` }];
+  for (const T of l) { out.push({ type: 'text', text: `id ${T.id.slice(0, 8)} · ${T.frames ? 'клип ' + T.dur + ' s' : T.parts ? 'блок слоями' : 'картинка'} ${R(T.w)}×${R(T.h)} · ${T.name || 'без источника'}${T.title ? ' · ' + T.title.slice(0, 80) : ''}${T.cat ? ' · категория ' + T.cat : ''}${T.tags?.length ? ' · взять: ' + T.tags.join(', ') : ''}${(T.pj || []).includes(PJ.cur) ? ' · уже в проекте' : ''}${T.css ? ' · ' + cssLine(T.css).slice(0, 220) : ''}` }); try { out.push(await small(face(T), 320)); } catch {} }
+  return out;
+};
+/* --- версии страницы --- */
+function pgHist(f, why) { return f.page ? [...(f.hist || []), { h: f.page, ts: Date.now(), why }].slice(-6) : f.hist; }
+function pgHtml(h) { return h && h.includes('img:') ? h.replace(/(["'(])img:(\d+)(?=["')])/g, (m, a, id) => { const i = by(+id); return a + (i && i.src ? i.src : 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='); }) : h; }
+const pgVer = el('button', { id: 'pgVer', className: 'dd', title: 'Earlier versions of the page' }, el('span', { textContent: 'Versions' })); pgVer.setAttribute('aria-haspopup', 'menu'); $('pgRe').before(pgVer);
+pgVer.onclick = () => { const f = by(cur), l = f.hist || [], tm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); menu(pgVer, l.length ? [...l].reverse().map((v) => ({ text: tm(v.ts) + ', ' + v.why, fn: () => { keep(); patch(new Set([f.id]), (q) => ({ page: v.h, hist: [...(q.hist || []).filter((x) => x !== v), { h: q.page, ts: Date.now(), why: 'before restore' }].slice(-6) })); pgDraw(); tell('Restored the version from ' + tm(v.ts) + '.'); } })) : [{ text: 'No earlier versions yet', fn: () => {} }]); };
+/* --- правки клиента: раунды во вкладке панели (сама панель в блоке 0.13) --- */
+function jsonArr(t) { const a = t.indexOf('['), b = t.lastIndexOf(']'); if (a < 0 || b <= a) return []; try { const v = JSON.parse(t.slice(a, b + 1)); return Array.isArray(v) ? v : []; } catch { return []; } }
+function fbLines() { const out = []; (S.fb || []).forEach((r, k) => { for (const e of r.edits) if (e.st === 0) out.push(`- Раунд ${k + 1}, не сделано: ${e.where ? e.where + ': ' : ''}${e.what}`); }); return out; }
+/* --- генерация картинок пакетом: сначала промпты на проверку, потом запуск --- */
+const genD = el('dialog', { id: 'gen' }); genD.setAttribute('aria-labelledby', 'genH');
+genD.append(el('form', { method: 'dialog' }, el('h2', { id: 'genH', textContent: 'Images for empty blocks' }), el('p', { className: 'fine', id: 'genP', textContent: 'Check the prompts and untick what you do not need. Each image is billed to your OpenAI key.' }), el('div', { id: 'genL' }),
+  el('div', { className: 'row' }, el('span', { id: 'genS', role: 'status' }), el('span', { className: 'sp' }), el('button', { type: 'button', className: 'plain', id: 'genAI', textContent: 'Write prompts' }), el('button', { type: 'button', className: 'plain', textContent: 'Close', onclick: () => genD.close() }), el('button', { type: 'button', className: 'dark', id: 'genGo', textContent: 'Generate' }))));
+document.body.append(genD); genD.addEventListener('pointerdown', (e) => { if (e.target === genD && !GEN.busy) genD.close(); });
+const GEN = { rows: [], busy: false };
+function genDraw() { const box = $('genL'); box.textContent = ''; for (const q of GEN.rows) { const c = el('input', { type: 'checkbox', checked: q.on }), t = el('textarea', { rows: 3, value: q.prompt, placeholder: 'What is in the picture' }); t.setAttribute('aria-label', 'Prompt for block ' + (q.label || q.id)); c.onchange = () => { q.on = c.checked; genCount(); }; t.oninput = () => { q.prompt = t.value; }; box.append(el('div', { className: 'gr' + (q.done ? ' ok' : q.err ? ' bad' : '') }, el('label', {}, c, el('b', { textContent: q.label || 'Block' }), el('small', { textContent: ` ${R(q.w)}×${R(q.h)}${q.done ? ', done' : q.err ? ', error: ' + q.err : ''}` })), t)); } genCount(); }
+function genCount() { const n = GEN.rows.filter((q) => q.on && !q.done).length; $('genGo').textContent = n ? 'Generate, ' + n : 'Generate'; $('genGo').disabled = !n || GEN.busy; $('genAI').disabled = GEN.busy; }
+function genOpen() {
+  const f = by(cur), l = kids(f).filter((i) => i.t === 'slot').sort((a, b) => a.y - b.y || a.x - b.x); if (!l.length) return tell('There are no empty blocks on the artboard. Put a block where a picture is needed and say in a comment what it shows.');
+  if (!CFG.oai) { tell('An OpenAI key is needed to generate images.'); return openCfg('oai'); }
+  GEN.rows = l.map((i) => ({ id: i.id, w: i.w, h: i.h, label: i.text || '', prompt: [i.text, i.note].filter(Boolean).join('. '), on: true })); $('genS').textContent = ''; genDraw(); genD.showModal(); if (CFG.key) genPrompts();
+}
+async function genPrompts() {
+  if (GEN.busy) return; if (!CFG.key) { tell('A Claude API key is needed for Claude to write the prompts. You can write them yourself.'); return; } GEN.busy = true; genCount(); $('genS').textContent = 'Claude is writing prompts';
+  try {
+    const f = by(cur), shot = await snapJpg().catch(() => null), list = GEN.rows.map((q) => { const i = by(q.id); return `id ${q.id}: блок «${q.label || 'без подписи'}», ${R(q.w)}×${R(q.h)} px${i && cmt(i) ? ', комментарий дизайнера: ' + cmt(i) : ''}`; }).join('\n');
+    const body = { model: CFG.model, max_tokens: 3000, system: 'Ты арт-директор. Пишешь промпты для генератора изображений под пустые блоки одной веб-страницы. Все картинки должны выглядеть одной серией: общий стиль, свет, палитра и степень детализации, которые подходят к референсам и цветам из брифа. Каждый промпт на английском, 40-80 слов: сюжет, композиция под формат блока, стиль, свет, палитра. Без текста, логотипов и интерфейсов на картинке, если дизайнер прямо не просил. Комментарий дизайнера к блоку важнее твоих идей. Верни только JSON-массив без пояснений: [{"id":число,"prompt":"..."}], по одному объекту на каждый блок из списка.', messages: [{ role: 'user', content: [{ type: 'text', text: 'Бриф страницы:\n' + brief().slice(0, 7000) + '\n\nБлоки, которым нужны картинки:\n' + list }, ...(shot ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: shot } }] : [])] }] };
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status });
+    for (const o of jsonArr((j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join(''))) { const q = GEN.rows.find((x) => x.id === +o.id); if (q && o.prompt) q.prompt = String(o.prompt).slice(0, 1500); }
+    $('genS').textContent = '';
+  } catch (e) { $('genS').textContent = apiErr(e); }
+  GEN.busy = false; genDraw();
+}
+async function genOne(prompt, w, h) {
+  const ar = w / h, size = ar > 1.25 ? '1536x1024' : ar < .8 ? '1024x1536' : '1024x1024';
+  const go = async (sz) => { const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + CFG.oai }, body: JSON.stringify({ model: CFG.imodel || 'gpt-image-2.5-flare', prompt, n: 1, size: sz }) }), j = await r.json().catch(() => ({})); if (!r.ok) { const m = j.error?.message || 'HTTP ' + r.status; throw Object.assign(new Error(m), { status: r.status, size: /size/i.test(m) }); } const d = j.data?.[0]; if (d?.b64_json) return 'data:image/png;base64,' + d.b64_json; if (d?.url) return d.url; throw new Error('empty response'); };
+  let u; try { u = await go(size); } catch (e) { if (e.size && size !== '1024x1024') u = await go('1024x1024'); else throw e; }
+  const im = await load(u), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = canv(im.naturalWidth * k, im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .9);
+}
+$('genAI').onclick = () => genPrompts();
+$('genGo').onclick = async () => {
+  const todo = GEN.rows.filter((q) => q.on && !q.done && q.prompt.trim()); if (!todo.length || GEN.busy) return tell('Say what the pictures should show.'); GEN.busy = true; genCount(); let kept = false, n = 0, bad = 0; $('genS').textContent = 'Generating: 0 / ' + todo.length;
+  const one = async (q) => { try { const src = await genOne(q.prompt.trim(), q.w, q.h), i = by(q.id); if (i) { if (!kept) { kept = true; keep(); } S = { ...S, items: S.items.map((x) => (x.id === q.id ? { id: x.id, t: 'img', x: x.x, y: x.y, w: x.w, h: x.h, src, fit: 'slice', gen: 1, name: x.text || '', note: x.note, link: x.link, mo: x.mo, mk: x.mk, mt: x.mt, md: x.md, mw: x.mw, prompt: q.prompt.trim(), tags: [], ...(x.rot ? { rot: x.rot } : {}) } : x)) }; draw(); save(); } q.done = true; q.err = ''; } catch (e) { q.err = e.status === 401 ? 'the OpenAI key was rejected' : (e.message || 'failed').slice(0, 120); bad++; } n++; $('genS').textContent = 'Generating: ' + n + ' / ' + todo.length; genDraw(); };
+  const queue = [...todo]; await Promise.all([0, 1].map(async () => { while (queue.length) await one(queue.shift()); }));
+  GEN.busy = false; genDraw(); $('genS').textContent = bad ? 'Done: ' + (n - bad) + ', failed: ' + bad : 'Done, the pictures are in the blocks'; if (!bad) { tell('The pictures are ready and placed in the blocks. Cmd+Z brings the empty blocks back.'); genD.close(); }
+};
+
+/* ===================== 0.13 ===================== */
+/* --- имя проекта и артборда: карандаш при наведении, правка на месте --- */
+const PENI = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l3 3M4 16l.8-3.4L13.6 3.800a1.500 1.500 0 0 1 2.100 0l.5.5a1.500 1.500 0 0 1 0 2.100L7.400 15.200z"/></svg>';
+function quickName(btn, label, get, put2) {
+  const wrap = el('span', { className: 'qn' }); btn.before(wrap); wrap.append(btn);
+  const p = el('button', { className: 'qp', innerHTML: PENI, title: label }); p.setAttribute('aria-label', label); wrap.append(p);
+  const go = () => {
+    if (wrap.querySelector('input')) return; shut(); const i = el('input', { className: 'qi', type: 'text', maxLength: 60, value: get(), autocomplete: 'off', spellcheck: false }); i.setAttribute('aria-label', label); let done = false;
+    const end = (ok) => { if (done) return; done = true; const v = i.value.trim(); i.remove(); wrap.classList.remove('ed'); if (ok && v && v !== get()) put2(v); };
+    i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); end(true); } else if (e.key === 'Escape') end(false); }; i.onblur = () => end(true); i.onpointerdown = (e) => e.stopPropagation();
+    wrap.classList.add('ed'); wrap.prepend(i); i.style.width = clamp(get().length * 9 + 34, 110, 280) + 'px'; i.focus(); i.select();
+  };
+  p.onclick = go; btn.addEventListener('dblclick', (e) => { e.preventDefault(); go(); });
+}
+quickName(projBtn, 'Rename project', pjName, (v) => { PJ.list.find((q) => q.id === PJ.cur).name = v; pjSave(); pjShow(); tell('Project: ' + v); });
+quickName($('frameBtn'), 'Rename artboard', () => by(cur).name || '', (v) => { keep(); patch(new Set([cur]), () => ({ name: v })); });
+
+/* --- текст: клик печатает, рамка даёт текст-рыбу по размеру; число строк и центр на панели объекта --- */
+const loLines = (h, t) => clamp(Math.round(h / ((t?.fs || (by(cur).m ? 16 : 20)) * (t?.lh || 1.45))), 1, 40), isLo = (i) => i.t === 'text' && /^lorem ipsum/i.test(i.raw || '');
+function textDown(e, p) {
+  try { stage.releasePointerCapture(e.pointerId); } catch {}
+  const sr = stage.getBoundingClientRect(), box = el('div', { id: 'txBox' }); let m = false;
+  const mv = (q) => { if (!m && Math.hypot(q.clientX - e.clientX, q.clientY - e.clientY) < 8) return; if (!m) { m = true; stage.append(box); } box.style.cssText = `left:${Math.min(e.clientX, q.clientX) - sr.left}px;top:${Math.min(e.clientY, q.clientY) - sr.top}px;width:${Math.abs(q.clientX - e.clientX)}px;height:${Math.abs(q.clientY - e.clientY)}px`; box.dataset.n = loLines(Math.abs(q.clientY - e.clientY) / view.z); };
+  const up = (q) => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); box.remove(); setTool('move');
+    if (!m || q.type === 'pointercancel') { const i = add({ t: 'text', x: R(p.x), y: R(p.y - 20), w: 20, h: 48, fs: 40, text: '' }); sel = new Set([i.id]); setTimeout(() => edit(i.id, true)); return; }
+    const p2 = pt(q), f = by(cur), t = { t: 'text', fs: f.m ? 16 : 20, lh: 1.45, text: '' }, W = Math.max(120, R(Math.abs(p2.x - p.x)));
+    add({ ...t, x: R(Math.min(p.x, p2.x)), y: R(Math.min(p.y, p2.y)), ...boxText({ ...t, raw: loremRaw(t, W, loLines(Math.abs(p2.y - p.y), t)) }, W) });
+    tell('Placeholder text sized to the box. Double-click replaces it with your own text, the number of lines is on the object bar.');
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+const ALI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M6 10h8M4 15h12"/></svg>';
+function loCtl(i, b) {
+  if (i.t === 'slot') return b('Lorem', 'Replace the block with placeholder text of its size', () => lorem(i.id, loLines(i.h, { fs: by(cur).m ? 16 : 20, lh: 1.2 })));
+  b(ALI, 'Align center', () => textSet((q) => ({ al: q.al ? undefined : 'c' }))); ctxB.lastChild.classList.toggle('on', !!i.al); ctxB.lastChild.setAttribute('aria-pressed', i.al ? 'true' : 'false'); ctxB.lastChild.dataset.al = 1;
+  const n = i.text.split('\n').length;
+  if (!isLo(i)) return b('Lorem', 'Replace with placeholder text of the same width', () => lorem(i.id, clamp(n, 2, 40), i.al));
+  b('−', 'Fewer lines', () => lorem(i.id, Math.max(1, n - 1), i.al)); ctxB.lastChild.dataset.lo = '-';
+  const c = el('span', { className: 'lon', textContent: n, title: 'Lines of placeholder text' }); ctxB.append(c);
+  b('+', 'More lines', () => lorem(i.id, Math.min(40, n + 1), i.al)); ctxB.lastChild.dataset.lo = '+';
+}
+$('bar').addEventListener('click', (e) => { if (e.target.closest('[data-tool="text"]')) tell('Click and type. Or drag a box: it fills with placeholder text of that size.'); });
+
+/* --- панель навигации (отмена, сетка, масштаб): тащится и прилипает к верху или низу --- */
+const navGrip = el('div', { id: 'navGrip', title: 'Drag the bar up or down, it snaps to the edge. Double-click sends it back to the top', tabIndex: 0 }); navGrip.setAttribute('role', 'button'); navGrip.setAttribute('aria-label', 'Move the navigation bar'); navGrip.innerHTML = barGrip.innerHTML; zr.prepend(navGrip);
+function navSet(side, at) { navPos = { side, at: clamp(at, 0, 1) }; try { localStorage.navPos = JSON.stringify(navPos); } catch {} barApply(); }
+navGrip.addEventListener('pointerdown', (e) => {
+  if (e.button) return; e.preventDefault(); e.stopPropagation(); const r0 = zr.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top; let moved = false; navGrip.setPointerCapture(e.pointerId);
+  const mv = (q) => { if (!moved && Math.hypot(q.clientX - e.clientX, q.clientY - e.clientY) < 4) return; moved = true; zr.dataset.drag = 1; const sr = stage.getBoundingClientRect(); zr.style.left = clamp(q.clientX - dx - sr.left, 4, sr.width - zr.offsetWidth - 4) + 'px'; zr.style.top = clamp(q.clientY - dy - sr.top, 4, sr.height - zr.offsetHeight - 4) + 'px'; zr.style.right = zr.style.bottom = 'auto'; };
+  const up = () => { navGrip.removeEventListener('pointermove', mv); navGrip.removeEventListener('pointerup', up); navGrip.removeEventListener('pointercancel', up); if (!moved) return; delete zr.dataset.drag; const sr = stage.getBoundingClientRect(), r = zr.getBoundingClientRect(); navSet(r.top + r.height / 2 - sr.top > sr.height / 2 ? 'b' : 't', (r.left + r.width / 2 - sr.left) / sr.width); };
+  navGrip.addEventListener('pointermove', mv); navGrip.addEventListener('pointerup', up); navGrip.addEventListener('pointercancel', up);
+});
+navGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); navSet('t', 1); });
+navGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); navSet(navPos.side === 't' ? 'b' : 't', navPos.at); } });
+barApply();
+
+/* --- развернуть окно на всё и вернуть как было --- */
+const MAXI = ['<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4h4v4M16 4l-5 5M8 16H4v-4M4 16l5-5"/></svg>', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 9h-4V5M11 9l5-5M5 11h4v4M9 11l-5 5"/></svg>'];
+const MAXT = { b: ['Expand the artboard to the whole window', 'Restore the windows'], s: ['Expand the panel to the whole window', 'Restore the windows'] };
+const maxBt = { b: el('button', { className: 'ib mx', id: 'maxB' }), s: el('button', { className: 'ib mx', id: 'maxS' }) };
+function maxSync() { const a = $('app'); for (const k of ['b', 's']) { const b = $(k === 'b' ? 'maxB' : 'maxS'); if (!b) continue; const on = a.classList.contains('max' + k); b.innerHTML = MAXI[on ? 1 : 0]; b.title = MAXT[k][on ? 1 : 0]; b.setAttribute('aria-label', MAXT[k][on ? 1 : 0]); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+function setMax(k) { const a = $('app'), on = !a.classList.contains('max' + k); a.classList.remove('maxb', 'maxs'); if (on) a.classList.add('max' + k); maxSync(); widths(); barApply(); if (k === 'b' || !on) over(); }
+$('give').after(maxBt.b); $('sideX').before(maxBt.s); maxBt.b.onclick = () => setMax('b'); maxBt.s.onclick = () => setMax('s'); maxSync();
+for (const [h, k] of [[$('board').querySelector('.head'), 'b'], [$('tray').querySelector('.head'), 's']]) h.addEventListener('dblclick', (e) => { if (e.target.closest('button,input,.qn,.seg,.grip')) return; setMax(k); });
+
+/* --- вкладки панели: Shelf, Библиотека, Правки, Claude --- */
+const TI = { tray: '<path d="M3 11l2-6h10l2 6v4.500H3zM3 11h4l1 2h4l1-2h4"/>', lib: '<path d="M3.500 3.500H9V9H3.500zM11 3.500h5.500V9H11zM3.500 11H9v5.500H3.500zM11 11h5.500v5.500H11z"/>', fb: '<path d="M4 4h12v9H9.500L5.500 16.500V13H4zM7.500 8.500l1.800 1.800 3.400-3.600"/>', talk: '<path d="M10 3l1.600 4.400L16 9l-4.400 1.600L10 15l-1.600-4.400L4 9l4.400-1.600z"/>' };
+const tic = (k) => `<svg class="ti" viewBox="0 0 20 20" aria-hidden="true">${TI[k]}</svg>`;
+$('tTray').insertAdjacentHTML('afterbegin', tic('tray')); $('count').classList.add('tl'); $('tTalk').textContent = ''; $('tTalk').insertAdjacentHTML('afterbegin', tic('talk')); $('tTalk').append(el('span', { className: 'tl', textContent: 'Claude' }));
+const tLib = el('button', { id: 'tLib', title: 'Ready sections, charts, motion, clips and your own modules' }, el('span', { className: 'tl', textContent: 'Library' })), tFb = el('button', { id: 'tFb', title: 'Client revisions by rounds' }, el('span', { className: 'tl', textContent: 'Revisions' }));
+tLib.insertAdjacentHTML('afterbegin', tic('lib')); tFb.insertAdjacentHTML('afterbegin', tic('fb')); for (const b of [tLib, tFb]) b.setAttribute('aria-pressed', 'false'); $('tTray').after(tLib, tFb);
+$('tTray').setAttribute('aria-label', 'Shelf'); $('tTalk').setAttribute('aria-label', 'Claude'); tLib.setAttribute('aria-label', 'Library'); tFb.setAttribute('aria-label', 'Client feedback');
+const libP = el('div', { id: 'lib', hidden: true }), fbP = el('div', { id: 'fbP', hidden: true }); $('talk').before(libP, fbP);
+function sideTab0() { const t = $('tray'); if (!t) return; t.classList.remove('lib', 'fb'); for (const [b, p] of [['tLib', 'lib'], ['tFb', 'fbP']]) { if ($(b)) $(b).setAttribute('aria-pressed', 'false'); if ($(p)) $(p).hidden = true; } }
+function sideTab(n) { showTalk(n === 'talk'); if (n !== 'lib' && n !== 'fb') return; setSide(true); $('tray').classList.add(n); $('tTray').setAttribute('aria-pressed', 'false'); (n === 'lib' ? tLib : tFb).setAttribute('aria-pressed', 'true'); (n === 'lib' ? libP : fbP).hidden = false; if (n === 'lib') libDraw(); else fbDraw(); }
+tLib.onclick = () => sideTab('lib'); tFb.onclick = () => sideTab('fb');
+const slimFit = () => { const t = $('tray'), h = t.querySelector('.head'); t.classList.toggle('slim', t.clientWidth < 700); t.classList.remove('slim2', 'slim3'); const ov = () => h.scrollWidth > h.clientWidth + 1; if (ov()) { t.classList.add('slim2'); if (ov()) t.classList.add('slim3'); } };
+new ResizeObserver(slimFit).observe($('tray')); new MutationObserver(slimFit).observe($('count'), { childList: true, characterData: true, subtree: true });
+$('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2'), slim3 = $('tray').classList.contains('slim3'); menu($('trayMore'), [{ cap: 'Open site' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null,
+  ...(slim ? [...(slim3 ? [{ text: 'Settings', fn: () => openCfg() }] : []), { text: 'Record screen', fn: () => recBtn.click() }, ...($('capBtn') ? [{ text: 'Capture an area on a site', fn: () => $('capBtn').click() }] : []), null] : []),
+  ...(PANEL ? [{ icon: 'out', text: 'Open in a full tab', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []),
+  { icon: 'trash', text: 'Clear shelf', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]); };
+function askAs(show, text) { if (!CFG.key) return run(text); bubble('me', esc(show)); CH.q.push(text); pump(); }
+function sideSync() { if (!sideSync.on) return; if (S.fb !== sideSync.fb) { sideSync.fb = S.fb; fbDraw(); } const n = S.notes.filter((q) => q.f === cur).length; if ($('vM').dataset.n !== String(n || '')) $('vM').dataset.n = n || ''; }
+
+/* --- правки клиента: раунды. Каждый созвон или письмо даёт раунд, правки закрываются по одной --- */
+const fbList = el('div', { id: 'fbL' }), fbT = el('textarea', { id: 'fbkT', rows: 3, placeholder: 'Call transcript, Loom or client email' }), fbGo = el('button', { type: 'button', id: 'fbkGo', className: 'dark', textContent: 'Find edits' }), fbFile = el('input', { type: 'file', accept: '.txt,.vtt,.srt,.md,text/plain', hidden: true, id: 'fbkF' }), fbOne = el('input', { id: 'fbkOne', type: 'text', maxLength: 400, autocomplete: 'off', placeholder: 'Or one edit: Hero: shorter headline' });
+fbT.setAttribute('aria-label', 'Transcript or client email'); fbOne.setAttribute('aria-label', 'One edit');
+const fbNew = el('form', { id: 'fbNew' }, el('b', { textContent: 'New round' }), fbT, fbFile, el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', id: 'fbkUp', textContent: 'From file', onclick: () => fbFile.click() }), el('span', { className: 'sp' }), fbGo), fbOne); fbP.append(fbNew, fbList);
+fbFile.onchange = async () => { const f = fbFile.files[0]; fbFile.value = ''; if (!f) return; const t = await f.text(); fbT.value = t.replace(/^WEBVTT.*$/m, '').replace(/^\d+\s*$/gm, '').replace(/^[\d:.,]+\s*-->\s*[\d:.,]+.*$/gm, '').replace(/\n{2,}/g, '\n').trim().slice(0, 60000); };
+const fbOpenN = () => (S.fb || []).reduce((n, r) => n + r.edits.filter((e) => e.st === 0).length, 0);
+function fbSet(fn, undo) { if (undo !== false) keep(); S = { ...S, fb: fn((S.fb || []).map((r) => ({ ...r, edits: r.edits.map((e) => ({ ...e })) }))).slice(-12) }; save(); sideSync(); if (!$('md').hidden) mdDraw(); }
+function fbDraw() {
+  const n = fbOpenN(); tFb.dataset.n = n || ''; if (fbP.hidden) return; const l = S.fb || []; fbList.textContent = '';
+  if (!l.length) fbList.append(el('p', { className: 'fbE', textContent: 'No rounds yet. Paste a call transcript, a Loom or an email: Claude turns it into a list of edits. Or add edits one by one. Open edits go into the brief.' }));
+  [...l].reverse().forEach((r, k0) => {
+    const k = l.length - 1 - k0, open = r.edits.filter((e) => e.st === 0), card = el('section', { className: 'fbC' + (open.length ? '' : ' closed') });
+    const more = el('button', { className: 'ib', innerHTML: ic('caret'), title: 'More' }); more.setAttribute('aria-label', 'Round, more');
+    more.onclick = () => menu(more, [{ text: 'Mark all done', fn: () => fbSet((q) => { for (const e of q[k].edits) e.st = 1; return q; }) }, { text: 'Reopen all', fn: () => fbSet((q) => { for (const e of q[k].edits) e.st = 0; return q; }) }, null, { icon: 'trash', text: 'Delete round', fn: () => fbSet((q) => q.filter((_, j) => j !== k)) }]);
+    const hd = el('header', {}, el('b', { textContent: 'Round ' + (k + 1) }), el('span', { textContent: new Date(r.ts).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + (r.edits.length - open.length) + '/' + r.edits.length }));
+    if (r.ver) { const f = frames().find((q) => q.id === r.ver); if (f) hd.append(el('button', { className: 'fbV', textContent: f.name, title: 'The artboard version this round went into', onclick: () => { cur = f.id; $('vS').click(); draw(); fit(); } })); }
+    hd.append(el('span', { className: 'sp' }), more); card.append(hd);
+    const ul = el('ul'); r.edits.forEach((e, j) => {
+      const c = el('input', { type: 'checkbox', checked: e.st !== 0 }); c.onchange = () => fbSet((q) => { q[k].edits[j].st = c.checked ? 1 : 0; return q; });
+      const x = el('button', { className: 'fbX', innerHTML: ic('x'), title: 'Remove edit', onclick: () => fbSet((q) => { q[k].edits.splice(j, 1); return q.filter((w) => w.edits.length); }) }); x.setAttribute('aria-label', 'Remove edit');
+      ul.append(el('li', { className: e.st === 0 ? '' : 'done' }, el('label', {}, c, el('span', {}, ...(e.where ? [el('b', { textContent: e.where + ': ' })] : []), e.what)), x)); });
+    card.append(ul);
+    if (open.length) { const pg = el('button', { type: 'button', className: 'plain', textContent: 'Into the page', onclick: () => fbApply(k, true) }); pg.disabled = !by(cur).page; pg.title = by(cur).page ? 'Claude applies the open edits to the built page' : 'Build the page first';
+      card.append(el('div', { className: 'fbA' }, el('button', { type: 'button', className: 'dark', textContent: 'Into a new artboard version', title: 'Claude copies the artboard and applies the open edits to the copy', onclick: () => fbApply(k, false) }), pg)); }
+    fbList.append(card);
+  });
+}
+const fbAdd = (edits, fresh) => fbSet((q) => { const e = edits.map((w) => ({ where: w.where, what: w.what, st: 0 })); if (fresh || !q.length) q.push({ id: 'r' + Date.now().toString(36), ts: Date.now(), edits: e }); else q[q.length - 1].edits.push(...e); return q; });
+fbNew.onsubmit = (e) => { e.preventDefault(); const v = fbOne.value.trim(); if (!v) return; const m = v.match(/^([^:]{2,40}):\s+(.+)$/); fbAdd([m ? { where: m[1].trim(), what: m[2].trim() } : { where: '', what: v }], false); fbOne.value = ''; };
+fbGo.onclick = async () => {
+  const t = fbT.value.trim(); if (t.length < 12) return tell('Paste the transcript or the client notes.'); if (!CFG.key) { tell('Parsing feedback needs a Claude API key. Without a key, add edits one by one in the line below.'); return openCfg('key'); }
+  fbGo.disabled = true; fbGo.textContent = 'Reading';
+  try {
+    const body = { model: CFG.model, max_tokens: 2000, system: 'Ты разбираешь фидбэк клиента по дизайну страницы. Из транскрипта или письма выдели только конкретные правки к дизайну и содержанию: что изменить и где. Пропусти приветствия, обсуждение сроков, денег и всё, что не про страницу. Слей повторы, противоречия реши в пользу сказанного позже. Не выдумывай правок, которых клиент не просил. Верни только JSON-массив без пояснений: [{"where":"раздел или блок коротко","what":"что сделать, одно предложение в повелительном наклонении"}]. Если правок нет, верни []. Язык ответа: ' + 'английский' + '.', messages: [{ role: 'user', content: 'Материалы страницы, чтобы понимать, о чём речь:\n' + brief().slice(0, 6000) + '\n\nФидбэк клиента:\n' + t.slice(0, 40000) }] };
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': CFG.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...wsHead() }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error?.message || ''), { status: r.status });
+    const l = jsonArr((j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('')).filter((e) => e && e.what).map((e) => ({ where: String(e.where || '').slice(0, 80), what: String(e.what).slice(0, 400) })).slice(0, 30);
+    if (l.length) { fbAdd(l, true); fbT.value = ''; tell('New round, edits: ' + l.length); } else tell('No page edits were found in this text.');
+  } catch (e) { tell(apiErr(e)); }
+  fbGo.disabled = false; fbGo.textContent = 'Find edits';
+};
+function fbApply(k, page) {
+  const r = (S.fb || [])[k], l = r ? r.edits.filter((e) => e.st === 0) : []; if (!l.length) return;
+  if (!CFG.key) { tell('Claude needs an API key to apply edits itself. Without a key they go into the brief and you tick them off.'); return openCfg('key'); }
+  const txt = l.map((e, n) => `${n + 1}. ${e.where ? e.where + ': ' : ''}${e.what}`).join('\n'), shown = 'Round ' + (k + 1) + ': ' + l.length + ' ' + (page ? 'into the page' : 'into a new artboard version');
+  if (page) { keep(); see('p'); } else { dupFrame(by(cur)); $('vS').click(); }
+  fbSet((q) => { for (const e of q[k].edits) e.st = 1; if (!page) q[k].ver = cur; return q; }, false);
+  if (page) askAs(shown, 'Клиент прислал правки. Внеси их в страницу через edit_page, все по порядку, ничего лишнего не меняй. В конце одной строкой скажи, что сделано и что не получилось.\n' + txt);
+  else askAs(shown, 'Клиент прислал правки. Это копия артборда под новую версию. Примени правки к ней инструментом canvas: двигай, меняй размеры и тексты, добавляй блоки с подписью и заметкой. То, что нельзя показать объектами, запиши заметкой к нужному блоку. В конце одной строкой скажи, что сделано.\n' + txt);
+}
+
+/* --- бриф: строки с твоими текстами и указаниями правятся на месте и пишутся в артборд; строка внизу зовёт Claude --- */
+const mdBody = el('div', { id: 'mdBody' }), mdIn = el('input', { id: 'mdIn', type: 'text', autocomplete: 'off', placeholder: 'What to change or add in the brief' }), mdSay = el('span', { id: 'mdSay', role: 'status' }), mdForm = el('form', { id: 'mdForm' }, mdIn, el('button', { className: 'dark', textContent: 'OK' }));
+mdIn.setAttribute('aria-label', 'What to change in the brief');
+$('md').textContent = ''; $('md').append(el('p', { id: 'mdTip', textContent: 'The brief is built from the artboard, so the two never drift apart. Edit your texts and notes right here: click a line. Everything else changes on the artboard or in words in the line below.' }), mdBody, mdSay, mdForm);
+new MutationObserver(() => { mdSay.textContent = $('say').hidden ? '' : $('say').textContent; }).observe($('say'), { childList: true, attributes: true, characterData: true, subtree: true });
+let mdEd = null;
+function mdEdit(span, val, done) {
+  const i = el('input', { type: 'text', className: 'mi', value: val, autocomplete: 'off', spellcheck: false }); i.setAttribute('aria-label', 'Brief line'); let end = false; mdEd = i;
+  const fin = (ok) => { if (end) return; end = true; mdEd = null; const v = i.value.trim(); if (ok && v !== val.trim()) done(v); else mdDraw(); };
+  i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') fin(false); }; i.onblur = () => fin(true); span.replaceWith(i); i.focus(); i.select();
+}
+function mdDraw(focus) {
+  const box = $('md'); if (box.hidden) return; if (focus) setTimeout(() => mdIn.focus(), 40); if (mdEd && mdBody.contains(mdEd)) return;
+  const fs = scope(), tq = fs.map((f) => kids(f).filter((i) => !i.bk && i.t === 'text').sort((a, b) => a.y - b.y)).filter((l) => l.length), nq = fs.map((f) => ({ skip: cmt(f) ? 1 : 0, l: S.notes.filter((n) => n.f === f.id) })).filter((q) => q.skip || q.l.length);
+  let sec = '', tl = null, nl = null; const top = mdBody.scrollTop; mdBody.textContent = '';
+  const mv = (text, title, go) => { const s = el('span', { className: 'mv', textContent: text, title, tabIndex: 0 }); s.setAttribute('role', 'button'); s.onclick = go; s.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; return s; };
+  for (const line of brief().split('\n')) {
+    const d = el('div', { className: 'ml' });
+    if (line.startsWith('## ')) { sec = line.slice(3); if (sec === 'Мои тексты') tl = [...(tq.shift() || [])]; else if (sec === 'Указания') { const q = nq.shift() || { skip: 0, l: [] }; nl = { skip: q.skip, l: [...q.l] }; } d.classList.add('mh'); d.textContent = line; }
+    else if (line.startsWith('# ')) { d.classList.add('mh'); d.textContent = line; }
+    else if (sec === 'Мои тексты' && tl?.length && line.startsWith('- «')) {
+      const i = tl.shift(), shown = i.text.replace(/\n/g, ' / '), pre = '- «' + shown + '»';
+      if (line.startsWith(pre)) { const s = mv(shown, 'Edit the text: it changes on the artboard too', () => mdEdit(s, (i.raw != null ? i.raw : i.text).replace(/\n/g, ' / '), (v) => { if (!v) return mdDraw(); const t = v.split(' / ').join('\n'); keep(); patch(new Set([i.id]), (q) => (q.raw != null ? boxText({ ...q, raw: t }, q.bw) : { text: t, lw: undefined, ...measure({ ...q, text: t }) })); })); d.classList.add('ed'); d.append('- «', s, line.slice(pre.length - 1)); }
+      else d.textContent = line;
+    }
+    else if (sec === 'Указания' && nl && line.startsWith('- ')) {
+      if (nl.skip) { nl.skip = 0; d.textContent = line; }
+      else { const n = nl.l.shift();
+        if (n && line === '- ' + n.t) { const s = mv(n.t, 'Edit the note', () => mdEdit(s, n.t, (v) => { keep(); set({ notes: v ? S.notes.map((q) => (q === n ? { ...q, t: v } : q)) : S.notes.filter((q) => q !== n) }); })), x = el('button', { className: 'mx2', innerHTML: ic('x'), title: 'Remove the note', onclick: () => { keep(); set({ notes: S.notes.filter((q) => q !== n) }); } }); x.setAttribute('aria-label', 'Remove the note'); d.classList.add('ed'); d.append('- ', s, x); }
+        else d.textContent = line; }
+    }
+    else d.textContent = line || '\u00a0';
+    mdBody.append(d);
+  }
+  mdBody.scrollTop = top;
+}
+mdForm.onsubmit = (e) => {
+  e.preventDefault(); const v = mdIn.value.trim(); if (!v) return; mdIn.value = '';
+  if (!CFG.key) { keep(); set({ notes: [...S.notes, { f: cur, t: v }] }); mdSay.textContent = 'Saved as a note in the brief. With a Claude API key this line can also change the texts and blocks themselves.'; return; }
+  mdSay.textContent = 'Sent to Claude, the brief will update itself.';
+  askAs(v, 'Дизайнер смотрит бриф и просит: «' + v + '». Бриф собирается из артборда, поэтому меняй сам артборд инструментом canvas: тексты и подписи через set, заметку к объекту или общее указание без объекта через note. Не пересказывай бриф, в конце одной строкой скажи, что изменил.');
+};
+
+/* --- библиотека: готовые секции и графики, анимации, клипы, свои модули --- */
+const LIB = { mods: [], tab: 'mod', th: new Map() };
+store('readonly', (s) => s.get('lib')).then((d) => { if (d?.mods) { LIB.mods = d.mods; libDraw(); } }).catch(() => {});
+const libDb = () => store('readwrite', (s) => s.put({ mods: LIB.mods }, 'lib')).catch(() => tell('Could not save the library.'));
+const LT = (text, fs, fw, x, y, o) => { const t = { t: 'text', text, fs, fw, ...(o || {}) }; return { ...t, x: R(x), y: R(y), ...measure(t) }; };
+const LW = (raw, fs, fw, W, x, y, o) => { const t = { t: 'text', fs, fw, lh: fs >= 32 ? 1.1 : 1.45, text: '', ...(o || {}) }; return { ...t, x: R(x), y: R(y), ...boxText({ ...t, raw }, W) }; };
+const LP = (lines, fs, W, x, y, o) => { const t = { t: 'text', fs, lh: 1.45, text: '', ...(o || {}) }; return { ...t, x: R(x), y: R(y), ...boxText({ ...t, raw: loremRaw(t, W, lines) }, W) }; };
+const LR = (x, y, w, h, op, r2) => ({ t: 'rect', x: R(x), y: R(y), w: R(w), h: R(h), ...(op != null && op < 1 ? { op } : {}), ...(r2 ? { r: r2 } : {}) });
+const LS = (x, y, w, h, text) => ({ t: 'slot', x: R(x), y: R(y), w: R(w), h: R(h), text: text || '' });
+const LE = (x, y, d, op) => ({ t: 'ellipse', x: R(x), y: R(y), w: d, h: d, ...(op ? { op } : {}) });
+const LL = (x, y, w) => ({ t: 'line', x: R(x), y: R(y), w: R(w), h: 2, pts: [[0, .5], [1, .5]], sw: 2, fill: '#c9cfd0' });
+const LB = (label, x, y, w, ghost) => { const t = LT(label, 16, 600, 0, 0); return [LR(x, y, w, 48, ghost ? .35 : 1, 10), { ...t, x: R(x + (w - t.w) / 2), y: R(y + (48 - t.h) / 2) }]; };
+const cols = (W, M, n, gap) => { const cw = (W - 2 * M - gap * (n - 1)) / n; return Array.from({ length: n }, (_, k) => [M + k * (cw + gap), cw]); };
+const LIBM = [
+  ['Navbar', 'mod', (W, M, mob) => { const it = [LR(M, 14, 36, 36, 1, 10), LT('Brand', 18, 700, M + 48, 21)]; if (!mob) { let x = W - M - 170 - 4 * 104; for (const s of ['Product', 'Pricing', 'About', 'Blog']) { it.push(LT(s, 16, 500, x, 23)); x += 104; } } return [...it, ...LB(mob ? 'Menu' : 'Get started', W - M - (mob ? 92 : 150), 8, mob ? 92 : 150)]; }],
+  ['Hero', 'mod', (W, M, mob) => { const cw = mob ? W - 2 * M : (W - 2 * M) * .5, h1 = LW('Headline that says what you do', mob ? 36 : 64, 700, cw, M, 40), p = LP(3, mob ? 16 : 20, cw, M, 40 + h1.h + 24), by2 = p.y + p.h + 28, it = [h1, p, ...LB('Get started', M, by2, 170), ...LB('See how it works', M + 182, by2, mob ? W - 2 * M - 182 : 200, true)]; return mob ? [...it, LS(M, by2 + 80, W - 2 * M, 260, 'Hero image')] : [...it, LS(W / 2 + 40, 20, W / 2 - 40 - M, Math.max(420, by2 + 68), 'Hero image')]; }],
+  ['Logos', 'mod', (W, M, mob) => { const n = mob ? 3 : 5, t = LT('Trusted by teams at', 16, 500, 0, 0); return [{ ...t, x: R((W - t.w) / 2) }, ...cols(W, M, n, mob ? 16 : 40).map(([x, cw]) => LR(x, 44, cw, 44, .45, 8))]; }],
+  ['Features', 'mod', (W, M, mob) => { const h = LW('Everything you need', mob ? 28 : 48, 700, W - 2 * M, M, 0), it = [h]; let y = h.h + 32; for (const [k, [x, cw]] of cols(W, M, mob ? 1 : 3, 24).entries()) { const yy = mob ? y + k * 0 : y, t = LT('Feature ' + (k + 1), 22, 600, x + 24, yy + 84), p = LP(3, 16, cw - 48, x + 24, yy + 122); it.push(LR(x, yy, cw, 122 + p.h + 28, .25, 16), LE(x + 24, yy + 24, 44), t, p); if (mob) y += 122 + p.h + 28 + 16; } return it; }],
+  ['Split', 'mod', (W, M, mob) => { const cw = mob ? W - 2 * M : (W - 2 * M) / 2 - 32, x = mob ? M : W / 2 + 32, y = mob ? 280 : 60, h = LW('One clear benefit', mob ? 28 : 44, 700, cw, x, y), p = LP(4, mob ? 16 : 18, cw, x, y + h.h + 20); return [LS(M, 0, mob ? W - 2 * M : (W - 2 * M) / 2 - 8, mob ? 256 : 400, 'Image'), h, p, ...LB('Learn more', x, p.y + p.h + 24, 160)]; }],
+  ['Stats', 'mod', (W, M, mob) => cols(W, M, mob ? 2 : 4, 24).flatMap(([x], k) => [LT(['120+', '98%', '4.9', '24h'][k], mob ? 36 : 56, 700, x, 0), LT(['Projects', 'Retention', 'Rating', 'Support'][k], 16, 400, x, mob ? 50 : 76)])],
+  ['Testimonial', 'mod', (W, M, mob) => { const cw = Math.min(W - 2 * M, 860), x = (W - cw) / 2, q = LW('A short quote from a happy client about the result they got.', mob ? 22 : 32, 500, cw, x, 0); return [q, LE(x, q.h + 28, 52), LT('Client Name', 16, 600, x + 66, q.h + 32), LT('Role, Company', 14, 400, x + 66, q.h + 56)]; }],
+  ['Pricing', 'mod', (W, M, mob) => { const it = []; let y = 0; for (const [k, [x, cw]] of cols(W, M, mob ? 1 : 3, 24).entries()) { const yy = mob ? y : 0; it.push(LR(x, yy, cw, 420, k === 1 ? .5 : .25, 16), LT(['Starter', 'Pro', 'Team'][k], 20, 600, x + 28, yy + 28), LT(['$0', '$19', '$49'][k], 48, 700, x + 28, yy + 64)); for (let n = 0; n < 4; n++) it.push(LE(x + 28, yy + 150 + n * 40, 18, .6), LT('Plan feature ' + (n + 1), 16, 400, x + 58, yy + 148 + n * 40)); it.push(...LB('Choose', x + 28, yy + 340, cw - 56, k !== 1)); if (mob) y += 436; } return it; }],
+  ['FAQ', 'mod', (W, M, mob) => { const cw = W - 2 * M, h = LW('Questions', mob ? 28 : 44, 700, cw, M, 0), it = [h]; for (let k = 0; k < 4; k++) { const y = h.h + 28 + k * 72; it.push(LL(M, y, cw), LT('Question number ' + (k + 1), mob ? 16 : 20, 500, M, y + 22), LT('+', 24, 400, W - M - 18, y + 18)); } return [...it, LL(M, h.h + 28 + 4 * 72, cw)]; }],
+  ['CTA', 'mod', (W, M, mob) => { const h = LW('Ready to start?', mob ? 28 : 44, 700, W - 2 * M - 80, 0, 0), bw = 190, hh = 56 + h.h + 24 + 48 + 56; return [LR(M, 0, W - 2 * M, hh, .3, 24), { ...h, x: R(M + 40), y: 56 }, ...LB('Get started', M + 40, 56 + h.h + 24, bw)]; }],
+  ['Gallery', 'mod', (W, M, mob) => { const c = cols(W, M, mob ? 2 : 3, 16), h = R(c[0][1] * .75); return [0, 1].flatMap((r) => c.map(([x, cw]) => LS(x, r * (h + 16), cw, h, 'Image'))); }],
+  ['Footer', 'mod', (W, M, mob) => { const it = [LL(M, 0, W - 2 * M), LR(M, 32, 36, 36, 1, 10), LT('Brand', 18, 700, M + 48, 39)]; cols(W, M, mob ? 2 : 4, 24).slice(mob ? 0 : 1).forEach(([x], k) => { const y = mob ? 100 : 36; it.push(LT(['Product', 'Company', 'Legal'][k % 3], 14, 600, x, y)); for (let n = 0; n < 3; n++) it.push(LT('Link ' + (n + 1), 14, 400, x, y + 28 + n * 26)); }); return [...it, LT('© Brand. All rights reserved.', 13, 400, M, mob ? 230 : 170)]; }],
+  ['Bar chart', 'chart', (W, M, mob) => { const cw = mob ? W - 2 * M : Math.min(560, W - 2 * M), v = [.45, .7, .55, .9, .65, .8], bw = (cw - 48 - 5 * 14) / 6; return [LR(M, 0, cw, 320, .25, 16), LT('Revenue', 18, 600, M + 24, 22), LT('$48,200', 30, 700, M + 24, 50), ...v.map((q, k) => LR(M + 24 + k * (bw + 14), 290 - q * 170, bw, q * 170, k === 3 ? 1 : .55, 6)), LL(M + 24, 291, cw - 48)]; }],
+  ['Line chart', 'chart', (W, M, mob) => { const cw = mob ? W - 2 * M : Math.min(560, W - 2 * M); return [LR(M, 0, cw, 320, .25, 16), LT('Active users', 18, 600, M + 24, 22), LT('12,480', 30, 700, M + 24, 50), { t: 'pen', x: M + 24, y: 120, w: R(cw - 48), h: 160, pts: [[0, .8], [.14, .62], [.28, .7], [.42, .42], [.57, .5], [.71, .28], [.85, .34], [1, .08]], sw: 4, fill: '#16181a' }, LL(M + 24, 291, cw - 48)]; }],
+  ['Donut', 'chart', (W, M, mob) => { const cw = mob ? W - 2 * M : 360; return [LR(M, 0, cw, 320, .25, 16), LT('Traffic sources', 18, 600, M + 24, 22), LE(M + cw / 2 - 90, 78, 180), { ...LE(M + cw / 2 - 52, 116, 104), fill: '#ffffff' }, LT('64%', 28, 700, M + cw / 2 - 30, 152), LE(M + 24, 284, 12), LT('Organic', 14, 400, M + 44, 280), LE(M + 130, 284, 12, .5), LT('Paid', 14, 400, M + 150, 280)]; }],
+  ['KPI cards', 'chart', (W, M, mob) => cols(W, M, mob ? 2 : 4, 16).flatMap(([x, cw], k) => [LR(x, 0, cw, 128, .25, 14), LT(['Revenue', 'Orders', 'Visitors', 'Conversion'][k], 14, 500, x + 18, 18), LT(['$48k', '1,204', '32k', '3.8%'][k], mob ? 26 : 34, 700, x + 18, 46), LT(['+12%', '+4%', '−2%', '+0.6%'][k], 14, 500, x + 18, 96)])],
+  ['Table', 'chart', (W, M, mob) => { const cw = W - 2 * M, c = mob ? 3 : 4, it = [LR(M, 0, cw, 48, .3, 10)]; for (let r = 0; r < 5; r++) for (let k = 0; k < c; k++) it.push(LT(r ? ['Item ' + r, '$' + r * 120, 'Paid', 'Jan ' + (r + 3)][k] : ['Name', 'Amount', 'Status', 'Date'][k], 15, r ? 400 : 600, M + 18 + k * (cw - 36) / c, r ? 64 + (r - 1) * 48 : 14)); for (let r = 1; r < 5; r++) it.push(LL(M, 48 + r * 48, cw)); return it; }],
+];
+const LIBT = [['mod', 'Sections'], ['chart', 'Charts'], ['mo', 'Motion'], ['clip', 'Clips'], ['my', 'Mine']];
+const libSvg = (its, W) => { const b = bbox(its), x0 = W ? 0 : b.x - 6, w = W || b.w + 12; return `<svg viewBox="${x0} ${b.y - 10} ${w} ${b.h + 20}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${its.map((i) => `<g transform="translate(${i.x} ${i.y})">${inner(i)}</g>`).join('')}</svg>`; };
+function libPut(its, name, at) {
+  const f = by(cur), p = at || { x: f.x, y: kids(f).length ? below().y : f.y + (f.m ? 12 : 0) }; keep(); const g = nid++, km = {};
+  const made = its.map((o) => { const c = { ...o, id: nid++, gid: g, lm: name, x: R(p.x + o.x), y: R(p.y + o.y) }; if (o.bk) c.bk = km[o.bk] = km[o.bk] || nid++; return c; });
+  S = { ...S, items: [...S.items, ...made] }; grow(); sel = new Set(made.map((i) => i.id)); if (!stage.hidden) { const sy = scr(p.x, p.y)[1]; if (sy > stage.clientHeight - 160 || sy < 50) view = { ...view, y: view.y - (sy - 110) }; } else $('vS').click();
+  draw(); save(); tell('«' + name + '» is on the artboard. It is a group, Cmd+G splits it into parts.');
+}
+function libCard(name, thumb, make, extra) {
+  const c = el('button', { className: 'lc', title: 'Click places it on the artboard, dragging works too' }, thumb, el('span', { textContent: name })); let drag = false;
+  if (make) { c.onpointerdown = (e) => { if (e.button) return; let gh = null; const mv = (q) => { if (!gh && Math.hypot(q.clientX - e.clientX, q.clientY - e.clientY) < 6) return; if (!gh) { gh = el('div', { id: 'ghost' }, el('b', { textContent: name })); document.body.append(gh); drag = true; } gh.style.left = q.clientX + 'px'; gh.style.top = q.clientY + 'px'; };
+      const up = (q) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!gh) return; gh.remove(); setTimeout(() => { drag = false; }, 0); if (document.elementFromPoint(q.clientX, q.clientY)?.closest('#stage') && !stage.hidden) { const m = make(), w = pt(q); libPut(m.items, name, m.full ? { x: by(cur).x, y: R(w.y) } : { x: R(w.x), y: R(w.y) }); } };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); };
+    c.onclick = () => { if (drag) return; const m = make(); libPut(m.items, name, m.full ? null : { x: below().x, y: below().y }); }; }
+  if (extra) { const w = el('div', { className: 'lcw' }, c, extra); return w; } return c;
+}
+const LIBI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 3.500h9v13L10 13.500l-4.500 3z"/></svg>';
+function libBtn(b) { b(LIBI, 'Save to library: the module becomes available in every project', libSave); ctxB.lastChild.dataset.lib = 1; }
+async function libSave() {
+  const l = selItems().filter((i) => i.t !== 'frame'); if (!l.length) return; const n = await askName('Module name', l.find((i) => i.name)?.name || 'Module ' + (LIB.mods.length + 1)); if (!n) return; const b = bbox(l);
+  LIB.mods.push({ id: 'm' + Date.now().toString(36), name: n, items: l.map((i) => { const c = { ...i, x: R(i.x - b.x), y: R(i.y - b.y) }; delete c.id; delete c.gid; return c; }) }); await libDb(); LIB.tab = 'my'; if (!libP.hidden) libDraw(); tell('Saved to the library, tab «Mine». The module is available in every project.');
+}
+const libTabs = el('div', { id: 'libT', className: 'chips' }), libGrid = el('div', { id: 'libG' }); libTabs.setAttribute('role', 'group'); libTabs.setAttribute('aria-label', 'Library section'); libP.append(libTabs, libGrid);
+function libDraw() {
+  if (libP.hidden) return; libTabs.textContent = ''; for (const [k, t] of LIBT) { const b = el('button', { textContent: t, onclick: () => { LIB.tab = k; libDraw(); } }); b.dataset.k = k; b.setAttribute('aria-pressed', LIB.tab === k); libTabs.append(b); }
+  for (const a of libGrid.getAnimations({ subtree: true })) a.cancel(); libGrid.textContent = ''; const f = by(cur), M = f.m ? 16 : gridOf(f).m || 80, hint = (t) => libGrid.append(el('p', { className: 'fbE', textContent: t }));
+  if (LIB.tab === 'mod' || LIB.tab === 'chart') for (const [name, kind, fn] of LIBM) { if (kind !== LIB.tab) continue; if (!LIB.th.has(name)) LIB.th.set(name, libSvg(fn(1280, 64, false), kind === 'mod' ? 1280 : 0)); libGrid.append(libCard(name, el('i', { innerHTML: LIB.th.get(name) }), () => ({ items: fn(f.w, Math.min(M, f.w / 8), !!f.m), full: true }))); }
+  else if (LIB.tab === 'mo') { hint('Select an object on the artboard and click a motion: it is saved in the object comment and goes into the brief.');
+    for (const [k, q] of Object.entries(MK)) { const sq = el('u'), c = libCard(q[0], el('i', { className: 'lmo' }, sq)); c.title = q[1]; c.dataset.mk = k;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) sq.animate(q[2], { duration: k === 'marq' || k === 'par' ? 1600 : 1100, iterations: Infinity, direction: k === 'marq' ? 'normal' : 'alternate', easing: k === 'marq' || k === 'par' ? 'linear' : EASE, endDelay: 500 });
+      c.onclick = () => { const ids = selItems().filter((i) => i.t !== 'frame').map((i) => i.id); if (!ids.length) return tell('Select an object on the artboard first, then click a motion.'); keep(); patch(new Set(ids), () => ({ mo: 1, mk: k, mt: k === 'lift' ? 'hover' : k === 'marq' ? 'loop' : 'scroll', md: 600 })); mPlay(ids, k, 600, 0); tell('Motion «' + q[0] + '» saved to objects: ' + ids.length + '. Details are in the object comment.'); };
+      libGrid.append(c); } }
+  else if (LIB.tab === 'clip') { const l = tray.filter((T) => T.frames); if (!l.length) hint('No clips yet. Record the screen with the red dot button: the clip appears here and on the shelf.');
+    for (const T of l) { const c = libCard(T.title || T.name || 'Clip', el('i', {}, el('img', { src: face(T), alt: '' }))); c.onclick = () => put(T); libGrid.append(c); } }
+  else { if (!LIB.mods.length) hint('No modules of your own yet. Select any objects on the artboard and press the bookmark on the object bar: they are saved here and available in every project.');
+    for (const m of LIB.mods) { const x = el('button', { className: 'fbX', innerHTML: ic('x'), title: 'Delete module' }); x.setAttribute('aria-label', 'Delete module ' + m.name); x.onclick = () => menu(x, [{ icon: 'trash', text: 'Yes, delete', fn: async () => { LIB.mods = LIB.mods.filter((q) => q !== m); await libDb(); libDraw(); } }, { text: 'Cancel', fn: () => {} }]);
+      libGrid.append(libCard(m.name, el('i', { innerHTML: libSvg(m.items, 0) }), () => ({ items: m.items, full: false }), x)); } }
+}
+try { if (!localStorage.dock13) { localStorage.dock13 = '1'; localStorage.removeItem('dockV'); widths(); } } catch {}
+sideSync.on = true; sideSync();
+
+/* ===================== 0.14: играбельный тур. Курсор делает шаг по-настоящему, человек пробует сам или жмёт «Дальше» ===================== */
+const TOUR = { on: false, k: 0, prev: '', run: 0, busy: false, phase: '', base: null, pics: null, cnt: null, beat: 0 };
+const wait = (ms) => new Promise((y) => setTimeout(y, ms)), RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TSTEP = [
+  ['Save a reference', 'Watch: the plus on an image puts it on the shelf', 'Try it yourself: press the plus on another image', 'Press the plus'],
+  ['Apply it', 'Watch: the card travels from the shelf to the artboard', 'Try it yourself: drag the card onto the artboard', 'Drag to the artboard'],
+  ['Sketch', 'Watch: a ready section from the library lands in one click', 'Try it yourself: add one more section', 'Click a section'],
+  ['Explain the motion', 'Watch: I select the reference and save a motion to it', 'Try it yourself: click another motion and compare', 'Try another one'],
+  ['Check', 'Watch: everything you built is already in the brief for Claude', 'The reference source, the section and the motion are already here. This is what goes to Claude', ''],
+];
+const TPULSE = ['#tourSite figure:not([data-done]) .ts-plus', '#cards .card:nth-child(-n+2) .pic', '#libG>.lc:nth-child(-n+4)', '#libG>.lc[data-mk]:nth-of-type(-n+4)', ''];
+const tourRef = () => S.items.filter((i) => i.t === 'img').slice(-1)[0];
+const TCNT = [() => tray.filter((T) => T.demo).length, () => S.items.filter((i) => i.t === 'img').length, () => new Set(S.items.filter((i) => i.lm).map((i) => i.gid)).size, () => S.items.filter((i) => i.mo).map((i) => i.id + ':' + i.mk).join(), null];
+/* --- полоса режиссёра под шапкой --- */
+const tourDots = el('ol', { className: 'td' }), tourT = el('b'), tourH = el('span'), tourBar = el('div', { id: 'tourBar', hidden: true }), tourFill = el('i'), tourNx = el('button', { id: 'tourNext', type: 'button', title: 'Next step. If you touch nothing, the tour moves on by itself', onclick: () => tourNext() }, tourFill, el('span', { textContent: 'Next' }));
+{ tourBar.append(tourDots, el('div', { className: 'tt' }, tourT, tourH), el('span', { className: 'sp' }), tourNx, el('button', { id: 'tourExit', type: 'button', textContent: 'Exit', title: 'End the tour and bring my project back', onclick: () => tourStop() }));
+  tourBar.setAttribute('role', 'status'); $('board').querySelector('.head').after(tourBar); for (let k = 0; k < 5; k++) tourDots.append(el('li')); }
+const tourTip = el('div', { id: 'tourTip', hidden: true }); document.body.append(tourTip);
+function tourText() { const k = TOUR.k, m = TOUR.phase; tourBar.dataset.mode = m; tourT.textContent = (k + 1) + '/5 ' + TSTEP[k][0]; tourH.textContent = m === 'done' ? 'You did it' : TSTEP[k][m === 'you' ? 2 : 1]; [...tourDots.children].forEach((d, n) => { d.className = n < k || (n === k && m === 'done') ? 'ok' : n === k ? 'on' : ''; }); }
+function tourCount(ms) { tourStopCount(); if (!ms) return; TOUR.cnt = tourFill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: ms, fill: 'forwards' }); TOUR.cnt.onfinish = () => { TOUR.cnt = null; tourNext(); }; }
+function tourStopCount() { if (TOUR.cnt) { TOUR.cnt.onfinish = null; TOUR.cnt.cancel(); TOUR.cnt = null; } }
+addEventListener('pointerdown', (e) => { if (TOUR.on && TOUR.phase === 'you' && !e.target.closest('#tourBar,#tourFin')) tourStopCount(); }, true);
+/* --- выдуманный сайт поверх артборда: три картинки с плюсом, как в расширении --- */
+function tourPic(k) {
+  const W = k === 2 ? 420 : 760, H = k === 2 ? 620 : 470, c = canv(W, H), g = c.getContext('2d'), rr = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  if (k === 0) { const b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, '#16181a'); b.addColorStop(1, '#3a2456'); g.fillStyle = b; g.fillRect(0, 0, W, H); const o = g.createRadialGradient(570, 240, 10, 570, 240, 190); o.addColorStop(0, '#ffb199'); o.addColorStop(.6, '#ff5a36'); o.addColorStop(1, 'rgba(255,90,54,0)'); g.fillStyle = o; g.beginPath(); g.arc(570, 240, 190, 0, 7); g.fill(); rr(56, 120, 330, 34, 8, '#fff'); rr(56, 168, 250, 34, 8, '#fff'); rr(56, 232, 280, 12, 6, '#9aa1a3'); rr(56, 254, 220, 12, 6, '#9aa1a3'); rr(56, 300, 150, 46, 23, '#ff5a36'); rr(56, 40, 80, 14, 7, '#fff'); }
+  else if (k === 1) { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, W, H); ['#1f8a70', '#f2a33a', '#6b4eff'].forEach((col, n) => { const x = 40 + n * 232; rr(x, 70, 212, 330, 18, '#fff'); rr(x + 14, 84, 184, 150, 12, col); rr(x + 14, 256, 130, 16, 8, '#16181a'); rr(x + 14, 286, 170, 10, 5, '#c9cfd0'); rr(x + 14, 304, 140, 10, 5, '#c9cfd0'); rr(x + 14, 344, 84, 34, 17, '#16181a'); }); rr(40, 28, 180, 18, 9, '#16181a'); }
+  else { g.fillStyle = '#dfe9ff'; g.fillRect(0, 0, W, H); rr(70, 40, 280, 540, 36, '#fff'); g.fillStyle = '#2f3cff'; g.beginPath(); g.arc(120, 100, 24, 0, 7); g.fill(); rr(158, 84, 130, 14, 7, '#16181a'); rr(158, 106, 90, 10, 5, '#c9cfd0'); rr(96, 150, 228, 120, 18, '#2f3cff'); for (let n = 0; n < 3; n++) { rr(96, 292 + n * 66, 228, 52, 14, '#f1f3f3'); rr(110, 308 + n * 66, 20, 20, 10, '#2f3cff'); rr(142, 312 + n * 66, 120, 12, 6, '#16181a'); } rr(96, 506, 228, 46, 23, '#16181a'); }
+  return { src: c.toDataURL('image/jpeg', .88), w: W, h: H };
+}
+const tourSite = el('div', { id: 'tourSite', hidden: true });
+{ tourSite.innerHTML = '<div class="ts-top"><i></i><i></i><i></i><span>fernhill.example</span></div><div class="ts-page"><div class="ts-nav"><b>Fernhill</b><u></u><u></u><u></u></div><figure data-k="0"></figure><div class="ts-row"><figure data-k="1"></figure><figure data-k="2"></figure></div></div>';
+  stage.append(tourSite); for (const t of ['pointerdown', 'wheel', 'dblclick', 'contextmenu']) tourSite.addEventListener(t, (e) => e.stopPropagation());
+  for (const f of tourSite.querySelectorAll('figure')) { const b = el('button', { className: 'ts-plus', type: 'button', textContent: '+', title: 'Save to shelf', onclick: () => tourGrab(f) }); b.setAttribute('aria-label', 'Save the image to the shelf'); f.append(el('img', { alt: '' }), b); } }
+function siteShow(on) { if (tourSite.hidden === !on) return; tourSite.hidden = !on; if (on && !RM()) tourSite.animate([{ opacity: 0, transform: 'translateY(18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+async function tourGrab(f) {
+  if (!f || f.dataset.done) return; f.dataset.done = 1; const p = TOUR.pics[+f.dataset.k], im = f.querySelector('img'), a = im.getBoundingClientRect(); showTalk(false); const b = $('tTray').getBoundingClientRect();
+  if (!RM()) { const fl = el('img', { id: 'tourFly', src: p.src, alt: '' }); fl.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.append(fl); fl.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.12)`, opacity: .35 }], { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)' }).finished.then(() => fl.remove(), () => fl.remove()); }
+  await tdb('readwrite', (s) => s.put({ id: crypto.randomUUID(), name: 'fernhill.example', url: '', title: '', tags: [], ts: Date.now(), src: p.src, w: p.w, h: p.h, demo: 1 })); await trayLoad(); bus.postMessage({ t: 'tray' });
+}
+/* --- призрачный курсор --- */
+const tGhost = el('div', { id: 'tourGhost', hidden: true }); tGhost.innerHTML = '<em></em><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M5 3l14 8-6.200 1.800L10 19z" fill="#ff5a36" stroke="#16181a" stroke-width="1.400" stroke-linejoin="round"/></svg><b>Nabro</b><i></i><u></u>'; document.body.append(tGhost);
+let gx = 0, gy = 0;
+const gTo = async (x, y, ms) => { const a = tGhost.animate([{ transform: `translate(${gx}px,${gy}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: RM() ? 1 : ms || 700, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }); gx = x; gy = y; await a.finished.catch(() => {}); };
+const gTap = async () => { if (RM()) return; await tGhost.querySelector('i').animate([{ transform: 'scale(.2)', opacity: .9 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 380, easing: 'ease-out' }).finished.catch(() => {}); };
+const gCarry = (src) => { tGhost.querySelector('u').style.backgroundImage = src ? `url("${src}")` : ''; tGhost.classList.toggle('carry', !!src); };
+const tourIds = (i) => (i ? [i.id] : []);
+/* сам шаг, по-настоящему. Вызывается курсором в нужный момент и ещё раз перед переходом, если показ пропустили */
+async function tourAct(k, at) {
+  const f = by(cur);
+  if (k === 0) { if (!TCNT[0]()) await tourGrab(tourSite.querySelector('figure:not([data-done])')); }
+  else if (k === 1) { if (!tourRef()) { const T = tray.find((q) => q.demo) || tray[0]; if (T) put(T, at); } }
+  else if (k === 2) { if (!S.items.some((i) => i.lm)) { const m = LIBM.find((q) => q[0] === 'Hero'); libPut(m[2](f.w, Math.min(gridOf(f).m || 80, f.w / 8), !!f.m), 'Hero'); } }
+  else if (k === 3) { const ids = tourIds(tourRef()); if (ids.length && !S.items.some((i) => i.mo)) { sel = new Set(ids); keep(); patch(new Set(ids), () => ({ mo: 1, mk: 'up', mt: 'scroll', md: 600 })); mPlay(ids, 'up', 600, 0); } }
+  else if ($('md').hidden) $('vM').click();
+}
+async function tourPlay(k, my) {
+  const live = () => my === TOUR.run && TOUR.on, at = (s) => { const n = typeof s === 'string' ? document.querySelector(s) : s; if (!n) return null; const r = n.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
+  const go = async (s, ms) => { const p = at(s); if (p && live()) await gTo(p[0], p[1], ms); return live() && !!p; }, sr = stage.getBoundingClientRect();
+  if (!gx) { gx = sr.left + sr.width * .6; gy = sr.top + sr.height * .5; } gCarry(''); tGhost.style.transform = `translate(${gx}px,${gy}px)`; tGhost.hidden = false; await wait(RM() ? 80 : 500); if (!live()) return;
+  if (k === 0) { const f = tourSite.querySelector('figure:not([data-done])'); if (f && await go(f.querySelector('img'), 850)) { f.querySelector('.ts-plus').classList.add('tp'); await wait(300); if (await go(f.querySelector('.ts-plus'), 400)) { await gTap(); if (!live()) return; f.querySelector('.ts-plus').classList.remove('tp'); await tourAct(0); await wait(RM() ? 80 : 700); if (await go('#cards .card .pic', 750)) await gTap(); } } }
+  else if (k === 1) { if (await go('#cards .card .pic', 850)) { await gTap(); const T = tray.find((q) => q.demo) || tray[0]; gCarry(T ? face(T) : ''); stage.classList.add('over'); const x = sr.left + sr.width * .5, y = sr.top + sr.height * .4; if (live()) await gTo(x, y, 1000); stage.classList.remove('over'); gCarry(''); if (!live()) return; await tourAct(1, pt({ clientX: x, clientY: y })); await gTap(); } }
+  else if (k === 2) { if (await go('#libG>.lc:nth-child(2)', 850)) { await gTap(); if (!live()) return; await tourAct(2); await wait(RM() ? 80 : 350); if (live()) await gTo(sr.left + sr.width * .45, sr.top + sr.height * .55, 800); } }
+  else if (k === 3) { const i = tourRef(); if (i) { const c = scr(i.x + i.w / 2, i.y + i.h / 2), x = clamp(sr.left + c[0], sr.left + 20, sr.right - 20), y = clamp(sr.top + c[1], sr.top + 20, sr.bottom - 20); await gTo(x, y, 850); await gTap(); if (!live()) return; sel = new Set([i.id]); draw(); await wait(RM() ? 80 : 450); } if (await go('#libG>.lc[data-mk="up"]', 900)) { await gTap(); if (!live()) return; await tourAct(3); await wait(RM() ? 80 : 900); } }
+  else { if (await go('#vM', 850)) { await gTap(); if (!live()) return; } await tourAct(4); await wait(120); let n = 0; for (const d of mdBody.querySelectorAll('.ml')) if (/fernhill\.example|из библиотеки|АНИМАЦИЯ/.test(d.textContent)) { d.classList.add('hl'); d.style.animationDelay = n++ * .5 + 's'; if (n === 1) d.scrollIntoView({ block: 'center' }); } for (const d of mdBody.querySelectorAll('.ml.hl')) { if (!(await go(d, 550))) break; await wait(RM() ? 60 : 350); } }
+}
+async function tourPrep(k) {
+  if (k < 4 && stage.hidden) $('vS').click(); setSide(true); if (k < 2 && shelfF) shelfSet('', 'All');
+  if (k === 0) { sideTab('tray'); for (const f of tourSite.querySelectorAll('figure')) { delete f.dataset.done; f.querySelector('img').src = TOUR.pics[+f.dataset.k].src; } siteShow(true); } else siteShow(false);
+  if (k === 1) sideTab('tray');
+  if (k === 2) { LIB.tab = 'mod'; sideTab('lib'); }
+  if (k === 3) { LIB.tab = 'mo'; sideTab('lib'); fit(); }
+}
+function tourClear() { tourStopCount(); tourTip.hidden = true; for (const n of document.querySelectorAll('.tp')) n.classList.remove('tp'); }
+async function tourGo(k) {
+  TOUR.k = k; TOUR.phase = 'show'; tourClear(); tourText(); const my = ++TOUR.run;
+  try { await tourPrep(k); if (my === TOUR.run && TOUR.on) await tourPlay(k, my); } catch (e) { console.warn('tour', e); }
+  if (my !== TOUR.run || !TOUR.on) return; try { await tourAct(k); } catch (e) { console.warn('tour', e); }
+  tGhost.hidden = true; TOUR.base = TCNT[k] ? TCNT[k]() : null; TOUR.phase = 'you'; tourText(); tourCount(k === 4 ? 7000 : 9000);
+}
+async function tourNext(ack) {
+  if (!TOUR.on || TOUR.busy || !tourFin.hidden) return; TOUR.busy = true; const k = TOUR.k; TOUR.run++; tourClear(); tGhost.hidden = true; gCarry(''); stage.classList.remove('over');
+  try { await tourAct(k); } catch (e) { console.warn('tour', e); }
+  if (ack) { TOUR.phase = 'done'; tourText(); await wait(RM() ? 300 : 900); } TOUR.busy = false; if (!TOUR.on) return;
+  if (k < 4) return tourGo(k + 1); siteShow(false); TOUR.phase = 'done'; tourText(); tourFin.hidden = false; tourFin.querySelector('#tourDone').focus();
+}
+setInterval(() => {
+  if (!TOUR.on) return; if (Date.now() - TOUR.beat > 2000) { TOUR.beat = Date.now(); try { localStorage.tourLive = String(TOUR.beat); } catch {} }
+  if (TOUR.busy || TOUR.phase !== 'you' || !tourFin.hidden) return; const k = TOUR.k;
+  if (TCNT[k]) { const v = TCNT[k](); if (typeof v === 'number' ? v > TOUR.base : v !== TOUR.base) return tourNext(true); }
+  const want = TPULSE[k] ? [...document.querySelectorAll(TPULSE[k])] : [], set = new Set(want); for (const n of document.querySelectorAll('.tp')) if (!set.has(n)) n.classList.remove('tp'); for (const n of want) n.classList.add('tp');
+  const r = want[0]?.getBoundingClientRect(); if (r && r.width && TSTEP[k][3]) { tourTip.textContent = TSTEP[k][3]; tourTip.hidden = false; const w = tourTip.offsetWidth, up = r.top > 60; tourTip.dataset.up = up ? '1' : ''; tourTip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; tourTip.style.top = (up ? r.top - tourTip.offsetHeight - 12 : r.bottom + 12) + 'px'; } else tourTip.hidden = true;
+}, 250);
+/* --- финал: цикл одной схемой и что дальше на настоящих сайтах --- */
+const tourFin = el('div', { id: 'tourFin', hidden: true }); tourFin.setAttribute('role', 'dialog'); tourFin.setAttribute('aria-labelledby', 'tourFinH');
+{ const N = ['Saved', 'Applied', 'Sketched', 'Explained', 'Checked'], svg = '<svg viewBox="-12 14 544 48" aria-hidden="true"><path class="tl" d="M40 38H480"/>' + N.map((_, k) => `<g class="tn" style="animation-delay:${.15 + k * .22}s"><circle cx="${40 + k * 110}" cy="38" r="17"/><path d="M${33 + k * 110} 38l5 5 9-10"/></g>`).join('') + '<circle class="tr" r="5" cx="0" cy="0"/></svg>';
+  const ext = !!globalThis.chrome?.runtime?.id, li = (t) => el('li', { textContent: t });
+  tourFin.append(el('h2', { id: 'tourFinH', textContent: 'That is the whole loop' }), el('div', { className: 'tf-loop', innerHTML: svg }), el('ol', { className: 'tf-names' }, ...N.map((t) => el('li', { textContent: t }))),
+    el('p', { textContent: 'On real sites it works the same, and there are three ways to grab references:' }), el('ul', {}, li('The plus on any image'), li('Alt and click takes a whole block as layers'), li('Alt+Shift+S captures an area with its fonts and colours')),
+    el('p', { className: 'fine', textContent: ext ? 'The Result button builds the page right here once you add a Claude API key in settings.' : 'Capture from sites works in the Chrome extension. The Result button builds the page right here once you add a Claude API key.' }),
+    el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', id: 'tourRe', textContent: 'Run it again', onclick: async () => { tourFin.hidden = true; await tourReset(); tourGo(0); } }), el('button', { type: 'button', className: 'dark', id: 'tourDone', textContent: 'Back to my work', onclick: () => tourStop() })));
+  document.body.append(tourFin); }
+async function tourWipe() { const l = (await tdb('readonly', (s) => s.getAll()).catch(() => [])).filter((T) => T.demo); if (!l.length) return; for (const T of l) await tdb('readwrite', (s) => s.delete(T.id)); await trayLoad(); bus.postMessage({ t: 'tray' }); }
+async function tourReset() { await tourWipe(); $('vS').click(); keep(); S = { ...S, items: S.items.filter((i) => i.t === 'frame'), notes: [] }; sel = new Set(); draw(); save(); fit(); }
+async function tourClean() {
+  if (PJ.list.some((p) => p.id === 'demo')) { const to = PJ.list.find((p) => p.id === TOUR.prev && p.id !== 'demo') || PJ.list.find((p) => p.id !== 'demo'); if (PJ.cur === 'demo' && to) await pjOpen(to.id);
+    if (PJ.cur !== 'demo') { PJ.list = PJ.list.filter((p) => p.id !== 'demo'); await pjSave(); pjShow(); store('readwrite', (q) => q.delete('p:demo')).catch(() => {}); } }
+  await tourWipe(); try { localStorage.removeItem('tourLive'); sessionStorage.removeItem('tourTab'); } catch {}
+}
+async function tourStart() {
+  if (TOUR.on) return; shut(); if (!$('cm').hidden) cmSave(); if (PJ.cur !== 'demo') TOUR.prev = PJ.cur; if (!PJ.list.some((p) => p.id === 'demo')) PJ.list.push({ id: 'demo', name: 'Demo', ts: Date.now() });
+  await pjOpen('demo', true); if (PJ.cur !== 'demo') { PJ.list = PJ.list.filter((p) => p.id !== 'demo'); return; }
+  await tourWipe(); if (!TOUR.pics) TOUR.pics = [0, 1, 2].map(tourPic); TOUR.on = true; TOUR.busy = false; TOUR.beat = Date.now(); try { localStorage.tourLive = String(TOUR.beat); sessionStorage.tourTab = '1'; localStorage.tourSeen = '1'; } catch {}
+  $('app').classList.add('tour'); tourFin.hidden = true; tourBar.hidden = false; gx = 0; tourGo(0);
+}
+async function tourStop() {
+  if (!TOUR.on) return; TOUR.on = false; TOUR.run++; TOUR.busy = false; TOUR.phase = ''; tourBar.dataset.mode = ''; tourClear(); tGhost.hidden = true; tourBar.hidden = true; tourFin.hidden = true; siteShow(false); stage.classList.remove('over'); $('app').classList.remove('tour');
+  if (stage.hidden) $('vS').click(); await tourClean(); sideTab('tray'); tell('Your project is back. The tour starts again from the question mark menu.');
+}
+async function pjSync() { try { const d = await store('readonly', (q) => q.get('projects')); if (d?.list?.length && !TOUR.on) { PJ.list = d.list; PJ.cur = d.cur; pjShow(); } } catch {} }
+{ const b = el('button', { id: 'tourBtn', className: 'dark', type: 'button', title: 'Five steps on a live example, your work stays untouched', onclick: () => tourStart() }, el('span', { textContent: 'Show me on a live example, 1 minute' })); b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg>'); $('empty').querySelector('h2').after(b); }
+addEventListener('pagehide', () => { if (TOUR.on) try { localStorage.removeItem('tourLive'); } catch {} });
+pjReady.then(() => { let live = 0, mine = false; try { live = +localStorage.tourLive || 0; mine = sessionStorage.tourTab === '1'; } catch {} if (!TOUR.on && (mine || Date.now() - live > 7000)) tourClean(); });
+
+/* --- проверка ключа прямо в настройках: один короткий запрос и понятный ответ --- */
+$('cTest').onclick = async () => {
+  const key = cleanKey($('cKey').value), ws = cleanKey($('cWs').value), st = $('cTestS'); st.dataset.ok = ''; if (!key) { st.textContent = 'Paste a key first.'; return; } st.textContent = 'Checking'; $('cTest').disabled = true;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ['anthropic-dangerous-direct-browser-' + 'access']: 'true', ...(ws ? { 'anthropic-workspace-id': ws } : {}) }, body: JSON.stringify({ model: $('cModel').value, max_tokens: 8, messages: [{ role: 'user', content: 'ping' }] }) }), j = await r.json().catch(() => ({}));
+    if (r.ok) { st.textContent = 'The key works and the model answers. Press «Save».'; st.dataset.ok = '1'; } else st.textContent = apiErr({ status: r.status, message: j.error?.message || '' }) + (j.error?.message ? ' Claude said: ' + j.error.message : '');
+  } catch { st.textContent = 'Cannot reach Claude. Check the network.'; }
+  $('cTest').disabled = false;
+};
+}

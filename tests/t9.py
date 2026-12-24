@@ -1,0 +1,25 @@
+import sys, re; sys.path.insert(0,'/tmp/x'); import srv, t3data
+LO="async(n)=>{const c=()=>document.querySelector('#ctx'),w=(ms)=>new Promise(r=>setTimeout(r,ms));let b=[...c().querySelectorAll('button')].find(x=>x.textContent==='Lorem');if(b){b.click();await w(500)}for(let k=0;k<60;k++){const cur=+c().querySelector('.lon').textContent;if(cur===n)break;c().querySelector('button[data-lo=\"'+(cur<n?'+':'-')+'\"]').click();await w(200)}const a=c().querySelector('button[data-al]');if(a.getAttribute('aria-pressed')!=='true'){a.click();await w(300)}}"
+from playwright.sync_api import sync_playwright
+res=[]
+def ok(n,b,x=''): res.append(bool(b)); print('ok  ' if b else 'FAIL',n,x if not b else '')
+ITEMS=t3data.ITEMS.replace("vec:i.vec?i.vec.length:undefined","vec:i.vec?i.vec.length:undefined,raw:i.raw,bw:i.bw")
+with sync_playwright() as p:
+    br=p.chromium.launch(args=['--no-proxy-server']); cx=br.new_context(viewport={'width':1400,'height':860}); errs=[]; ap=cx.new_page(); ap.on('pageerror',lambda e:errs.append(str(e))); ap.goto('file:///home/claude/nabrosok.html'); ap.wait_for_timeout(500); ap.evaluate("localStorage.dock13='1';localStorage.dockV='0'"); ap.reload(); ap.wait_for_timeout(800)
+    T=lambda:[i for i in ap.evaluate(ITEMS) if i['t']=='text']
+    V=lambda:[float(v) for v in re.findall(r'-?[\d.]+',ap.get_attribute('#world','transform'))][:3]
+    ok('chat line is visible from the start',ap.locator('#sayIn').is_visible())
+    ap.keyboard.press('k'); ap.wait_for_timeout(1300); t=T(); ok('Lo button adds a 4-line text box',len(t)==1 and t[0]['text'].count('\n')==3 and t[0]['bw']==560 and t[0]['w']==560,t and (t[0]['text'][:40],t[0].get('bw')))
+    i=t[0]; v=V(); sb=ap.locator('#stage').bounding_box(); X=lambda x:sb['x']+v[0]+x*v[2]; Y=lambda y:sb['y']+v[1]+y*v[2]
+    ok('text has side handles',ap.locator('#ui rect[data-h="e"]').count()==1 and ap.locator('#ui rect[data-h="n"]').count()==0)
+    ap.mouse.move(X(i['x']+i['w']),Y(i['y']+i['h']/2)); ap.mouse.down(); ap.mouse.move(X(i['x']+i['w']-280),Y(i['y']+i['h']/2),steps=6); ap.mouse.up(); ap.wait_for_timeout(1300); j=T()[0]
+    ok('narrowing reflows: same words, same font, more lines',abs(j['w']-280)<4 and j['fs']==i['fs'] and j['text'].count('\n')>4 and j['text'].replace('\n',' ')==i['text'].replace('\n',' ') and j['h']>i['h'],(j['w'],j['fs'],j['text'].count('\n')))
+    ap.mouse.move(X(j['x']+j['w']),Y(j['y']+j['h']/2)); ap.mouse.down(); ap.mouse.move(X(j['x']+j['w']+620),Y(j['y']+j['h']/2),steps=6); ap.mouse.up(); ap.wait_for_timeout(1300); k=T()[0]
+    ok('widening reflows back to fewer lines',abs(k['w']-900)<6 and k['text'].count('\n')<3 and k['x']==i['x'],(k['w'],k['text'].count('\n'))); ap.screenshot(path='/tmp/x/x1.png')
+    ap.evaluate("window.__ev=[];for(const t of ['dblclick','blur','focusin']) addEventListener(t,e=>__ev.push(t+':'+(e.target.id||e.target.tagName)),true)"); ap.mouse.dblclick(X(k['x']+60),Y(k['y']+10)); print('   EV',ap.evaluate('__ev')); print('   DBG0',ap.evaluate("document.querySelectorAll('#edit').length+' active='+document.activeElement.tagName+'#'+document.activeElement.id")); ap.wait_for_timeout(300); print('   DBG edit',ap.locator('#edit').count(),ap.evaluate("(([x,y])=>{const e=document.elementFromPoint(x,y);return e.tagName+'#'+e.id+'.'+(e.getAttribute('class')||'')+' in '+(e.closest('[data-id]')?.dataset.id||'-')})",[X(k['x']+60),Y(k['y']+10)])); ap.keyboard.press('Control+a'); ap.keyboard.type('First paragraph of real copy that is long enough to wrap onto a second line when the box is this narrow or thereabouts'); ap.keyboard.press('Enter'); ap.keyboard.type('Second paragraph'); ap.keyboard.press('Control+Enter'); ap.wait_for_timeout(1300); e=T()[0]
+    ok('typing keeps the box: paragraphs stay, width stays',e['raw'].count('\n')==1 and e['raw'].startswith('First paragraph') and e['bw']==k['bw'] and e['w']==k['w'],(e.get('raw','')[:50],e.get('bw')))
+    ap.evaluate(LO,8); ap.wait_for_timeout(1300); m=T()[0]; ok('lines and alignment from the Lorem menu',m['text'].count('\n')==7 and m.get('al')=='c' and m['bw']==k['bw'],(m['text'].count('\n'),m.get('al')))
+    ap.keyboard.press('Escape'); ap.click('#frameBtn'); ap.click('.menu >> text=Название и размер артборда'); ap.click('#sz [data-w="1920"]'); ap.fill('#szH','1200'); ap.click('#sz .dark'); ap.wait_for_timeout(1300); f=[i for i in ap.evaluate(ITEMS) if i['t']=='frame'][0]; ok('artboard resized to 1920 × 1200',(f['w'],f['h'])==(1920,1200),(f['w'],f['h']))
+    ap.click('#frameBtn'); ap.click('.menu >> text=Новая страница, 1920'); ap.wait_for_timeout(1300); fr=[i for i in ap.evaluate(ITEMS) if i['t']=='frame']; ok('new 1920 artboard',len(fr)==2 and fr[1]['w']==1920)
+    ap.fill('#sayIn','добавь блок про опыт'); ap.keyboard.press('Enter'); ap.wait_for_timeout(1300); ok('command line still works and stays visible',any(i['t']=='slot' for i in ap.evaluate(ITEMS)) and ap.locator('#sayIn').is_visible())
+    print('errors',errs[:4]); print('PASS' if all(res) else 'FAILED',sum(res),'/',len(res)); br.close()

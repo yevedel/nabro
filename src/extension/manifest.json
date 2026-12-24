@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "Набросок",
+  "version": "0.14.0",
+  "description": "Собирай блоки и картинки с любых сайтов на артборд и отдавай Claude готовый бриф.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Открыть Набросок"
+  },
+  "side_panel": {
+    "default_path": "app.html?panel"
+  },
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "*://*.figma.com/*",
+        "*://*.miro.com/*",
+        "*://docs.google.com/*"
+      ],
+      "js": [
+        "grab.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "unlimitedStorage",
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Открыть Набросок"
+    },
+    "capture": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Захватить область страницы в Набросок"
+    }
+  }
+}
