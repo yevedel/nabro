@@ -15,7 +15,7 @@ with sync_playwright() as p:
         r.fulfill(status=200,headers={**CORS,'content-type':'application/json'},body=json.dumps({'role':'assistant','content':[{'type':'text','text':'pong из расширения'}],'stop_reason':'end_turn'}))
     cx.route('https://nabro-ledo.vercel.app/api/**',proxy); cx.route('https://api.anthropic.com/**',lambda r:(leak.append(r.request.url),r.abort()))
     ap=cx.new_page(); ap.on('pageerror',lambda e:errs.append(str(e))); ap.goto(f'chrome-extension://{ID}/app.html'); ap.wait_for_timeout(1200)
-    ok('the extension reports version 0.17',sw.evaluate("chrome.runtime.getManifest().version")=='0.17.0')
+    ok('the extension reports version 0.18',sw.evaluate("chrome.runtime.getManifest().version")=='0.18.0')
     ap.click('#cfgBtn'); ap.wait_for_timeout(200); ap.fill('#cCode','studio-2027'); ap.click('#cTest'); ap.wait_for_timeout(900); a=ap.inner_text('#cTestS')
     ok('the check passes from an extension page',ap.get_attribute('#cTestS','data-ok')=='1' and px and px[-1]['u']=='https://nabro-ledo.vercel.app/api/claude' and px[-1]['h'].get('origin','').startswith('chrome-extension://'),(a,px[-1]['h'].get('origin') if px else None))
     ap.click('#cfg .dark'); ap.wait_for_timeout(500); n0=len(px); ap.mouse.click(300,300); ap.click('#sayIn'); ap.fill('#sayIn','hello'); ap.keyboard.press('Enter'); ap.wait_for_timeout(2500)
