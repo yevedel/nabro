@@ -116,7 +116,7 @@ r("un = [...own.filter((i) => i.t !== 'text' && i.t !== 'pen')]; any = any || l.
 r("    const row = (i, n) => {\n","    const row = (i, n) => {\n      if (i.t === 'lmod') return i.pg ? `${n + 1}. Секция «${i.name}» с уже собранной страницы (${place(i, f)})\\n   Сохрани её вид и тексты, меняй только то, о чём сказано в заметках` : `${n + 1}. Секция «${i.name}» из библиотеки (${place(i, f)})\\n   Каркас секции: состав и расположение как на картинке, её тексты в списке ниже`;\n")
 r("pens = own.filter((i) => i.t === 'pen')","pens = own.filter((i) => i.t === 'pen' && !(i.lm && i.gid))")
 r("if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) restore();","if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }")
-s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js'))+'}\n'
+s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js','glass.js'))+'}\n'
 r("Начни собирать, бриф сложится сам.\\n') + body","Начни собирать, бриф сложится сам.\\n') + sec('Контекст проекта', ctxLines()) + body")
 open(O+'app.js','w',encoding='utf8').write(s)
 s=open(B+'app.html',encoding='utf8').read()

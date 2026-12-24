@@ -24,7 +24,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 
 - `src/base/` holds the frozen first version of the editor.
 - `src/more.js` holds everything added since. `src/patch2.py` applies replacements to `base/` and appends `more.js`.
-- `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`.
+- `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`. `src/glass.js` draws the glass on floating parts (refraction in Chromium, blur elsewhere).
 - `src/extension/` is the Russian extension. `app.js`, `app.html` and `app.css` there are generated; `grab.js`, `bg.js`, `more.css` and `manifest.json` are edited by hand.
 - `src/build_html.py` makes the single-file build, `src/en.py` translates both builds to English.
 - `dist/` is the English build that gets shared.
