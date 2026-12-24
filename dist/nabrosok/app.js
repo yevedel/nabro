@@ -942,7 +942,12 @@ const tend = (e) => {
 stage.addEventListener('pointerup', tend, true); stage.addEventListener('pointercancel', tend, true);
 
 /* ---------- третье поле: готовая страница и её код ---------- */
-const PG = { busy: false, code: false, live: '', t: 0 };
+const PG = { busy: false, code: false, live: '', t: 0, t0: 0, err: null };
+// Строка сообщений живёт в наброске, а во вкладке страницы он скрыт. Поэтому здесь своя копия, а ошибка сборки остаётся на экране, пока не начнётся новая.
+const pgErr = el('p', { id: 'pgErr', hidden: true }), pgSay = el('div', { id: 'pgSay', hidden: true }), pgWait = el('div', { id: 'pgWait', hidden: true }, el('b'), el('span')); pgErr.setAttribute('role', 'alert'); pgSay.setAttribute('role', 'status');
+$('page').prepend(pgErr); $('page').append(pgSay); $('pgFrame').before(pgWait);
+new MutationObserver(() => { pgSay.hidden = $('say').hidden; pgSay.textContent = $('say').hidden ? '' : $('say').textContent; }).observe($('say'), { childList: true, attributes: true, characterData: true, subtree: true });
+function pgFail(t) { PG.err = { f: cur, t }; $('say').hidden = true; if ($('page').hidden) tell(t); else pgDraw(); }
 const PSYS = `Ты верстаешь страницу по материалам дизайнера. Верни один полный HTML-документ и ничего кроме него: без пояснений и без markdown-ограждений.
 
 Код: всё в одном файле, CSS внутри <style>, без JavaScript и без внешних библиотек. Шрифты можно подключить с Google Fonts через <link>. Адаптивная вёрстка от 360 px, семантические теги, достаточный контраст.
@@ -963,41 +968,45 @@ const PSYS = `Ты верстаешь страницу по материалам
 const small = async (src, max = 1100) => { const im = await load(src), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = canv(im.naturalWidth * k, im.naturalHeight * k), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', .8).split(',')[1] } }; };
 const pageOnly = (t) => { const a = t.search(/<!doctype html|<html[\s>]/i); if (a < 0) return t.replace(/^\s*```\w*\n?/, '').replace(/```\s*$/, '').trim(); const b = t.toLowerCase().lastIndexOf('</html>'); return t.slice(a, b > a ? b + 7 : undefined).trim(); };
 async function stream(body, on) {
+  let stop = '';
   const r = await fetch(apiUrl(), { method: 'POST', headers: apiHead(), body: JSON.stringify({ ...body, stream: true }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error?.message || ''), { status: r.status }); }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-  for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (!line.startsWith('data:')) continue; let e; try { e = JSON.parse(line.slice(5)); } catch { continue; } if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') on(e.delta.text); else if (e.type === 'error') throw Object.assign(new Error(e.error?.message || ''), { status: 529 }); } }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (!line.startsWith('data:')) continue; let e; try { e = JSON.parse(line.slice(5)); } catch { continue; } if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') on(e.delta.text); else if (e.type === 'error') throw Object.assign(new Error(e.error?.message || ''), { status: 529 }); else if (e.type === 'message_delta' && e.delta?.stop_reason) stop = e.delta.stop_reason; } }
+  return stop;
 }
 function see(v) { showMd(v === 'm'); if (v !== 'p') return; stage.hidden = true; $('page').hidden = false; $('vS').setAttribute('aria-pressed', false); $('vP').setAttribute('aria-pressed', true); pgDraw(); }
 function pgDraw() {
-  const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
-  $('pgStat').textContent = PG.busy ? 'Building, usually about a minute' : ''; for (const b of ['pgRe', 'pgCopy', 'pgDl', 'pgIn']) $(b).disabled = PG.busy;
-  $('pgV').setAttribute('aria-pressed', !PG.code); $('pgC').setAttribute('aria-pressed', PG.code); $('pgFrame').hidden = PG.code; $('pgCode').hidden = !PG.code;
+  const h = PG.busy ? pageOnly(PG.live) : by(cur).page || ''; pgErr.hidden = PG.busy || PG.err?.f !== cur; pgErr.textContent = pgErr.hidden ? '' : PG.err.t; $('pgNone').hidden = PG.busy || !!h; $('pgHave').hidden = !PG.busy && !h; if ($('pgHave').hidden) return;
+  const sec = Math.round((performance.now() - PG.t0) / 1000), body = /<body[^>]*>[\s\S]*\S/i.test(h); $('pgStat').textContent = PG.busy ? 'Building, seconds so far: ' + sec : ''; for (const b of ['pgRe', 'pgCopy', 'pgDl', 'pgIn']) $(b).disabled = PG.busy;
+  $('pgV').setAttribute('aria-pressed', !PG.code); $('pgC').setAttribute('aria-pressed', PG.code); pgWait.hidden = !PG.busy || PG.code || body; pgWait.firstChild.textContent = h ? 'Claude is writing the page' : 'Claude is planning the page'; pgWait.lastChild.textContent = 'This usually takes one to three minutes. Seconds so far: ' + sec; $('pgFrame').hidden = PG.code || !pgWait.hidden; $('pgCode').hidden = !PG.code;
   if (PG.code) { $('pgCode').textContent = h; if (PG.busy) $('pgCode').scrollTop = 1e9; } else { const hh = pgHtml(h); if ($('pgFrame').srcdoc !== hh) $('pgFrame').srcdoc = hh; }
 }
-async function buildPage(from) {
+async function buildPage(from) { try { await buildRun(from); } catch (x) { console.warn(x); PG.busy = false; PG.live = ''; pgFail('Could not prepare the materials for the page: ' + (x.message || x)); } }
+async function buildRun(from) {
   if (PG.busy) return tell('Already building, hold on.'); if (!aiOn()) { see('p'); tell('Building pages needs a Claude API key.'); return openCfg('key'); }
   const f = by(cur), about = $('pgAbout').value.trim() || localStorage.pgAbout || '', content = [], pic = async (label, src, max) => { try { const b = await small(src, max); content.push({ type: 'text', text: label }, b); return true; } catch { return false; } };
-  tell('Preparing materials', true);
+  PG.err = null; if (!$('page').hidden) pgDraw(); tell('Preparing materials', true);
   if (from === 'tray') {
-    const l = ((await tdb('readonly', (s) => s.getAll())) || []).filter((T) => !T.tmp).slice(0, 10); if (!l.length) { $('say').hidden = true; return tell('The shelf is empty. Add images with the plus or drag them here.'); }
+    const l = ((await tdb('readonly', (s) => s.getAll())) || []).filter((T) => !T.tmp).slice(0, 10); if (!l.length) { return pgFail('The shelf is empty. Add images with the plus or drag them here.'); }
     content.push({ type: 'text', text: `Страница: «${f.name}»${about ? '. О чём: ' + about : ''}. Набросок дизайнер не делал: придумай структуру сам по этим референсам. Собери из них одно цельное направление, а не коллаж.` });
     let n = 0; for (const T of l) if (await pic(`Reference ${n + 1}${T.name ? ', ' + T.name : ''}${T.tags?.length ? '. Взять: ' + T.tags.map(takeName).join(', ') : ''}`, face(T))) n++;
-    if (!n) { $('say').hidden = true; return tell('Could not read the shelf images. Add them as files or with Cmd+V.'); }
+    if (!n) { return pgFail('Could not read the shelf images. Add them as files or with Cmd+V.'); }
   } else {
-    const l = kids(f).filter((i) => i.t !== 'frame'); if (!l.length) { $('say').hidden = true; return tell('The artboard is empty. Sketch some blocks or build the page from the shelf.'); }
+    const l = kids(f).filter((i) => i.t !== 'frame'); if (!l.length) return pgFail(S.items.some((i) => i.t !== 'frame') ? 'The artboard «' + f.name + '» is empty: the blocks sit outside it or on another artboard. Move them inside or pick the right artboard at the top.' : 'The artboard is empty. Sketch some blocks or build the page from the shelf.');
     content.push({ type: 'text', text: `Страница: «${f.name}»${about ? '. О чём: ' + about : ''}. Ширина макета ${f.w}px${f.m ? ', это мобильный экран' : ''}.\n\nБриф дизайнера:\n${brief()}` });
     try { content.push({ type: 'text', text: 'Набросок артборда целиком:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await snapJpg() } }); } catch {}
     let n = 0; for (const i of l.filter((q) => q.t === 'fig' && q.src).slice(0, 4)) await pic(`Готовая секция из Figma «${i.name || ''}». Воспроизвести как есть:`, i.src, 1400);
     for (const i of l.filter((q) => q.t === 'img' && !q.bk)) { if (n >= 8) break; if (await pic(i.gen ? `Своя картинка дизайнера, адрес img:${i.id}. Вставь её в страницу на это место тегом <img src="img:${i.id}">` : `Reference${i.name ? ' на место «' + i.name + '»' : ''}${i.from ? ', ' + i.from : ''}${i.tags?.length ? '. Взять: ' + i.tags.map(takeName).join(', ') : ''}${cmt(i) ? '. Заметка: ' + cmt(i) : ''}`, i.src)) n++; }
     clipsFor(f, content);
   }
-  if (about) localStorage.pgAbout = about; $('say').hidden = true; PG.busy = true; PG.live = ''; see('p');
+  if (about) localStorage.pgAbout = about; $('say').hidden = true; PG.busy = true; PG.live = ''; PG.t0 = performance.now(); see('p'); const tick = setInterval(() => { if (!$('page').hidden) pgDraw(); }, 1000);
   try {
-    await stream({ model: CFG.model, max_tokens: 24000, system: PSYS, messages: [{ role: 'user', content }] }, (t) => { PG.live += t; const n = performance.now(); if (n - PG.t > 1200) { PG.t = n; if (!$('page').hidden) pgDraw(); } });
-    const out = pageOnly(PG.live); if (!/<(body|main|section|header|h1|div)[\s>]/i.test(out)) throw Object.assign(new Error('Claude did not return a page. Try again.'), { status: 422 });
-    PG.busy = false; if (by(f.id)) { keep(); patch(new Set([f.id]), (q) => ({ page: out, hist: pgHist(q, 'before rebuild') })); } tell('The page is ready. Type or say what to change.');
-  } catch (x) { console.warn(x); PG.busy = false; tell(apiErr(x)); if (x.status === 401) openCfg('key'); }
+    const stop = await stream({ model: CFG.model, max_tokens: 32000, system: PSYS, messages: [{ role: 'user', content }] }, (t) => { PG.live += t; });
+    const out = pageOnly(PG.live); if (!/<(body|main|section|header|h1|div)[\s>]/i.test(out)) throw Object.assign(new Error(stop === 'end_turn' ? 'Claude did not return a page. Try again.' : 'The reply from Claude was cut off before the page appeared. Try again.'), { own: true });
+    PG.busy = false; if (by(f.id)) { keep(); patch(new Set([f.id]), (q) => ({ page: out, hist: pgHist(q, 'before rebuild') })); } if (stop === 'end_turn') tell('The page is ready. Type or say what to change.'); else { PG.err = { f: f.id, t: 'The reply from Claude was cut off, so the page may be incomplete. Press Rebuild.' }; if ($('page').hidden) tell(PG.err.t); }
+  } catch (x) { console.warn(x); PG.busy = false; const t = x.own ? x.message : apiErr(x); PG.err = { f: f.id, t }; if ($('page').hidden) tell(t); if (x.status === 401) openCfg('key'); }
+  clearInterval(tick);
   PG.live = ''; if (!$('page').hidden) pgDraw();
 }
 $('vP').onclick = () => see('p'); $('pgAbout').value = localStorage.pgAbout || '';
