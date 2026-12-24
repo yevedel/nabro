@@ -57,7 +57,7 @@ with sync_playwright() as p:
     n0=len(calls); ap.click('#cmAI'); ap.wait_for_timeout(1200); b=calls[-1] if len(calls)>n0 else {}
     ok('Describe sends eight frames and writes the answer into the comment',len(calls)==n0+1 and [x['type'] for x in b['messages'][0]['content']]==['text']+['image']*8 and 'Синий квадрат' in ap.input_value('#cmT'),(len(calls)-n0,ap.input_value('#cmT')))
     ap.click('#cmOk'); ap.wait_for_timeout(1400); o=T('rect')[0]; ok('comment keeps the clip frames',o.get('cf',0)>=6 and o.get('note','').startswith('Синий квадрат'),o)
-    ap.click('#give'); ap.click('.menu >> text='+L('Собрать страницу','Build page')); ap.wait_for_timeout(2500); b=calls[-1]; c=b['messages'][0]['content']; tx=[x['text'] for x in c if x['type']=='text']; ci=[n for n,x in enumerate(c) if x['type']=='text' and x['text'].startswith('Клип-пример анимации')]
+    ap.click('#give'); ap.click('.menu >> text='+L('Собрать страницу','Build page')); ap.click('#askSkip'); ap.wait_for_timeout(2500); b=calls[-1]; c=b['messages'][0]['content']; tx=[x['text'] for x in c if x['type']=='text']; ci=[n for n,x in enumerate(c) if x['type']=='text' and x['text'].startswith('Клип-пример анимации')]
     ok('page build gets both clips as ordered frames',b.get('stream') and len(ci)==2 and all([x['type'] for x in c[n+1:n+7]]==['image']*6 for n in ci) and 'Клип-пример: ' in tx[0],([x['type'] for x in c],tx[0][:300]))
     ap.click('#vS'); ap.wait_for_timeout(300)
     with ap.expect_download(timeout=20000) as dlw: ap.click('#give'); ap.click('.menu >> text='+L('Скачать бриф с клипами, zip','Download brief with clips, zip'))

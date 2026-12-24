@@ -17,7 +17,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 - Capture from sites: plus on images, Alt+click for a whole block as layers, Alt+Shift+S for an area with its fonts and colours (extension only).
 - Shelf with categories and projects, Library with ready sections, charts, motion presets, clips and your own modules.
 - Artboard: blocks, shapes, text, placeholder text, comments with links and motion, rotation, clipping, grid, Figma paste.
-- Brief (`.md`) built from the artboard, editable in place; Result builds the page with Claude.
+- Brief (`.md`) built from the artboard, editable in place; Result asks a few questions about the project once, then builds the page with Claude.
 - Client revisions by rounds, screen recording into clips, batch image generation.
 
 ## Layout

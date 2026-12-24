@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ap.click('#vM'); ap.wait_for_timeout(200); md=ap.inner_text('#md'); ok('artboard comment is in the brief','- Dark theme everywhere' in md,md[-500:]); ap.click('#vS'); ap.wait_for_timeout(200)
     ap.click('#give'); ap.click('.menu >> text='+L('Собрать страницу','Build page')); ap.wait_for_timeout(400)
     if ap.locator('#cfg').is_visible(): ap.fill('#cCode','studio-2027'); ap.click('#cfg .dark'); ap.wait_for_timeout(300); ap.click('#give'); ap.click('.menu >> text='+L('Собрать страницу','Build page'))
-    ap.wait_for_timeout(2500); b=calls[-1] if calls else {}; t=b.get('messages',[{}])[0].get('content',[{}])[0].get('text','')
+    ap.click('#askSkip'); ap.wait_for_timeout(2500); b=calls[-1] if calls else {}; t=b.get('messages',[{}])[0].get('content',[{}])[0].get('text','')
     ok('page build gets the comments and the animation rule',b.get('stream') and 'АНИМАЦИЯ' in b['system'] and 'только на CSS' in b['system'] and 'Slides up from below, gs' in t and 'https://dribbble.com/shots/123' in t and 'Dark theme everywhere' in t,t[:600])
     ap.click('#vS'); ap.wait_for_timeout(300); ap.click('#sayIn'); ap.fill('#sayIn','что думаешь'); ap.keyboard.press('Enter'); ap.wait_for_timeout(1500); b=calls[-1]; t=json.dumps(b['messages'],ensure_ascii=False)
     ok('chat sees the comments too',not b.get('stream') and 'заметка: АНИМАЦИЯ, реализовать: Slides up from below, gs' in t and 'Комментарий ко всему артборду] Dark theme everywhere' in t and '10. «заметка:»' in b['system'],t[:700])

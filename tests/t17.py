@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ap.click('#cfgBtn'); opts=ap.evaluate("[...document.querySelectorAll('#cModel option')].map(o=>o.value)"); ap.fill('#cKey','sk-test'); ap.click('#cfg .dark'); ap.wait_for_timeout(300)
     ap.click('#give'); m=ap.inner_text('.menu'); ok('the build menu shows the model',L('Модель: Sonnet 5.6','Model: Sonnet 5.6') in m and 'claude-fable-5-2' in opts and len(opts)==4,(m[:120],opts))
     ap.click('.menu >> text='+L('Модель:','Model:')); ap.wait_for_timeout(200); ap.click('.menu >> text=Fable 5.2'); ap.wait_for_timeout(300)
-    ap.click('#give'); m=ap.inner_text('.menu'); ap.click('.menu >> text='+L('Собрать страницу','Build page')); ap.wait_for_timeout(2500)
+    ap.click('#give'); m=ap.inner_text('.menu'); ap.click('.menu >> text='+L('Собрать страницу','Build page')); ap.click('#askSkip'); ap.wait_for_timeout(2500)
     ok('the chosen model builds the page',calls and calls[-1]['model']=='claude-fable-5-2' and L('Модель: Fable 5.2','Model: Fable 5.2') in m and ap.inner_text('#pgModel')=='Fable 5.2' and ap.locator('#pgFrame').is_visible(),(calls[-1]['model'] if calls else None,ap.inner_text('#pgModel')))
     ap.click('#pgModel'); ap.click('.menu >> text=Opus 5.6'); ap.wait_for_timeout(200); ap.click('#cfgBtn'); ok('the picker and the settings stay in sync',ap.input_value('#cModel')=='claude-opus-5-6' and ap.inner_text('#pgModel')=='Opus 5.6',ap.input_value('#cModel'))
     print('errors',errs); print('PASS' if all(res) and not errs else 'FAILED',sum(res),'/',len(res)); br.close()

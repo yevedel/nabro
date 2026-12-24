@@ -23,8 +23,9 @@ with sync_playwright() as p:
     def reply(**k): held.pop().fulfill(headers={**CORS, 'content-type': k.pop('ct', 'text/event-stream')}, **k); a.wait_for_timeout(500)
     def go(btn='#pgGo'):
         a.click(btn); btn == '#pgRe' and a.click('.menu >> text=From board')
-        for _ in range(40):
+        for _ in range(40):  # the questions come first, this suite is about the build itself
             if held: break
+            if a.locator('#askSkip').is_visible(): a.wait_for_timeout(100); held.clear(); a.click('#askSkip')
             a.wait_for_timeout(100)
     a.click('#vP'); a.click('#pgGo'); a.wait_for_timeout(500); ok('empty artboard is explained on the Result tab', not held and 'artboard is empty' in seen().lower(), seen()); shot('empty')
     a.click('#vS'); a.keyboard.press('t'); a.mouse.click(700, 200); a.wait_for_timeout(200); a.keyboard.type('Hello'); a.keyboard.press('Escape'); a.wait_for_timeout(300)
