@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/", "destination": "/nabro.html" }]
+}

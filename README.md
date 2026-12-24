@@ -29,6 +29,10 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 - `dist/` is the English build that gets shared.
 - `tests/` are Playwright suites. They were written against sandbox paths (`/tmp/x`, `/home/claude/...`), so adjust the paths before running them elsewhere.
 
+## Deploy
+
+Vercel serves `dist/` as a static site (see `vercel.json`); the root opens `nabro.html`. Pushing to `main` deploys.
+
 ## Build
 
 ```sh
