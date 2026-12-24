@@ -112,15 +112,15 @@ r("    const row = (i, n) => {\n","    const row = (i, n) => {\n      if (i.t ==
 r("pens = own.filter((i) => i.t === 'pen')","pens = own.filter((i) => i.t === 'pen' && !(i.lm && i.gid))")
 r("if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) restore();","if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }")
 s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+open(ROOT+'more.js',encoding='utf8').read()+'}\n'
+r("Начни собирать, бриф сложится сам.\\n') + body","Начни собирать, бриф сложится сам.\\n') + sec('Контекст проекта', ctxLines()) + body")
 open(O+'app.js','w',encoding='utf8').write(s)
 s=open(B+'app.html',encoding='utf8').read()
 r('<button class="dd" id="trayMore" aria-haspopup="menu"><span id="count">Лоток</span></button><div class="sp"></div>','<div class="seg" id="sideSeg"><button id="tTray" aria-pressed="true"><span id="count">Лоток</span></button><button id="tTalk" aria-pressed="false">Claude</button></div><button class="dd" id="trayMore" aria-haspopup="menu"><span>Сайты</span></button><div class="sp"></div><button class="ib" id="cfgBtn" title="Настройки: ключ Claude, токен Figma, язык голоса" aria-label="Настройки"></button>')
 r('<div id="cards" hidden></div>','<div id="cards" hidden></div>\n<div id="talk" hidden><div id="log" aria-live="polite"></div></div>\n<button id="lazy" class="dark" title="Claude сам придумает структуру по этим картинкам">Собрать страницу из лотка</button>')
 r('<button id="vM"','<button id="vP" aria-pressed="false" title="Готовая страница и её код">Страница</button><button id="vM"')
 r('<div id="md" hidden>','''<div id="page" hidden>
-<div id="pgNone"><h2>Страница соберётся здесь</h2><p>Claude сверстает её по наброску и референсам. Потом правь словами: «сделай заголовок крупнее».</p>
-<label>О чём страница<input id="pgAbout" autocomplete="off" placeholder="Например: «Обо мне» для продуктового дизайнера"></label>
-<div class="row"><button class="dark" id="pgGo">Собрать по наброску</button><button class="plain" id="pgLazy">Собрать из лотка</button></div>
+<div id="pgNone"><h2>Страница соберётся здесь</h2><p>Сначала Claude задаст несколько вопросов о проекте, потом сверстает страницу по наброску и твоим ответам.</p>
+<div class="row"><button class="dark" id="pgGo">Собрать по наброску</button><button class="plain" id="pgLazy">Собрать из лотка</button><button class="plain" id="pgCtx0" hidden>Контекст проекта</button></div>
 <small>По наброску: учту блоки, пометки «что взять» и готовые секции из Figma. Из лотка: только по картинкам, если лень раскладывать.</small></div>
 <div id="pgHave" hidden><div id="pgBar"><div class="seg"><button id="pgV" aria-pressed="true">Вид</button><button id="pgC" aria-pressed="false">Код</button></div><span id="pgStat" role="status"></span><div class="sp"></div><button id="pgRe" class="dd" aria-haspopup="menu"><span>Пересобрать</span></button><button id="pgCopy" class="dd"><span>Копировать код</span></button><button id="pgDl" class="dd"><span>Скачать</span></button></div>
 <iframe id="pgFrame" sandbox title="Собранная страница"></iframe><pre id="pgCode" hidden tabindex="0"></pre>
@@ -141,7 +141,7 @@ r('<li>Или просто перетащи картинку сюда</li>','<li
 r('<li>Артборд из Figma: Cmd+C там, Cmd+V здесь</li>','<li>Артборд из Figma: Cmd+C там, Cmd+V здесь, или вставь ссылку на него</li>')
 r('<div class="row"><button type="button" id="szNo"','<label class="clr">Цвет фона<input id="szC" type="color" value="#ffffff"></label><div class="row"><button type="button" id="szNo"')
 r('<option value="claude-opus-5-6">Opus 5.6, самый умный</option>','<option value="claude-fable-5-2">Fable 5.2, самый умный</option><option value="claude-opus-5-6">Opus 5.6, сильный</option>')
-r('<label>Язык голоса<select id="cLang">','<label>Ключ OpenAI для картинок<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен только для генерации картинок в пустые блоки. Оплачивается в OpenAI.</small></label>\n<label>Модель картинок<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>\n<label>Язык голоса<select id="cLang">')
+r('<label>Язык голоса<select id="cLang">','<label>Ключ OpenAI для картинок и голоса<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен для картинок в пустых блоках и для голоса там, где браузер сам не распознаёт речь. Оплачивается в OpenAI.</small></label>\n<label>Модель картинок<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>\n<label>Язык голоса<select id="cLang">')
 r('<label>Ключ Claude API<input id="cKey"','<label>Код доступа тестера<input id="cCode" type="text" autocomplete="off" spellcheck="false" placeholder="Код от автора"><small>Если автор дал тебе код, ключи ниже не нужны: чат, сборка страниц и картинки пойдут через общий доступ.</small></label><label>Ключ Claude API<input id="cKey"')
 r('<label>Модель<select id="cModel">','<div class="row tst"><button type="button" id="cTest" class="plain">Проверить доступ</button><span id="cTestS" role="status"></span></div><label>Workspace ID<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Нужен, только если ключ выпущен на всю организацию. ID есть в Claude Console, раздел Workspaces.</small></label><label>Модель<select id="cModel">')
 open(O+'app.html','w',encoding='utf8').write(s)

@@ -31,9 +31,8 @@
 </div>
 </div>
 <div id="page" hidden>
-<div id="pgNone"><h2>Страница соберётся здесь</h2><p>Claude сверстает её по наброску и референсам. Потом правь словами: «сделай заголовок крупнее».</p>
-<label>О чём страница<input id="pgAbout" autocomplete="off" placeholder="Например: «Обо мне» для продуктового дизайнера"></label>
-<div class="row"><button class="dark" id="pgGo">Собрать по наброску</button><button class="plain" id="pgLazy">Собрать из лотка</button></div>
+<div id="pgNone"><h2>Страница соберётся здесь</h2><p>Сначала Claude задаст несколько вопросов о проекте, потом сверстает страницу по наброску и твоим ответам.</p>
+<div class="row"><button class="dark" id="pgGo">Собрать по наброску</button><button class="plain" id="pgLazy">Собрать из лотка</button><button class="plain" id="pgCtx0" hidden>Контекст проекта</button></div>
 <small>По наброску: учту блоки, пометки «что взять» и готовые секции из Figma. Из лотка: только по картинкам, если лень раскладывать.</small></div>
 <div id="pgHave" hidden><div id="pgBar"><div class="seg"><button id="pgV" aria-pressed="true">Вид</button><button id="pgC" aria-pressed="false">Код</button></div><span id="pgStat" role="status"></span><div class="sp"></div><button id="pgRe" class="dd" aria-haspopup="menu"><span>Пересобрать</span></button><button id="pgCopy" class="dd"><span>Копировать код</span></button><button id="pgDl" class="dd"><span>Скачать</span></button></div>
 <iframe id="pgFrame" sandbox title="Собранная страница"></iframe><pre id="pgCode" hidden tabindex="0"></pre>
@@ -62,7 +61,7 @@
 <label>Код доступа тестера<input id="cCode" type="text" autocomplete="off" spellcheck="false" placeholder="Код от автора"><small>Если автор дал тебе код, ключи ниже не нужны: чат, сборка страниц и картинки пойдут через общий доступ.</small></label><label>Ключ Claude API<input id="cKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><small>Нужен для чата и голоса. Оплачивается отдельно от подписки Claude. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Где взять ключ</a></small></label>
 <div class="row tst"><button type="button" id="cTest" class="plain">Проверить доступ</button><span id="cTestS" role="status"></span></div><label>Workspace ID<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Нужен, только если ключ выпущен на всю организацию. ID есть в Claude Console, раздел Workspaces.</small></label><label>Модель<select id="cModel"><option value="claude-sonnet-5-6">Sonnet 5.6, быстрый</option><option value="claude-fable-5-2">Fable 5.2, самый умный</option><option value="claude-opus-5-6">Opus 5.6, сильный</option><option value="claude-haiku-5-5">Haiku 5.5, самый дешёвый</option></select></label>
 <label>Токен Figma<input id="cFig" type="password" autocomplete="off" spellcheck="false" placeholder="figd_..."><small>Для точной вставки артбордов и разбора на слои. В Figma: Settings, Security, Personal access tokens, право «File content: Read». <a href="https://www.figma.com/settings" target="_blank" rel="noopener">Открыть Figma</a></small></label>
-<label>Ключ OpenAI для картинок<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен только для генерации картинок в пустые блоки. Оплачивается в OpenAI.</small></label>
+<label>Ключ OpenAI для картинок и голоса<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен для картинок в пустых блоках и для голоса там, где браузер сам не распознаёт речь. Оплачивается в OpenAI.</small></label>
 <label>Модель картинок<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>
 <label>Язык голоса<select id="cLang"><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="en-US">English</option></select></label>
 <p class="fine">Ключ и токен лежат только в этом браузере и уходят только в Claude API и Figma API. С кодом доступа запросы к Claude и картинкам идут через сервер Nabro.</p>

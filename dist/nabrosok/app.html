@@ -31,9 +31,8 @@
 </div>
 </div>
 <div id="page" hidden>
-<div id="pgNone"><h2>Your page gets built here</h2><p>Claude builds it from the board and references. Then edit with words: make the headline bigger.</p>
-<label>What the page is about<input id="pgAbout" autocomplete="off" placeholder="For example: About page for a product designer"></label>
-<div class="row"><button class="dark" id="pgGo">Build from board</button><button class="plain" id="pgLazy">Build from shelf</button></div>
+<div id="pgNone"><h2>Your page gets built here</h2><p>Claude first asks a few questions about the project, then builds the page from the board and your answers.</p>
+<div class="row"><button class="dark" id="pgGo">Build from board</button><button class="plain" id="pgLazy">Build from shelf</button><button class="plain" id="pgCtx0" hidden>Project context</button></div>
 <small>From board: uses blocks, take-what tags and finished Figma sections. From shelf: images only, when you do not want to arrange.</small></div>
 <div id="pgHave" hidden><div id="pgBar"><div class="seg"><button id="pgV" aria-pressed="true">View</button><button id="pgC" aria-pressed="false">Code</button></div><span id="pgStat" role="status"></span><div class="sp"></div><button id="pgRe" class="dd" aria-haspopup="menu"><span>Rebuild</span></button><button id="pgCopy" class="dd"><span>Copy code</span></button><button id="pgDl" class="dd"><span>Download</span></button></div>
 <iframe id="pgFrame" sandbox title="Built page"></iframe><pre id="pgCode" hidden tabindex="0"></pre>
@@ -62,7 +61,7 @@
 <label>Tester access code<input id="cCode" type="text" autocomplete="off" spellcheck="false" placeholder="Code from the author"><small>If the author gave you a code, you do not need the keys below: chat, page builds and images go through shared access.</small></label><label>Claude API key<input id="cKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><small>Needed for chat and voice. Billed separately from a Claude subscription. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></small></label>
 <div class="row tst"><button type="button" id="cTest" class="plain">Check access</button><span id="cTestS" role="status"></span></div><label>Workspace ID<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Needed only if the key is scoped to the whole organization. The ID is in Claude Console, under Workspaces.</small></label><label>Model<select id="cModel"><option value="claude-sonnet-5-6">Sonnet 5.6, fast</option><option value="claude-fable-5-2">Fable 5.2, smartest</option><option value="claude-opus-5-6">Opus 5.6, strong</option><option value="claude-haiku-5-5">Haiku 5.5, cheapest</option></select></label>
 <label>Figma token<input id="cFig" type="password" autocomplete="off" spellcheck="false" placeholder="figd_..."><small>For exact artboard paste and layers. In Figma: Settings, Security, Personal access tokens, scope File content: Read. <a href="https://www.figma.com/settings" target="_blank" rel="noopener">Open Figma</a></small></label>
-<label>OpenAI key for images<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Only needed to generate images into empty blocks. Billed by OpenAI.</small></label>
+<label>OpenAI key for images and voice<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Needed for images in empty blocks, and for voice where the browser has no speech recognition of its own. Billed by OpenAI.</small></label>
 <label>Image model<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>
 <label>Voice language<select id="cLang"><option value="ru-RU">Russian</option><option value="uk-UA">Ukrainian</option><option value="en-US">English</option></select></label>
 <p class="fine">Your keys and token stay in this browser and go only to the Claude API, OpenAI and the Figma API. With an access code, requests to Claude and to image generation go through the Nabro server.</p>

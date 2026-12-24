@@ -15,7 +15,7 @@ with sync_playwright() as p:
             return r.fulfill(status=200,headers={**CORS,'content-type':'text/event-stream'},body=sse)
         last=b['messages'][-1]['content']
         if last[0]['type']=='tool_result': c=[{'type':'text','text':'Сделал заголовок крупнее.'}]; sr='end_turn'
-        elif 'собери' in last[-1]['text']: c=[{'type':'tool_use','id':'t2','name':'build_page','input':{'from':'tray'}}]; sr='tool_use'
+        elif 'собери' in last[-1].get('text',''): c=[{'type':'tool_use','id':'t2','name':'build_page','input':{'from':'tray'}}]; sr='tool_use'
         else: c=[{'type':'tool_use','id':'t1','name':'edit_page','input':{'edits':[{'find':'h1{font-size:48px','replace':'h1{font-size:88px'},{'find':'нет такого','replace':'x'}]}}]; sr='tool_use'
         r.fulfill(status=200,headers={**CORS,'content-type':'application/json'},body=json.dumps({'role':'assistant','content':c,'stop_reason':sr}))
     cx.route('https://api.anthropic.com/**',claude); cx.route('https://img.test/*',lambda r:r.fulfill(body=srv.png(600,400),headers={**CORS,'content-type':'image/png'}))
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ap.click('#pgGo'); ap.wait_for_timeout(400); ok('no key: asks for it, sends nothing',ap.locator('#cfg').is_visible() and not calls); ap.fill('#cKey','sk-test'); ap.click('#cfg .dark'); ap.wait_for_timeout(300)
     ap.click('#pgGo'); ap.wait_for_timeout(500); ok('empty artboard: says so',not calls and 'пустой' in ap.inner_text('#pgErr'),ap.inner_text('#pgErr'))
     ap.click('#vS'); ap.click('#stage',position={'x':30,'y':200}); ap.evaluate("async()=>{const b=await (await fetch('https://img.test/x.png')).blob(),d=new DataTransfer();d.items.add(new File([b],'a.png',{type:'image/png'}));document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))}"); ap.wait_for_timeout(900); ap.keyboard.press('Escape')
-    ap.click('#give'); ap.click('.menu >> text=Собрать страницу'); ap.wait_for_timeout(2500); b=calls[-1]; c=b['messages'][0]['content']
+    ap.click('#give'); ap.click('.menu >> text=Собрать страницу'); ap.click('#askSkip'); ap.wait_for_timeout(2500); b=calls[-1]; c=b['messages'][0]['content']
     ok('build request: streamed, brief, sketch, reference',b.get('stream') and 'один полный HTML' in b['system'] and 'Бриф дизайнера' in c[0]['text'] and [x['type'] for x in c]==['text','text','image','text','image'] and c[3]['text'].startswith('Референс'),[x['type'] for x in c])
     ok('page shown, cleaned of chatter',ap.locator('#pgFrame').is_visible() and ap.get_attribute('#pgFrame','srcdoc')==PAGE and ap.get_attribute('#pgFrame','sandbox')=='',ap.get_attribute('#pgFrame','srcdoc')[:80])
     ok('rendered inside the frame',ap.frame_locator('#pgFrame').locator('h1').inner_text().startswith('Дизайн, который'))
@@ -40,9 +40,9 @@ with sync_playwright() as p:
     with ap.expect_file_chooser() as fc: ap.click('#trayAdd')
     ap.click('#tTray'); fc.value.set_files({'name':'ref.png','mimeType':'image/png','buffer':srv.png(500,700)}); ap.wait_for_timeout(1000)
     print('   DBG',ap.locator('.card').count(),ap.get_attribute('#cards','hidden'),ap.evaluate("getComputedStyle(document.getElementById('lazy')).display+' '+document.getElementById('lazy').getBoundingClientRect().height+' '+document.querySelectorAll('.menu').length")); ap.screenshot(path='/tmp/x/p2.png')
-    ok('lazy button appears with cards',ap.locator('#lazy').is_visible()); n=len(calls); ap.click('#lazy'); ap.wait_for_timeout(2500); c=calls[n]['messages'][0]['content']
+    ok('lazy button appears with cards',ap.locator('#lazy').is_visible()); n=len(calls); ap.click('#lazy'); ap.click('#askSkip'); ap.wait_for_timeout(2500); n+=[bool(x.get('stream')) for x in calls[n:]].index(True); c=calls[n]['messages'][0]['content']
     ok('lazy build: only tray pictures',calls[n].get('stream') and 'Набросок дизайнер не делал' in c[0]['text'] and [x['type'] for x in c]==['text','text','image'] and ap.locator('#pgFrame').is_visible(),[x['type'] for x in c])
-    n=len(calls); ap.click('#vS'); ap.click('#chatBtn'); ap.fill('#sayIn','собери страницу из лотка'); ap.keyboard.press('Enter'); ap.wait_for_timeout(3000); ok('chat can start a build',any(x.get('stream') for x in calls[n:]) and ap.locator('#page').is_visible())
+    n=len(calls); ap.click('#vS'); ap.click('#chatBtn'); ap.fill('#sayIn','собери страницу из лотка'); ap.keyboard.press('Enter'); ap.click('#askSkip'); ap.wait_for_timeout(3000); ok('chat can start a build',any(x.get('stream') for x in calls[n:]) and ap.locator('#page').is_visible())
     ap.reload(); ap.wait_for_timeout(900); ap.click('#vP'); ap.wait_for_timeout(300); ok('page survives a reload',ap.locator('#pgFrame').is_visible() and '<h1>' in ap.get_attribute('#pgFrame','srcdoc'))
     cx2=br.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True); 
     print('errors',errs[:5]); print('PASS' if all(res) else 'FAILED',sum(res),'/',len(res)); br.close()

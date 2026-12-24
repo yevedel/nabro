@@ -17,7 +17,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 - Capture from sites: plus on images, Alt+click for a whole block as layers, Alt+Shift+S for an area with its fonts and colours (extension only).
 - Shelf with categories and projects, Library with ready sections, charts, motion presets, clips and your own modules.
 - Artboard: blocks, shapes, text, placeholder text, comments with links and motion, rotation, clipping, grid, Figma paste.
-- Brief (`.md`) built from the artboard, editable in place; Result builds the page with Claude.
+- Brief (`.md`) built from the artboard, editable in place; Result asks a few questions about the project once, then builds the page with Claude.
 - Client revisions by rounds, screen recording into clips, batch image generation.
 
 ## Layout
@@ -35,7 +35,7 @@ Vercel serves `dist/` as a static site (see `vercel.json`); the root opens `nabr
 
 ## Shared access for testers
 
-Testers do not need their own API keys. The site hosts two small functions, `api/claude.js` and `api/image.js`, that forward requests to Claude and to OpenAI Images with keys stored in Vercel environment variables. A tester enters only an access code in Settings; the editor on the site, the single-file build and the Chrome extension all use the same endpoint (`https://nabro-ledo.vercel.app/api/...`).
+Testers do not need their own API keys. The site hosts three small functions, `api/claude.js`, `api/image.js` and `api/voice.js`, that forward requests to Claude, to OpenAI Images and to OpenAI transcription with keys stored in Vercel environment variables. A tester enters only an access code in Settings; the editor on the site, the single-file build and the Chrome extension all use the same endpoint (`https://nabro-ledo.vercel.app/api/...`).
 
 Environment variables (Vercel, Project Settings, Environment Variables):
 
@@ -44,7 +44,7 @@ Environment variables (Vercel, Project Settings, Environment Variables):
 | `NABRO_CODE` | yes | Access code for testers, at least 6 characters. Several codes can be listed with commas. |
 | `ANTHROPIC_API_KEY` | yes | Claude API key used for chat, page builds and feedback parsing. |
 | `ANTHROPIC_WORKSPACE_ID` | no | Only when the key is scoped to the whole organization. |
-| `OPENAI_API_KEY` | no | Enables image generation for testers. |
+| `OPENAI_API_KEY` | no | Enables image generation for testers, and voice in browsers without built-in speech recognition (Arc, Brave and others). Google Chrome needs no key for voice. |
 
 Redeploy after changing variables. Without `NABRO_CODE` and a key the functions refuse every request, so there is never an open proxy. A person who enters their own Claude key in Settings bypasses the shared access and calls Claude directly. The Figma token is never shared: each person uses their own.
 
