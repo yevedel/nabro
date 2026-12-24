@@ -272,7 +272,9 @@ function say(content, w) {
   if (src.size) { const s = el('div', { className: 'srcs' }); for (const [u, t] of [...src].slice(0, 6)) s.append(el('a', { href: u, target: '_blank', rel: 'noopener', textContent: host(u), title: t })); n.append(s); }
 }
 async function turn(text, w) {
-  for (const m of CH.msgs) if (m.role === 'user' && Array.isArray(m.content)) m.content = m.content.filter((b) => !SC.has(b));
+  // Блок размышлений годен, только пока всё перед ним не менялось. Ниже из истории уходят старые сцены и сообщения, поэтому размышления прошлых ходов уходят вместе с ними.
+  for (const m of CH.msgs) if (Array.isArray(m.content)) m.content = m.content.filter((b) => m.role === 'user' ? !SC.has(b) : !/^(redacted_)?thinking$/.test(b.type));
+  CH.msgs = CH.msgs.filter((m) => m.content.length);
   const pg = !$('page').hidden && by(cur).page, sc = { type: 'text', text: scene() + (pg ? '\n[Пользователь смотрит на собранную страницу. Её HTML ниже. Правки вноси через edit_page]\n' + pg.slice(0, 90000) : '') }, content = [sc]; SC.add(sc);
   if (sc.text !== CH.seen && kids(by(cur)).length) { const d = await snapJpg().catch(() => null); if (d) { const b = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }; SC.add(b); content.push(b); } }
   CH.seen = sc.text; content.push({ type: 'text', text }); CH.msgs.push({ role: 'user', content });
@@ -287,7 +289,7 @@ async function turn(text, w) {
 }
 async function pump() {
   if (CH.busy) return; CH.busy = true;
-  while (CH.q.length) { const w = bubble('ai wait', 'Думаю'), n = CH.msgs.length; if ($('talk').hidden) tell('Думаю…', true); try { await turn(CH.q.splice(0).join('\n'), w); } catch (x) { console.warn(x); CH.msgs.length = n; bubble('ai err', esc(apiErr(x)), w); tell(apiErr(x)); if (x.status === 401) openCfg('key'); } w.remove(); if ($('say').textContent === 'Думаю…') $('say').hidden = true; }
+  while (CH.q.length) { const w = bubble('ai wait', 'Думаю'), was = [...CH.msgs]; if ($('talk').hidden) tell('Думаю…', true); try { await turn(CH.q.splice(0).join('\n'), w); } catch (x) { console.warn(x); CH.msgs = was; bubble('ai err', esc(apiErr(x)), w); tell(apiErr(x)); if (x.status === 401) openCfg('key'); } w.remove(); if ($('say').textContent === 'Думаю…') $('say').hidden = true; }
   CH.busy = false;
 }
 function ask(text) { if (!aiOn()) return run(text); bubble('me', esc(text)); CH.q.push(text); pump(); }
