@@ -42,8 +42,8 @@ function pgZoom(z, at) {
   const o = pgZ(), d = pgDoc(), v = pgView.getBoundingClientRect(), s = pgSz.getBoundingClientRect(), x = at?.x ?? v.x + v.width / 2, y = at?.y ?? v.y + v.height / 2, px = (x - s.x) / o, py = (y - s.y) / o + (d?.defaultView?.scrollY || 0);
   PV.z = typeof z === 'number' ? clamp(z, .1, 3) : z; pgFit(); const n = pgZ(), s2 = pgSz.getBoundingClientRect(); pgView.scrollLeft += s2.x + px * n - x; d?.defaultView?.scrollTo(0, py - (y - s2.y) / n); pgPlace();
 }
-const zm = el('div', { id: 'pgZoom' }), zmN = el('button', { id: 'pgZ', title: 'Масштаб страницы' }), zmB = (t, title, fn) => { const b = el('button', { textContent: t, title, onclick: fn }); b.setAttribute('aria-label', title); return b; };
-zm.append(zmB('−', 'Уменьшить', () => pgZoom(pgZ() / 1.25)), zmN, zmB('+', 'Увеличить', () => pgZoom(pgZ() * 1.25))); zmN.setAttribute('aria-haspopup', 'menu'); $('pgHave').append(zm);
+const zm = el('div', { id: 'pgZoom' }), zmN = el('button', { id: 'pgZ', title: 'Масштаб страницы' }), zmB = (t, title, fn) => { const b = el('button', { innerHTML: ic(t), title, onclick: fn }); b.setAttribute('aria-label', title); return b; };
+zm.append(zmB('minus', 'Уменьшить', () => pgZoom(pgZ() / 1.25)), zmN, zmB('plus', 'Увеличить', () => pgZoom(pgZ() * 1.25))); zmN.setAttribute('aria-haspopup', 'menu'); $('pgHave').append(zm);
 zmN.onclick = () => menu(zmN, [{ text: 'Вписать по ширине', fn: () => pgZoom('fit') }, ...[.25, .5, .75, 1, 1.5, 2].map((k) => ({ text: k * 100 + '%', fn: () => pgZoom(k) })), null, { text: 'Как в окне такой ширины', fn: () => pgZoom('flow') }], true);
 new ResizeObserver(() => pgFit()).observe(pgView);
 const pgWheel = (z, dy) => z * Math.exp(-clamp(dy, -60, 60) * .008);
@@ -57,7 +57,7 @@ function pgSel(e, quiet) {
   const d = pgDoc(); if (!d) return; for (const q of d.querySelectorAll('[data-nbs]')) q.removeAttribute('data-nbs'); PV.n = e ? +e.getAttribute('data-nb') : -1; pgPick.hidden = !e; if (!e) return; e.setAttribute('data-nbs', '');
   const tag = e.tagName.toLowerCase(), up = pgPar(e), inp = el('input', { placeholder: 'Что поменять здесь?', autocomplete: 'off' }); inp.setAttribute('aria-label', 'Что поменять в этом элементе');
   const row = el('div', { className: 'pr' }, el('b', { textContent: PN[tag] || 'Блок' }), el('span', { className: 'sp' })); if (pgInline(e)) row.append(el('button', { className: 'tb', textContent: 'Править текст', title: 'Или двойной клик по тексту', onclick: () => pgEdit(e) }));
-  if (up && !/^(BODY|HTML)$/.test(up.tagName)) row.append(ibBtn(svgI('M10 16V5M5 9.500l5-5 5 5'), 'Выделить блок целиком', () => pgSel(up)));
+  if (up && !/^(BODY|HTML)$/.test(up.tagName)) row.append(ibBtn(ic('up'), 'Выделить блок целиком', () => pgSel(up)));
   row.append(ibBtn(ic('trash'), 'Удалить элемент', () => { const s = PV.els[PV.n]; if (!s) return; pgSel(null); pgSave(PV.src.slice(0, s.a) + PV.src.slice(s.d), 'удаление'); tell('Удалил. Cmd+Z вернёт.'); }), ibBtn(ic('x'), 'Закрыть', () => pgSel(null)));
   const f = el('form', {}, inp, el('button', { className: 'dark', textContent: 'Ок' })); f.onsubmit = (q) => { q.preventDefault(); const v = inp.value.trim(); if (v) pgWords(e, v); }; pgPick.textContent = ''; pgPick.append(row, f); pgPlace(); if (!quiet && matchMedia('(pointer:fine)').matches) inp.focus({ preventScroll: true });
 }
@@ -76,7 +76,7 @@ function pgEdit(e) {
   e.onblur = () => end(true); e.onkeydown = (q) => { q.stopPropagation(); if (q.key === 'Escape') { q.preventDefault(); end(false); } else if (q.key === 'Enter') { q.preventDefault(); if (q.shiftKey) d.execCommand('insertLineBreak'); else end(true); } }; e.onpaste = (q) => { q.preventDefault(); d.execCommand('insertText', false, q.clipboardData.getData('text/plain')); };
 }
 $('pgFrame').addEventListener('load', () => {
-  const d = pgDoc(); if (!d?.body) return; PV.ed = null; d.head.append(Object.assign(d.createElement('style'), { textContent: '[data-nbh]{outline:2px solid rgba(47,60,255,.55)!important;outline-offset:1px}[data-nbs]{outline:2px solid #2f3cff!important;outline-offset:2px}[contenteditable]{cursor:text;outline:2px solid #ff5a36!important;outline-offset:3px}[data-nbw]{outline:2px dashed #ff5a36!important;outline-offset:3px}' }));
+  const d = pgDoc(); if (!d?.body) return; PV.ed = null; d.head.append(Object.assign(d.createElement('style'), { textContent: '[data-nbh]{outline:2px solid rgba(47,60,255,.55)!important;outline-offset:1px}[data-nbs]{outline:2px solid #0a84ff!important;outline-offset:2px}[contenteditable]{cursor:text;outline:2px solid #ff5a36!important;outline-offset:3px}[data-nbw]{outline:2px dashed #ff5a36!important;outline-offset:3px}' }));
   const near = (t) => t?.closest?.('[data-nb]'); let hv = null; const hov = (e) => { if (e === hv) return; hv?.removeAttribute('data-nbh'); hv = e; if (e && !/^(BODY|MAIN)$/.test(e.tagName)) e.setAttribute('data-nbh', ''); };
   d.addEventListener('mousemove', (e) => { if (PV.pick && !PV.ed && !PG.busy) hov(near(e.target)); }); d.documentElement.addEventListener('mouseleave', () => hov(null));
   d.addEventListener('pointerdown', () => { if (mNode) shut(); }); d.addEventListener('submit', (e) => e.preventDefault(), true);
@@ -89,7 +89,7 @@ $('pgFrame').addEventListener('load', () => {
 });
 pgView.addEventListener('scroll', () => pgPlace(), { passive: true });
 pgPick.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') pgSel(null); });
-const pgPk = el('button', { id: 'pgPk', className: 'ib', title: 'Править кликом: выбери элемент на странице', innerHTML: svgI('M4 3l12 6-5 1.500L8.500 16z'), onclick: () => { PV.pick = !PV.pick; pgPk.setAttribute('aria-pressed', PV.pick); if (!PV.pick) pgSel(null); } }); pgPk.setAttribute('aria-label', 'Править кликом'); pgPk.setAttribute('aria-pressed', 'true'); $('pgV').parentElement.after(pgPk);
+const pgPk = el('button', { id: 'pgPk', className: 'ib', title: 'Править кликом: выбери элемент на странице', innerHTML: ic('move'), onclick: () => { PV.pick = !PV.pick; pgPk.setAttribute('aria-pressed', PV.pick); if (!PV.pick) pgSel(null); } }); pgPk.setAttribute('aria-label', 'Править кликом'); pgPk.setAttribute('aria-pressed', 'true'); $('pgV').parentElement.after(pgPk);
 
 /* --- версии. Текущая страница лежит в page, остальные в hist, у каждой своё время и подпись. Переключение ничего не стирает --- */
 const VB = 'сборка', OUTR = ', собранная', pgBuild = (v) => v.why === VB || v.why === 'до пересборки';
@@ -101,7 +101,7 @@ function pgSave(h, why) { keep(); patch(new Set([cur]), (q) => pgNext(q, h, why)
 const pgList = (f) => [...(f.hist || []), ...(f.page ? [{ h: f.page, ts: f.pts || Date.now(), why: f.pwhy || VB, on: true }] : [])].sort((a, b) => a.ts - b.ts);
 function pgGoto(v) { if (!v || v.on) return; keep(); pgSel(null); patch(new Set([cur]), (q) => ({ page: v.h, pts: v.ts, pwhy: v.why, hist: [...(q.hist || []).filter((x) => x.ts !== v.ts || x.h !== v.h), { h: q.page, ts: q.pts || Date.now(), why: q.pwhy || VB }] })); pgDraw(); }
 const pgStep = (d) => { const l = pgList(by(cur)), k = l.findIndex((v) => v.on); pgGoto(l[k + d]); };
-const pgVs = el('div', { id: 'pgVs' }), pgVer = el('button', { id: 'pgVer', title: 'Все версии страницы' }), vPrev = ibBtn(svgI('M12 5l-5 5 5 5'), 'Предыдущая версия', () => pgStep(-1)), vNext = ibBtn(svgI('M8 5l5 5-5 5'), 'Следующая версия', () => pgStep(1));
+const pgVs = el('div', { id: 'pgVs' }), pgVer = el('button', { id: 'pgVer', title: 'Все версии страницы' }), vPrev = ibBtn(ic('prev'), 'Предыдущая версия', () => pgStep(-1)), vNext = ibBtn(ic('next'), 'Следующая версия', () => pgStep(1));
 pgVer.setAttribute('aria-haspopup', 'menu'); pgVs.append(vPrev, pgVer, vNext); $('pgRe').before(pgVs);
 pgVer.onclick = () => { const l = pgList(by(cur)), tm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); menu(pgVer, l.map((v, k) => ({ text: (k + 1) + '. ' + v.why + ', ' + tm(v.ts), key: v.on ? '✓' : '', fn: () => pgGoto(v) })).reverse()); };
 function pgSync() {

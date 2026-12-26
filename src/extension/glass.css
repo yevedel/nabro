@@ -1,0 +1,111 @@
+/* 0.22: вид интерфейса на компонентах Liquid Glass. Загружается последним. Само стекло рисует glass-ui.js, здесь размеры, скругления, текст и вид до первого кадра (или совсем без WebGL) */
+:root{--bg:#e4e7e9;--board:#e9ecee;--ink:#17181a;--mut:#5b6165;--soft:rgba(23,24,26,.07);--line:rgba(23,24,26,.1);--sel:#0a84ff;--hot:#ff5a36;--pill:999px;--gfb:rgba(255,255,255,.72)}
+svg.i,svg.ti{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+#app{padding:10px}.win,#refs{border-radius:16px}.win{background:#f6f7f8}.rz.se::after{right:5px;bottom:5px}
+button{border-radius:var(--pill)}button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.gn{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden;clip-path:inset(50%)}
+#mir{position:absolute;inset:0;width:100%;height:100%;filter:opacity(0);pointer-events:none}
+
+/* --- вид без стекла: запасной и до первого кадра --- */
+.hg,.head>.dd,.qn>.dd,.head>#fbBtn,.seg,#bar,#zoomer,#chat,#ctx,#penopt,#pgZoom,#pgVs,#shelfBtn,#say,#pgSay,#recPill,.plain,#pgBar .tb{background:var(--gfb)!important;border:0;box-shadow:0 0 0 .5px rgba(23,24,26,.12),0 2px 10px rgba(23,24,26,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink)}
+#cm,#pgAsk,#pgPick,.mn,dialog,#tourBar{background:rgba(255,255,255,.9)!important;border:0!important;box-shadow:0 0 0 .5px rgba(23,24,26,.12),0 20px 50px rgba(23,24,26,.18)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink)}
+html.glass .mn[data-glass-popup]:not([data-glass-off]){background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-glass-host][data-glass-ready]{background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* --- кнопки --- */
+.hot,.dark,.plain{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--pill)!important;font-weight:600;font-size:14px;white-space:nowrap}
+.hot{background:var(--hot);color:#16181a}.hot:hover{background:#ff6a48}.dark{background:#17181a!important;color:#fff!important}.dark:hover{background:#2b2d30!important}
+.hot:disabled,.dark:disabled,.plain:disabled{opacity:.4;cursor:default}
+.ib{border-radius:50%}.ib:hover,.hg button:hover,#pgVs button:hover{background:var(--soft)}
+.dark svg,.hot svg,.plain svg{width:16px;height:16px}
+
+/* --- шапки --- */
+.head{height:60px;padding:10px;gap:8px}
+#board>.head{position:absolute;inset:0 0 auto;z-index:4;pointer-events:none}#board>.head>*{pointer-events:auto}#board>.head>.sp{pointer-events:none}
+.hg{display:flex;align-items:center;height:40px;padding:4px;border-radius:var(--pill);flex:none}.hg:not(:has(>:not([hidden]):not(canvas))){display:none}
+.hg .ib,.hg .grip{width:32px;height:32px;border-radius:50%}.hg .grip{width:24px;color:var(--mut)}.hg svg{width:18px;height:18px}.hg .grip svg{width:9px;height:15px}
+.head .dd{height:40px;padding:0 12px 0 16px;gap:6px;border-radius:var(--pill);font-size:14px;font-weight:600}.head .dd:hover{background:none}.head .dd>svg.i:last-of-type{width:14px;height:14px;stroke-width:2;opacity:.6}
+#projBtn{padding-left:12px}#projBtn .pf{margin:0;width:17px;height:17px}#fbBtn{height:40px;padding:0 16px;border-radius:var(--pill)}#fbBtn:hover{background:none}
+.qn{gap:0}.qp svg{width:15px;height:15px}.qn:hover .qp,.qn:focus-within .qp{width:28px}.qi{height:40px;border-radius:var(--pill);border:1.5px solid var(--sel);padding:0 14px}
+#give{height:40px;padding:0 18px}
+
+/* --- вкладки --- */
+.seg,#sideSeg{height:40px;padding:4px;gap:2px;border-radius:var(--pill);flex:none;align-items:stretch}
+.seg button,#sideSeg button{position:relative;isolation:isolate;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:var(--pill);font-size:14px;font-weight:600;color:var(--mut);background:none!important;box-shadow:none!important}
+.seg button[aria-pressed=true]{color:var(--ink)}.seg button:hover{color:var(--ink)}
+[data-glass-highlight]{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(23,24,26,.085);pointer-events:none}
+[data-glass-moving] [data-glass-highlight]{opacity:0}
+html:not(.glass) :is(.seg button,#bar .t)[aria-pressed=true]{background:rgba(23,24,26,.1)!important}
+
+/* --- панели на артборде --- */
+#zoomer{top:64px;padding:4px;gap:0;border-radius:var(--pill);height:40px;align-items:center}#zoomer button{width:32px;height:32px;border-radius:50%}#zoomer svg{width:18px;height:18px;stroke-width:1.7}#zoomer i{margin:8px 4px}
+#bar{top:64px;padding:4px;gap:2px;border-radius:24px;overflow:visible}#bar.scr{overflow:hidden auto;scrollbar-width:none}#bar.h.scr{overflow:auto hidden}
+#bar .t,#bar #mic,#bar #chatBtn{position:relative;isolation:isolate;width:40px!important;height:40px;border-radius:50%;color:var(--ink);background:none}#bar .t:hover{background:none}#bar .t[aria-pressed=true]{background:none;color:var(--ink)}
+#bar svg.i{width:20px;height:20px}#bar .c{width:40px;height:18px}#bar.h .c{width:18px;height:40px}#bar .c svg{width:14px;height:14px}#bar #mic{background:var(--hot)}#bar #mic.on{background:var(--ink)}#bar i{background:var(--line)}
+#barGrip{width:40px;color:var(--mut)}#bar[data-drag]{box-shadow:none}
+#chat{border-radius:28px;padding:8px;border:0}#chat:focus-within{border:0}
+#askChip{height:40px;padding:0 16px;border-radius:var(--pill);background:rgba(10,132,255,.13);color:#0058b8}#askChip:hover{background:rgba(10,132,255,.2)}
+#sayIn{height:40px}#sendB{width:40px;height:40px;border-radius:50%}#sendB svg{width:20px;height:20px}#sayIn:not(:placeholder-shown)~#sendB{background:var(--sel)}
+#shelfBtn{height:40px;padding:0 18px;border-radius:var(--pill)}#shelfBtn:hover{background:none}
+#ctx,#penopt{border-radius:var(--pill);padding:4px;gap:0}#ctx button,#penopt button{height:32px;min-width:32px;padding:0 10px;border-radius:var(--pill);font-weight:500}#ctx button:has(>svg:only-child){padding:0;width:32px}
+#ctx button:hover,#penopt button:hover,label.col:hover{background:var(--soft)}#ctx button.on,#penopt [aria-pressed=true]{background:rgba(23,24,26,.12)}
+#ctx .fsz{background:var(--soft);color:var(--ink);border-radius:var(--pill)}#ctx .fsz:focus{outline-color:var(--sel);background:#fff}.sw{box-shadow:0 0 0 1px rgba(23,24,26,.2)}label.col{border-radius:50%}
+#say,#pgSay{color:var(--ink);border-radius:22px;padding:11px 18px;font-size:14px;font-weight:500}
+#recPill{padding:5px 5px 5px 16px}#recPill button{background:#e5484d;color:#fff}
+.pin{box-shadow:0 1px 4px rgba(23,24,26,.3)}.pin svg.i{width:14px;height:14px}
+#cm{border-radius:24px;padding:16px;gap:10px}#cm .cmB button{height:40px;padding:0 18px;border-radius:var(--pill)}#cm .cmR button{height:36px;border-radius:var(--pill);background:var(--soft)}#cm .cmM{min-height:24px}
+
+/* --- выпадающие списки --- */
+.mn{border-radius:24px!important;padding:6px;min-width:232px;overflow:visible!important;max-height:none;font-size:14px}.mn .ml0{max-height:min(520px,calc(100vh - 28px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:18px}
+.mn button{min-height:40px;padding:8px 14px;border-radius:16px;font-weight:500;gap:10px}.mn button:hover,.mn button:focus-visible{background:rgba(23,24,26,.08);outline:none}.mn .cap{padding:10px 14px 4px;font-size:12px;font-weight:600}.mn hr{margin:6px 14px}
+.mn .row button:last-child{width:40px}.mn input{height:40px;border-radius:16px;padding:0 14px;background:var(--soft)}.mn svg.i{width:18px;height:18px}
+.mn:not(.menu){pointer-events:none}.mn.alone{transform-origin:top left;animation:mnIn .22s cubic-bezier(.23,1,.32,1)}.mn.alone[data-side=top]{transform-origin:bottom left}.mn.alone[data-ending-style]{animation:mnOut .13s ease-out both}
+@keyframes mnIn{from{opacity:0;scale:.94}}@keyframes mnOut{to{opacity:0;scale:.97}}.rwpick button{border-radius:12px}
+
+/* --- диалоги --- */
+dialog,#cfg,#sz,#clip,#nm,#fbk,#gen,#lnk,#fb{border:0;border-radius:28px;overflow:visible}dialog:modal{position:fixed;inset:0;margin:auto}dialog::backdrop{background:rgba(23,24,26,.24)!important}
+dialog form{padding:24px!important;max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;scrollbar-width:thin}dialog h2{font-size:20px!important;letter-spacing:-.01em}
+dialog,dialog form{outline:0!important}dialog[open]{animation:dgIn .28s cubic-bezier(.23,1,.32,1)}dialog[open]::backdrop{animation:dgFade .2s ease-out}@keyframes dgIn{from{opacity:0;scale:.95}}@keyframes dgFade{from{opacity:0}}
+dialog :is(.dark,.plain){height:40px!important;padding:0 18px!important}#sz .pre button{height:36px;padding:0 14px}
+
+/* --- поля --- */
+:is(dialog,#cm,#pgNone,#pgForm,#pgAsk,#pgPick) :is(input:not([type=checkbox]):not([type=range]):not([type=color]),textarea){border:0!important;border-radius:16px!important;background:rgba(23,24,26,.06)!important;padding:10px 14px;box-shadow:inset 0 0 0 1px rgba(23,24,26,.07)}
+:is(dialog,#pgNone,#pgForm) input:not([type=checkbox]):not([type=range]):not([type=color]){height:44px!important}
+:is(dialog,#cm,#pgNone,#pgForm,#pgAsk,#pgPick) :is(input,textarea):focus-visible{outline:2px solid var(--sel)!important;outline-offset:0}
+.gsel,.grng{display:block;width:100%}.gsel>div:not([popover]){width:100%!important;gap:0}[data-glass-popup]{border:0;box-sizing:border-box}.gsel [role=option]{min-height:40px;border-radius:16px;font-size:14px}.gsel button[data-glass-host]{height:44px;padding:0 16px 0 18px;font-size:14px}.gchk{display:inline-flex;flex:none}#cm .gsel button[data-glass-host]{height:40px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* --- лоток --- */
+#cards{padding:4px 12px 14px}.card .pic{border-radius:16px}.card .pic .aa,.card .pic .cb{border-radius:var(--pill)}.card .tg{border-radius:12px}
+#flt{padding:0 12px 10px;gap:6px}#flt button{height:32px;padding:0 14px;font-weight:500}#sites button{height:40px;padding:0 16px}#lazy{height:44px;margin:6px 12px 12px;border-radius:var(--pill)!important}
+#sideSeg .ti{width:17px;height:17px}.chips button,.srcs a{border:0;background:var(--soft)}.chips button:hover{background:rgba(23,24,26,.12)}.m.me{border-radius:20px 20px 6px 20px}.m.refs,.m.setup{border-radius:20px}.quiz .opts button{border:0;border-radius:16px;background:var(--soft)}.quiz .opts button:hover:not(:disabled){background:rgba(23,24,26,.12)}
+.rwadd{border-radius:16px}.rwh{height:40px;padding:0 6px 0 14px}.rwh .ib{width:28px;height:28px}.rwh .ib svg{width:16px;height:16px}
+
+/* --- страница --- */
+#page,#md{padding-top:60px}#md{padding-top:84px}#pgBar{padding:2px 10px 8px;gap:8px}#pgBar .tb{height:40px;padding:0 16px;border-radius:var(--pill);font-weight:600}#pgBar .ib{width:40px;height:40px}#pgBar .ib[aria-pressed=true]{background:rgba(10,132,255,.14);color:#0058b8}#pgBar .ib svg{width:18px;height:18px}
+#pgVs{height:40px;padding:4px;border-radius:var(--pill)}#pgVs .ib{width:32px;height:32px}#pgVer{height:32px;padding:0 8px}
+#pgView,#pgCode,#pgWait{border-radius:18px;margin:0 10px}#pgZoom{height:40px;padding:4px;border-radius:var(--pill);gap:0;align-items:center;bottom:76px}#pgZoom button{height:32px;display:grid;place-items:center}#pgZoom svg{width:18px;height:18px}
+#pgForm{padding:10px}#pgForm .dark{height:44px}#pgAsk{border-radius:26px;padding:16px;border:0}#pgPick{border-radius:24px}.qb{border-radius:16px;min-height:40px;padding:8px 16px;background:var(--soft)}.qb:hover{box-shadow:none;background:rgba(23,24,26,.12)}#pgAsk .row button{height:40px;padding:0 18px;border-radius:var(--pill)}
+.qx svg{width:16px;height:16px}
+#recBtn svg{color:#e5484d;fill:#e5484d;stroke:#e5484d;scale:.72}#recBtn.on svg{animation:recB 1s infinite}
+dialog .plain{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}.gsel button[data-glass-host]{background:#fff;border:0}
+#cm .cmR:last-child{display:flex;flex-wrap:wrap}#cm .cmR:last-child button{flex:1 0 auto;padding:0 14px}
+#libT{align-self:flex-start;width:fit-content;max-width:100%;height:40px;padding:4px;gap:2px;border-radius:var(--pill);overflow:visible;margin:0 2px}#libT button,#libT [aria-pressed=true]{position:relative;isolation:isolate;height:32px;padding:0 14px;border-radius:var(--pill);background:none;color:var(--mut);font-size:14px;font-weight:600}#libT [aria-pressed=true]{color:var(--ink)}html:not(.glass) #libT{background:var(--soft)}html:not(.glass) #libT [aria-pressed=true]{background:#fff}
+.lc{border-radius:18px;padding:8px;border:0;box-shadow:0 0 0 1px var(--line)}.lc i{border-radius:12px}
+/* над тёмной картинкой стекло само становится тёмным, текст идёт за ним */
+[data-glass-tone=dark]{--ink:#fff;--mut:rgba(255,255,255,.8);--soft:rgba(255,255,255,.18);--line:rgba(255,255,255,.22);color:#fff!important}[data-glass-tone=dark] [data-glass-highlight]{background:rgba(255,255,255,.22)}
+[data-glass-tone=dark] :is(#sayIn,#askChip,textarea,input){color:#fff}[data-glass-tone=dark] ::placeholder{color:rgba(255,255,255,.75)!important}[data-glass-tone=dark] :is(#mic,.dark,.hot){--ink:#17181a}
+@media(prefers-reduced-transparency:reduce){:root{--gfb:#fff}#cm,#pgAsk,#pgPick,.mn,dialog,#tourBar{background:#fff!important}.hg,.head>.dd,.qn>.dd,.head>#fbBtn,.seg,#bar,#zoomer,#chat,#ctx,#penopt,#pgZoom,#pgVs,#shelfBtn,#say,#pgSay,#recPill,.plain,#pgBar .tb,#cm,#pgAsk,#pgPick,.mn,dialog,#tourBar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* тень и блик стекла выходят за край шапки: обычный hidden можно случайно прокрутить фокусом, clip нельзя */
+.win,#stage{overflow:clip}
+.seg button,#sideSeg button,#libT button{color:#43494c}[data-glass-tone=dark] button{color:rgba(255,255,255,.85)}
+#fbBtn>svg{display:none}
+/* --- телефон: показывается только та вкладка, куда можно перейти --- */
+@media(max-width:820px){
+#board>.head,#tray>.head{padding:10px 8px;gap:6px}#board>.head>.seg{padding:0;background:none!important}#board>.head .seg button{height:40px;padding:0 14px}
+#board>.head>.hg{display:none}#board>.head>.qn{flex:none}#board>.head>.qn:has(#frameBtn){flex:0 1 auto;min-width:0}#frameBtn{flex:0 1 auto;min-width:0}#frameBtn>span{overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:480px){#fbBtn{width:40px;padding:0!important;justify-content:center;display:inline-flex;align-items:center;margin-left:auto}#fbBtn>svg{display:block}#fbBtn>span{display:none}#give{padding:0 14px}#projBtn{padding:0 8px 0 12px}.head .dd{padding:0 10px 0 14px}#board>.head{gap:4px}}
+@media(max-width:820px){#board>.head .seg button[aria-pressed=true]{display:none!important}#board>.head .seg [data-glass-highlight]{display:none}}
+#tray.slim .head .dd{width:40px;padding:0;justify-content:center}#tray.slim #catBtn.on{width:auto;padding:0 12px}
+@media(max-width:480px){#tray.slim .head .dd{width:34px}}
