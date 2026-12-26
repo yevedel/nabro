@@ -2,7 +2,7 @@
 
 A design tool that lives next to the browser: save references from any site, try them on an artboard, sketch the page, and hand the result to Claude as a brief or a built page. Ships as a Chrome extension and as a single HTML file with the same editor.
 
-Version 0.21. Prototype stage: the feature set is being settled before the final UI design.
+Version 0.21.1. Prototype stage: the feature set is being settled before the final UI design.
 
 ## Try it
 
@@ -11,6 +11,8 @@ Version 0.21. Prototype stage: the feature set is being settled before the final
 - Press "Show me on a live example, 1 minute" in the empty shelf for a playable tour.
 
 Chat, page builds and feedback parsing need a Claude API key (Settings, then "Check the key"). Image generation needs an OpenAI key. Keys stay in the browser.
+
+Updating the extension: replace the files in the same folder and press reload on its card. Chrome ties saved work to the folder path, so a copy in another folder starts empty, and removing the extension deletes its work. "History and copies" in the project menu downloads a project as a file.
 
 ## What is inside
 
@@ -27,6 +29,7 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 - `src/more.js` holds everything added since. `src/patch2.py` applies replacements to `base/` and appends `more.js`.
 - `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`. `src/glass.js` draws the glass on floating parts (refraction in Chromium, blur elsewhere).
 - `src/web.js` imports a live page: opens it in its own window at 1440 (390 on a mobile artboard), and `src/extension/page.js` reads it into layers there. `tests/t35.py` runs the whole path in the real extension.
+- `src/save.js` replaces the storage lines of `base/app.js`: full record plus a small journal of what changed since it (a closing tab has no time to write megabytes), several windows, history, deleted projects, a `.nabro` file copy. `tests/t36.py` and `tests/journal.test.mjs` cover it.
 - `src/extension/` is the Russian extension. `app.js`, `app.html` and `app.css` there are generated; `grab.js`, `bg.js`, `more.css` and `manifest.json` are edited by hand.
 - `src/build_html.py` makes the single-file build, `src/en.py` translates both builds to English.
 - `dist/` is the English build that gets shared.
