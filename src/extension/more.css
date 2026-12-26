@@ -192,7 +192,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #clip .row{display:flex;align-items:center;gap:8px}#clipI{margin-right:auto;font-weight:600;font-variant-numeric:tabular-nums}
 #clip .row button{height:38px;padding:0 16px;border-radius:10px;font-weight:600}#clip .plain{background:var(--soft)}#clip .dark{background:var(--ink);color:#fff}
 .card .pic.clip{position:relative}.card .pic .cb{position:absolute;left:6px;bottom:6px;background:rgba(22,24,26,.78);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;pointer-events:none}
-#rotH{position:absolute;z-index:3;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #2f3cff;box-sizing:border-box;cursor:grab;touch-action:none;box-shadow:0 1px 4px rgba(22,24,26,.25)}
+#rotH{position:absolute;z-index:3;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #0a84ff;box-sizing:border-box;cursor:grab;touch-action:none;box-shadow:0 1px 4px rgba(22,24,26,.25)}
 #rotH[hidden]{display:none}#rotH:active{cursor:grabbing;background:#2f3cff}
 #rotH::before{content:"";position:absolute;inset:-9px}
 #ctx .deg{margin-left:-2px;margin-right:4px;opacity:.7}
@@ -351,11 +351,6 @@ body.rsz iframe{pointer-events:none}body.rsz{user-select:none;-webkit-user-selec
 /* 0.18: файлы проекта */
 .qdocs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:none}.qf{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 2px 0 10px;border-radius:8px;background:var(--soft);font-size:13px;font-weight:600;max-width:240px}.qf>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qf button{width:24px;height:24px;flex:none;color:var(--mut);border-radius:6px}.qf button:hover{background:var(--line);color:var(--ink)}
 .qadd{height:28px;padding:0 10px;border:1px dashed #98a1a3;border-radius:8px;font-size:13px;font-weight:600;color:var(--mut)}.qadd:hover{color:var(--ink);border-color:var(--ink)}.qe{margin:0;font-size:14px;line-height:1.4;color:var(--mut)}
-/* 0.19: стекло. Плотность подобрана так, чтобы текст читался и над чёрной картинкой */
-#bar,#zoomer,#pgZoom,#shelfBtn{--gt:.46;--gb:1.5px}#chat,#pgAsk,#pgPick,#cm,.menu{--gt:.76;--gb:16px;--mut:#3f4547}#chat{--gb:4px}
-#bar,#zoomer,#pgZoom,#shelfBtn,#chat,#pgAsk,#pgPick,#cm,.menu{background:rgba(255,255,255,var(--gt));border:0;-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(var(--gb)) var(--gl,blur(10px)) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 1.5px 1.5px 1px -.5px #fff,inset -1.5px -1.5px 1px -.5px rgba(255,255,255,.9),0 0 0 .5px rgba(22,24,26,.16),0 2px 6px rgba(22,24,26,.1),0 10px 30px rgba(22,24,26,.18)}
-#chat input::placeholder,#pgAsk ::placeholder,#pgPick ::placeholder,#cm ::placeholder{color:#565d5f}
-@media(prefers-reduced-transparency:reduce){#bar,#zoomer,#pgZoom,#shelfBtn,#chat,#pgAsk,#pgPick,#cm,.menu{--gt:1;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* 0.20: связь с Claude Code */
 #lnk{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(22,24,26,.35);color:var(--ink)}#lnk::backdrop{background:rgba(22,24,26,.45)}#lnk form{display:flex;flex-direction:column;gap:12px;padding:20px;box-sizing:border-box;max-height:calc(100vh - 48px);overflow:auto}#lnk h2,#lnk p{margin:0}#lnk h2{font-size:18px}#lnk p,#lnk ol{font-size:14px;line-height:1.45}#lnk .fine{color:var(--mut);font-size:13px}
 #lnk ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}.lkc{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.lkc code{flex:1;min-width:0;max-height:76px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--soft);font:12px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}

@@ -2,6 +2,7 @@
 import os; ROOT=os.path.dirname(os.path.abspath(__file__))+'/'
 B=ROOT+'base/'; O=ROOT+'extension/'
 s=open(B+'app.js',encoding='utf8').read()
+s=s.replace('/*ICONS*/',open(ROOT+'icons.js',encoding='utf8').read().rstrip())
 def r(a,b,n=1):
     global s
     assert s.count(a)==n,(a[:60],s.count(a)); s=s.replace(a,b)
@@ -61,7 +62,7 @@ r("if (one && one.t === 'text') b(styleName(one), 'Стиль текста: H1, 
 r("const c = (l.find((i) => i.t !== 'img') || {}).fill || '#c9cfd0', inp","const c = (l.find((i) => i.t !== 'img') || {}).fill || (l[0].t === 'frame' ? '#ffffff' : l[0].t === 'text' ? '#16181a' : '#c9cfd0'), inp")
 r("ctxB.append(el('label', { className: 'col', title: 'Цвет' }, s, inp));","ctxB.append(el('label', { className: 'col', title: one && one.t === 'frame' ? 'Цвет артборда' : 'Цвет' }, s, inp));")
 r("    b(ic('chat'), 'Комментарий для Claude (N)', () => cmOpen());\n    b(ic('dup'), 'Дублировать (Cmd+D)', dup);\n    b(ic('trash'), 'Удалить', del);","    if (one && one.t === 'frame') b('Размер', 'Название и размер артборда', () => { cur = one.id; sizeDlg(); });\n    b(ic('chat'), 'Комментарий для Claude (N)', () => cmOpen());\n    if (!(one && one.t === 'frame')) { b(ic('dup'), 'Дублировать (Cmd+D)', dup); b(ic('trash'), 'Удалить', del); }")
-r("ctxB.style.top = (y > 54 ? y - 50 : Math.min(y + bb.h * view.z + 12, stage.clientHeight - 130)) + 'px';","ctxB.style.top = (l.length === 1 && l[0].t === 'frame' ? (y > 84 ? y - 74 : y + 10) : y > 54 ? y - 50 : Math.min(y + bb.h * view.z + 12, stage.clientHeight - 130)) + 'px';")
+r("ctxB.style.top = (y > TOPY + 50 ? y - 50 : Math.min(y + bb.h * view.z + 40, stage.clientHeight - 130)) + 'px';","ctxB.style.top = (l.length === 1 && l[0].t === 'frame' ? (y > TOPY + 80 ? y - 74 : y + 10) : y > TOPY + 50 ? y - 50 : Math.min(y + bb.h * view.z + 40, stage.clientHeight - 130)) + 'px';")
 r("font-weight=\"${wt(i)}\" fill=","font-weight=\"${wt(i)}\"${i.it ? ' font-style=\"italic\"' : ''} fill=")
 r("const measure = (i) => { mc.font = `${wt(i)} ${i.fs}px ${fam(i)}`;","const measure = (i) => { mc.font = `${i.it ? 'italic ' : ''}${wt(i)} ${i.fs}px ${fam(i)}`;")
 r("font:${n.t === 'text' ? wt(n) : 400} ${fs * view.z}px","font:${n.it ? 'italic ' : ''}${n.t === 'text' ? wt(n) : 400} ${fs * view.z}px")
@@ -78,7 +79,7 @@ r("{ text: `Скачать ${n}.md`, fn:","...(clipsOf(by(cur)).length ? [{ text
 # 0.11: поворот, модель в меню сборки
 r("    if (!r.i || r.i.x !== i.x || r.i.y !== i.y) r.g.setAttribute('transform', `translate(${i.x} ${i.y})`);","    if (!r.i || r.i.x !== i.x || r.i.y !== i.y || r.i.rot !== i.rot || r.i.w !== i.w || r.i.h !== i.h) r.g.setAttribute('transform', `translate(${i.x} ${i.y})` + (i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''));")
 r("transform=\"translate(${i.x} ${i.y})\">${inner(i)}</g></g>`; })","transform=\"translate(${i.x} ${i.y})${i.rot ? ` rotate(${i.rot} ${i.w / 2} ${i.h / 2})` : ''}\">${inner(i)}</g></g>`; })")
-r("fill=\"none\" stroke=\"#2f3cff\" stroke-width=\"${w}\"/>`; };","fill=\"none\" stroke=\"#2f3cff\" stroke-width=\"${w}\"${b.rot ? ` transform=\"rotate(${b.rot} ${x + b.w * view.z / 2} ${y + b.h * view.z / 2})\"` : ''}/>`; };")
+r("fill=\"none\" stroke=\"#0a84ff\" stroke-width=\"${w}\"/>`; };","fill=\"none\" stroke=\"#0a84ff\" stroke-width=\"${w}\"${b.rot ? ` transform=\"rotate(${b.rot} ${x + b.w * view.z / 2} ${y + b.h * view.z / 2})\"` : ''}/>`; };")
 r("    o += bx(b, 1.5);\n    const c = { nw:","    const rt = l.length === 1 && l[0].rot ? l[0].rot : 0; if (rt) o += `<g transform=\"rotate(${rt} ${x + w / 2} ${y + h / 2})\">`;\n    o += bx(b, 1.5);\n    const c = { nw:")
 r("-resize\"/>`;\n  }\n  for (const g of guides)","-resize\"/>`;\n    if (rt) o += '</g>';\n  }\n  for (const g of guides)")
 r("const b = d.b, k = d.h; let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h;","const b = d.b, k = d.h; let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h; const rot1 = d.l.size === 1 ? ([...d.l.values()][0].rot || 0) : 0; if (rot1) { const a = -rot1 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); [dx, dy] = [dx * c - dy * s, dx * s + dy * c]; }")
@@ -135,7 +136,7 @@ r("i.t === 'text' && !i.bk)","i.t === 'text' && !i.bk && !i.web)")
 r("  if (/^<svg[\\s>]/i.test(sv)","  if (webUrl(sv)) { e.preventDefault(); return webPaste(sv); }\n  if (/^<svg[\\s>]/i.test(sv)")
 r("viewBox=\"${b.x - g} ${b.y - g} ${b.w + g * 2} ${b.h + g * 2}\">` + (g ?","viewBox=\"${b.x - g} ${b.y - g} ${b.w + g * 2} ${b.h + g * 2}\">` + webCss(fs) + (g ?")
 r("stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY));","stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY)); webAim(hit(q) ? q : null);")
-s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js','glass.js','link.js','web.js'))+'}\n'
+s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js','link.js','web.js','glass.js'))+'}\n'
 r("Начни собирать, бриф сложится сам.\\n') + body","Начни собирать, бриф сложится сам.\\n') + sec('Контекст проекта', ctxLines()) + body")
 r("l.filter((q) => q.t === 'img' && !q.bk)) { if (n >= 8)","l.filter((q) => q.t === 'img' && !q.bk && (!q.web || q.nw))) { if (n >= 8)")
 r("lit?.classList.add('over'); } return z; };","lit?.classList.add('over'); } webAim(z === stage ? { clientX: p.x, clientY: p.y } : null); return z; };")
@@ -171,5 +172,8 @@ r('<option value="claude-opus-5-6">Opus 5.6, самый умный</option>','<o
 r('<label>Язык голоса<select id="cLang">','<label>Ключ OpenAI для картинок и голоса<input id="cOai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><small>Нужен для картинок в пустых блоках и для голоса там, где браузер сам не распознаёт речь. Оплачивается в OpenAI.</small></label>\n<label>Модель картинок<input id="cImg" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare"></label>\n<label>Язык голоса<select id="cLang">')
 r('<label>Ключ Claude API<input id="cKey"','<label>Код доступа тестера<input id="cCode" type="text" autocomplete="off" spellcheck="false" placeholder="Код от автора"><small>Если автор дал тебе код, ключи ниже не нужны: чат, сборка страниц и картинки пойдут через общий доступ.</small></label><label>Ключ Claude API<input id="cKey"')
 r('<label>Модель<select id="cModel">','<div class="row tst"><button type="button" id="cTest" class="plain">Проверить доступ</button><span id="cTestS" role="status"></span></div><label>Workspace ID<input id="cWs" type="text" autocomplete="off" spellcheck="false" placeholder="wrkspc_..."><small>Нужен, только если ключ выпущен на всю организацию. ID есть в Claude Console, раздел Workspaces.</small></label><label>Модель<select id="cModel">')
+r('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="glass-ui.css">\n<link rel="stylesheet" href="app.css">')
+r('<link rel="stylesheet" href="more.css">','<link rel="stylesheet" href="more.css">\n<link rel="stylesheet" href="glass.css">')
+r('<script src="app.js"></script>','<script src="glass-ui.js"></script>\n<script src="app.js"></script>')
 open(O+'app.html','w',encoding='utf8').write(s)
 import shutil; shutil.copy(B+'app.css',O+'app.css')

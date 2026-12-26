@@ -5,16 +5,11 @@ const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.round;
 const star = (n, r) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, q = i % 2 ? r : .5; return [.5 + q * Math.cos(a), .5 + q * Math.sin(a)]; });
-const P = {
-  move: 'M4 3l12.5 6-5.3 1.8L9 16.500z', slot: 'M3 4h14v12H3zM3 4l14 12M17 4L3 16', rect: 'M4 4h12v12H4z', ellipse: 'M10 3.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 1 0 0-13',
-  line: 'M4 16L16 4', arrow: 'M4 16L16 4M9 4h7v7', poly: 'M10 3.500l7.500 13h-15z', star: 'M10 3l2.100 4.700 5.100.5-3.900 3.400 1.200 5-4.500-2.700-4.500 2.700 1.200-5-3.900-3.400 5.100-.5z',
-  img: 'M3 4h14v12H3zM3 13.500l4-4 4 4 2.500-2.500 3.500 3.500M13 7.500h.01', pen: 'M13.500 3.500l3 3L7 16l-4 1 1-4z', text: 'M4 6V4h12v2M10 4v12M8 16h4',
-  mic: 'M10 2.500a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0V5A2.500 2.500 0 0 0 10 2.500zM4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v3', chat: 'M3 4h14v9.500H9L5.500 17v-3.500H3z',
-  plus: 'M10 4v12M4 10h12', x: 'M5 5l10 10M15 5L5 15', caret: 'M5 8l5 5 5-5', trash: 'M4 6h12M8 6V4h4v2M5.500 6l.8 10.500h7.400L14.500 6', dup: 'M7 7h9.500v9.500H7zM13 7V3.500H3.500V13H7',
-  crop: 'M6 2v12h12M2 6h12v12', tab: 'M2.500 5h15v11h-15zM2.500 8.500h15M8 5v3.500', link: 'M8.500 11.500l3-3M7 9L5 11a3 3 0 0 0 4 4l2-2M13 11l2-2a3 3 0 0 0-4-4L9 7', phone: 'M6 2.500h8v15H6zM9 15h2', out: 'M11 3.500h5.500V9M16.500 3.500L9 11M8 4H3.500v12.500H16V12', wand: 'M4 16l8-8M13 3v3M11.500 4.500h3M16 8v2M15 9h2M7 4v2M6 5h2'
-};
-const ic = (n) => `<svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+/*ICONS*/
+const ic = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const GRIP = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="3" r="1.500"/><circle cx="8" cy="3" r="1.500"/><circle cx="2" cy="8" r="1.500"/><circle cx="8" cy="8" r="1.500"/><circle cx="2" cy="13" r="1.500"/><circle cx="8" cy="13" r="1.500"/></svg>';
+// Стекло: компоненты Liquid Glass из glass-ui.js. TOPY это высота шапки, которая лежит над артбордом
+const NBG = globalThis.NBG, GLS = !!NBG?.on, TOPY = 60;
 const FONT = 'Onest, system-ui, sans-serif';
 const NAMES = { slot: 'Блок', rect: 'Прямоугольник', ellipse: 'Круг', line: 'Линия', arrow: 'Стрелка', poly: 'Треугольник', star: 'Звезда', pen: 'Карандаш', text: 'Текст', img: 'Картинка', fig: 'Блок из Figma' };
 const KEYS = { move: 'V', slot: 'F', rect: 'R', ellipse: 'O', line: 'L', arrow: '⇧L', pen: 'P', text: 'T' };
@@ -102,7 +97,7 @@ function over() {
   for (const i of frames()) { const [x, y] = scr(i.x, i.y); o += `<text class="fl${sel.has(i.id) ? ' on' : ''}" data-frame="${i.id}" x="${x}" y="${y - 9}">${esc(i.name)}</text>`; }
   const l = selItems();
   if (l.length) {
-    const bx = (b, w) => { const [x, y] = scr(b.x, b.y); return `<rect x="${x}" y="${y}" width="${b.w * view.z}" height="${b.h * view.z}" fill="none" stroke="#2f3cff" stroke-width="${w}"/>`; };
+    const bx = (b, w) => { const [x, y] = scr(b.x, b.y); return `<rect x="${x}" y="${y}" width="${b.w * view.z}" height="${b.h * view.z}" fill="none" stroke="#0a84ff" stroke-width="${w}"/>`; };
     if (l.length > 1) o += l.map((i) => bx(i, 1)).join('');
     const b = bbox(l), [x, y] = scr(b.x, b.y), w = b.w * view.z, h = b.h * view.z;
     o += bx(b, 1.5);
@@ -110,14 +105,14 @@ function over() {
     if (!editing) for (const k in c) if (k.length === 2 || (l[0].t !== 'text' && (k === 'n' || k === 's' ? w : h) > 40)) o += `<rect class="h" data-h="${k}" x="${x + c[k][0] * w - 5}" y="${y + c[k][1] * h - 5}" width="10" height="10" rx="2" style="cursor:${{ nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw', n: 'ns', s: 'ns', e: 'ew', w: 'ew' }[k]}-resize"/>`;
   }
   for (const g of guides) { const [x, y] = scr(g.x ?? 0, g.y ?? 0); o += g.x != null ? `<path d="M${x} 0V4000" stroke="#ff2d78"/>` : `<path d="M0 ${y}H6000" stroke="#ff2d78"/>`; }
-  if (marq) { const [x, y] = scr(marq.x, marq.y); o += `<rect x="${x}" y="${y}" width="${marq.w * view.z}" height="${marq.h * view.z}" fill="rgba(47,60,255,.1)" stroke="#2f3cff"/>`; }
+  if (marq) { const [x, y] = scr(marq.x, marq.y); o += `<rect x="${x}" y="${y}" width="${marq.w * view.z}" height="${marq.h * view.z}" fill="rgba(10,132,255,.1)" stroke="#0a84ff"/>`; }
   if (live) { const [x, y] = scr(live.x, live.y); o += `<g transform="translate(${x} ${y}) scale(${view.z})">${inner(live)}</g>`; }
   ui.innerHTML = o;
   ctx(l);
 }
 function fit(id) {
   const f = by(id || cur), r = stage.getBoundingClientRect(); if (!r.width) return;
-  const z = clamp(f.m ? Math.min((r.width - 72) / f.w, (r.height - 130) / 844) : (r.width - (PANEL ? 24 : 72)) / f.w, .05, 1); view = { z, x: (r.width - f.w * z) / 2 - f.x * z, y: 40 - f.y * z }; over();
+  const z = clamp(f.m ? Math.min((r.width - 72) / f.w, (r.height - TOPY - 90) / 844) : (r.width - (PANEL ? 24 : 72)) / f.w, .05, 1); view = { z, x: (r.width - f.w * z) / 2 - f.x * z, y: TOPY + 28 - f.y * z }; over();
 }
 const zoom = (k, x, y) => { const z = clamp(view.z * k, .05, 8), q = z / view.z; view = { z, x: x - (x - view.x) * q, y: y - (y - view.y) * q }; over(); };
 
@@ -150,7 +145,7 @@ function ctx(l) {
   }
   const bb = bbox(l), [x, y] = scr(bb.x, bb.y), W = stage.clientWidth, w = ctxB.offsetWidth;
   ctxB.style.left = clamp(x + bb.w * view.z / 2 - w / 2, 8, Math.max(8, W - w - 8)) + 'px';
-  ctxB.style.top = (y > 54 ? y - 50 : Math.min(y + bb.h * view.z + 12, stage.clientHeight - 130)) + 'px';
+  ctxB.style.top = (y > TOPY + 50 ? y - 50 : Math.min(y + bb.h * view.z + 40, stage.clientHeight - 130)) + 'px';
 }
 
 /* действия */
@@ -170,7 +165,9 @@ const slug = (s) => s.toLowerCase().trim().replace(/[^a-zа-яё0-9]+/gi, '-').r
 
 /* нижняя панель */
 function bar() {
-  const b = $('bar'); b.textContent = '';
+  const b = $('bar'), key = shape + !!rec;
+  if (b.dataset.k === key) for (const n of b.querySelectorAll('[data-tool]')) n.setAttribute('aria-pressed', tool === n.dataset.tool); else {
+  b.dataset.k = key; b.textContent = '';
   const t = (id, title) => { const n = el('button', { className: 't', innerHTML: ic(id), title: title + (KEYS[id] ? ' (' + KEYS[id] + ')' : ''), onclick: () => setTool(id) }); n.setAttribute('aria-label', title); n.setAttribute('aria-pressed', tool === id); n.dataset.tool = id; b.append(n); };
   t('move', 'Выбрать'); t('slot', 'Блок под референс'); t(shape, NAMES[shape]);
   const c = el('button', { className: 'c', innerHTML: ic('caret'), title: 'Другие фигуры', id: 'shapes', onclick: () => menu(c, ['rect', 'line', 'arrow', 'ellipse', 'poly', 'star'].map((k) => ({ icon: k, text: NAMES[k], key: KEYS[k], fn: () => setTool(k) })).concat({ icon: 'img', text: 'Картинка с компьютера', fn: () => pickImg(null) }), true) });
@@ -178,10 +175,11 @@ function bar() {
   t('pen', 'Карандаш'); t('text', 'Текст'); b.append(el('i'));
   const m = el('button', { id: 'mic', innerHTML: ic('mic'), title: 'Надиктовать (M)', onclick: mic }); m.setAttribute('aria-label', 'Надиктовать'); m.classList.toggle('on', !!rec); b.append(m);
   const h = el('button', { className: 't', innerHTML: ic('chat'), title: 'Написать', id: 'chatBtn', onclick: () => ($('chat').hidden ? openChat() : closeChat()) }); h.setAttribute('aria-label', 'Написать'); b.append(h);
+  }
   const p = $('penopt'); p.hidden = tool !== 'pen'; p.textContent = '';
   if (tool === 'pen') {
     for (const k of ['#16181a', '#ff5a36', '#2f3cff', '#ffffff']) { const s = el('span', { className: 'sw' }); s.style.background = k; const n = el('button', { title: 'Цвет', onclick: () => { pen.c = k; bar(); } }, s); n.setAttribute('aria-label', 'Цвет ' + k); n.setAttribute('aria-pressed', pen.c === k); p.append(n); }
-    for (const w of [2, 4, 10]) { const s = el('span'); s.style.cssText = `width:16px;height:${Math.max(2, w * .7)}px;border-radius:5px;background:#fff`; const n = el('button', { title: 'Толщина ' + w, onclick: () => { pen.w = w; bar(); } }, s); n.setAttribute('aria-label', 'Толщина ' + w); n.setAttribute('aria-pressed', pen.w === w); p.append(n); }
+    for (const w of [2, 4, 10]) { const s = el('span'); s.style.cssText = `width:16px;height:${Math.max(2, w * .7)}px;border-radius:5px;background:currentColor`; const n = el('button', { title: 'Толщина ' + w, onclick: () => { pen.w = w; bar(); } }, s); n.setAttribute('aria-label', 'Толщина ' + w); n.setAttribute('aria-pressed', pen.w === w); p.append(n); }
     const n = el('button', { innerHTML: ic('wand') + 'Выравнивать', title: 'Нарисованный от руки прямоугольник станет блоком, круг кругом, линия линией', onclick: () => { pen.fix = !pen.fix; bar(); } }); n.setAttribute('aria-pressed', pen.fix); p.append(n);
   }
   stage.style.cursor = space ? 'grab' : tool === 'move' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
@@ -189,21 +187,22 @@ function bar() {
 
 /* меню */
 let mNode = null, mFrom = null;
-const shut = () => { if (mNode) { mNode.remove(); mNode = null; mFrom.setAttribute('aria-expanded', 'false'); } };
+const shut = () => { if (mNode) { const n = mNode; mNode = null; mFrom.setAttribute('aria-expanded', 'false'); n.classList.remove('menu'); n.setAttribute('aria-hidden', 'true'); if (GLS) NBG.menuShut(n); else n.remove(); } };
 function menu(from, items, up) {
   const was = mFrom === from && mNode; shut(); if (was) return;
-  mFrom = from; from.setAttribute('aria-expanded', 'true'); mNode = el('div', { className: 'menu' });
+  mFrom = from; from.setAttribute('aria-expanded', 'true'); mNode = el('div', { className: 'mn menu' }); const L = el('div', { className: 'ml0' }); L.dataset.glassList = ''; mNode.append(L);
   for (const i of items) {
-    if (!i) { mNode.append(el('hr')); continue; }
-    if (i.cap) { mNode.append(el('div', { className: 'cap', textContent: i.cap })); continue; }
-    if (i.input) { const n = el('input', { placeholder: i.input, value: i.value || '' }); n.setAttribute('aria-label', i.input); n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && n.value.trim()) { shut(); i.fn(n.value.trim()); } if (e.key === 'Escape') shut(); }; mNode.append(n); continue; }
+    if (!i) { L.append(el('hr')); continue; }
+    if (i.cap) { L.append(el('div', { className: 'cap', textContent: i.cap })); continue; }
+    if (i.input) { const n = el('input', { placeholder: i.input, value: i.value || '' }); n.setAttribute('aria-label', i.input); n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && n.value.trim()) { shut(); i.fn(n.value.trim()); } if (e.key === 'Escape') shut(); }; L.append(n); continue; }
     const b = el('button', { onclick: () => { shut(); i.fn(); } }); if (i.icon) b.innerHTML = ic(i.icon); b.append(el('span', { textContent: i.text })); if (i.key) b.append(el('kbd', { textContent: i.key }));
-    if (i.x) { const x = el('button', { innerHTML: ic(i.xi || 'x'), title: i.xt, onclick: () => { shut(); i.x(); } }); x.setAttribute('aria-label', i.xt); mNode.append(el('div', { className: 'row' }, b, x)); } else mNode.append(b);
+    if (i.x) { const x = el('button', { innerHTML: ic(i.xi || 'x'), title: i.xt, onclick: () => { shut(); i.x(); } }); x.setAttribute('aria-label', i.xt); L.append(el('div', { className: 'row' }, b, x)); } else L.append(b);
   }
-  document.body.append(mNode);
-  const r = from.getBoundingClientRect(), m = mNode.getBoundingClientRect();
+  [...L.children].forEach((n, k) => { n.dataset.glassItem = ''; n.style.setProperty('--glass-i', k); }); document.body.append(mNode);
+  const r = from.getBoundingClientRect(), m = { width: mNode.offsetWidth, height: mNode.offsetHeight }, gap = from.closest('[data-glass-anchor]') ? 12 : 8, above = up || r.bottom + m.height + gap > innerHeight - 8;
+  const side2 = from.closest('#bar:not(.h)')?.getBoundingClientRect(); if (side2) { mNode.style.left = (side2.left > m.width + 16 ? side2.left - m.width - 8 : side2.right + 8) + 'px'; mNode.style.top = clamp(r.top - 8, 8, Math.max(8, innerHeight - m.height - 8)) + 'px'; if (GLS) NBG.menuOpen(from, mNode, false); return; }
   mNode.style.left = clamp(r.left, 8, innerWidth - m.width - 8) + 'px';
-  mNode.style.top = clamp(up || r.bottom + m.height > innerHeight ? r.top - m.height - 8 : r.bottom + 4, 8, Math.max(8, innerHeight - m.height - 8)) + 'px';
+  mNode.style.top = clamp(above ? r.top - m.height - gap : r.bottom + gap, 8, Math.max(8, innerHeight - m.height - 8)) + 'px'; if (GLS) NBG.menuOpen(from, mNode, above);
 }
 addEventListener('pointerdown', (e) => { if (mNode && !mNode.contains(e.target) && !mFrom.contains(e.target)) shut(); }, true);
 $('frameBtn').onclick = () => menu($('frameBtn'), [

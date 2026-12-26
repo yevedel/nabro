@@ -1,27 +1,45 @@
 
-// Стекло на плавающих частях. Преломление рисует SVG фильтр по карте, посчитанной под размер элемента; умеет его только Chromium, остальным остаётся размытие из CSS
-const GL = { n: 0, svg: null, on: /Chrom(e|ium)\//.test(navigator.userAgent) && !matchMedia('(prefers-reduced-transparency: reduce)').matches, maps: new Map(), ids: {}, css: null }, GLASS = '#bar,#zoomer,#chat,#pgAsk,#pgZoom,#pgPick,#cm,#shelfBtn,.menu';
-// Красный и зелёный канал хранят, куда сдвинуть пиксель: у края сильно внутрь, дальше кромки не сдвигать
-function glMap(w, h, r) {
-  const key = w + 'x' + h + 'x' + r; if (GL.maps.has(key)) return GL.maps.get(key); const c = el('canvas', { width: w, height: h }), x = c.getContext('2d'), d = x.createImageData(w, h), a = d.data, rim = Math.min(18, w / 2, h / 2);
-  for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p += 4) {
-    const px = i + .5 - w / 2, py = j + .5 - h / 2, qx = Math.abs(px) - w / 2 + r, qy = Math.abs(py) - h / 2 + r, out = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)), deep = r - out - Math.min(Math.max(qx, qy), 0); let nx = 0, ny = 0;
-    if (deep < rim) { const t = 1 - Math.max(deep, 0) / rim, m = t ** 1.8; if (out > 0) { nx = Math.max(qx, 0) / out * m; ny = Math.max(qy, 0) / out * m; } else if (qx > qy) nx = m; else ny = m; }
-    a[p] = 128 - Math.sign(px) * nx * 127; a[p + 1] = 128 - Math.sign(py) * ny * 127; a[p + 2] = 128; a[p + 3] = 255;
+/* ===================== 0.22: стекло. Материал, линза, выпадающие списки и элементы форм берутся из Liquid Glass (src/glass), здесь только решается, что им становится ===================== */
+if (GLS) document.documentElement.classList.add('glass');
+/* иконки в шапках собираются в одну стеклянную группу */
+for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for (let n = h.firstElementChild; n; n = n.nextElementSibling) {
+  if (!n.matches('.ib, .grip')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip')) g.append(g.nextElementSibling); n = g;
+}
+/* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
+if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }
+const GLK = [['#zoomer, #chat, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
+const GLA = '#projBtn, #frameBtn, #skillBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #bar, #libT';
+function glAdd(root) {
+  const all = (q, fn) => { if (root.matches?.(q)) fn(root); root.querySelectorAll?.(q).forEach(fn); };
+  all(GLA, (n) => NBG.anchor(n, false)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
+}
+if (GLS) {
+  document.querySelectorAll('dialog').forEach((d) => { d.dataset.glassSkip = ''; }); $('svg').dataset.glassSkip = ''; $('ui').dataset.glassSkip = ''; $('pins').dataset.glassSkip = '';
+  glAdd(document.body);
+  new MutationObserver((l) => { let gone = false; for (const m of l) { if (m.target instanceof SVGElement) continue; for (const n of m.addedNodes) if (n instanceof HTMLElement && !(n instanceof HTMLCanvasElement) && n.isConnected) glAdd(n); gone = gone || m.removedNodes.length > 0; } if (gone) setTimeout(() => { for (const h of [...NBG.hosts()]) if (!h.isConnected) NBG.drop(h); }, 0); }).observe(document.body, { childList: true, subtree: true });
+}
+/* Библиотека снимает фон под стеклом с разметки, а доску из большого SVG она снимала бы слишком долго. Поэтому под стеклом лежит её лёгкая копия на canvas: на экране не видна, артборд и картинки остаются чистыми */
+const MIR = { cv: el('canvas', { id: 'mir' }), th: new Map(), on: false };
+function mirPic(i) {
+  const src = i.src || (i.svg ? `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${NS}" width="${i.vw}" height="${i.vh}" viewBox="0 0 ${i.vw} ${i.vh}">${i.svg}</svg>`)}` : ''), key = src.length > 200 ? src.length + src.slice(-120) + src.slice(400, 480) : src; if (!src) return null;
+  if (MIR.th.has(key)) return MIR.th.get(key); MIR.th.set(key, null); if (MIR.th.size > 400) MIR.th.delete(MIR.th.keys().next().value);
+  const m = new Image(); if (/^https?:/.test(src)) m.crossOrigin = 'anonymous';
+  m.onload = () => { const k = Math.min(1, 256 / Math.max(m.naturalWidth, m.naturalHeight, 1)), c = el('canvas', { width: Math.max(1, R(m.naturalWidth * k)), height: Math.max(1, R(m.naturalHeight * k)) }), x = c.getContext('2d'); try { x.drawImage(m, 0, 0, c.width, c.height); x.getImageData(0, 0, 1, 1); MIR.th.set(key, c); mir(); } catch {} };
+  m.src = src; return null;
+}
+function mirDraw() {
+  MIR.on = false; const W = stage.clientWidth, H = stage.clientHeight, k = .5, cv = MIR.cv; if (stage.hidden || !W) return; if (cv.width !== R(W * k) || cv.height !== R(H * k)) { cv.width = R(W * k); cv.height = R(H * k); }
+  const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = getComputedStyle(stage).backgroundColor; x.fillRect(0, 0, cv.width, cv.height);
+  const z = view.z * k, V = { x: -view.x / view.z, y: -view.y / view.z, w: W / view.z, h: H / view.z };
+  for (const i of [...frames(), ...S.items.filter((q) => q.t !== 'frame')]) {
+    if (i.x > V.x + V.w || i.y > V.y + V.h || i.x + i.w < V.x || i.y + i.h < V.y) continue; x.setTransform(z, 0, 0, z, (i.x * view.z + view.x) * k, (i.y * view.z + view.y) * k); x.globalAlpha = i.op ?? 1; const f = i.fill || (i.t === 'frame' ? '#ffffff' : i.t === 'slot' ? '#f1f3f3' : i.t === 'text' || Array.isArray(i.pts) ? '#16181a' : '#c9cfd0');
+    if (i.t === 'img' || i.t === 'fig') { const c = mirPic(i); if (c) x.drawImage(c, 0, 0, i.w, i.h); else if (i.t === 'img') { x.fillStyle = '#c9cfd0'; x.fillRect(0, 0, i.w, i.h); } }
+    else if (i.t === 'text') { x.fillStyle = f; x.font = `${wt(i)} ${i.fs}px ${FONT}`; i.text.split('\n').forEach((l, n) => x.fillText(l, 0, i.fs * (.95 + n * (i.lh || 1.2)), i.w)); }
+    else if (Array.isArray(i.pts)) { x.strokeStyle = f; x.lineWidth = i.sw || 2; x.beginPath(); i.pts.forEach((p, n) => x[n ? 'lineTo' : 'moveTo'](p[0] * i.w, p[1] * i.h)); x.stroke(); }
+    else { x.fillStyle = f; x.beginPath(); if (i.t === 'ellipse') x.ellipse(i.w / 2, i.h / 2, i.w / 2, i.h / 2, 0, 0, 7); else if (i.t === 'poly') { x.moveTo(i.w / 2, 0); x.lineTo(i.w, i.h); x.lineTo(0, i.h); } else x.rect(0, 0, i.w, i.h); x.fill(); }
   }
-  x.putImageData(d, 0, 0); const u = c.toDataURL(); if (GL.maps.size > 40) GL.maps.delete(GL.maps.keys().next().value); GL.maps.set(key, u); return u;
+  $('board').dispatchEvent(new Event('scroll')); MIR.at = performance.now();
 }
-function glFit(e) {
-  const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h || e._gl?.w === w && e._gl.h === h) return; const N = 'http://www.w3.org/2000/svg', mk = (t, o) => { const q = document.createElementNS(N, t); for (const k in o) q.setAttribute(k, o[k]); return q; };
-  if (!GL.svg) { GL.svg = mk('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute' }); document.body.append(GL.svg); }
-  const id = 'gl' + ++GL.n, f = mk('filter', { id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }), r = Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w / 2, h / 2);
-  f.append(mk('feImage', { href: glMap(w, h, r), x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'm' }), mk('feDisplacementMap', { in: 'SourceGraphic', in2: 'm', scale: 72, xChannelSelector: 'R', yChannelSelector: 'G' }));
-  GL.svg.append(f); e._gl?.f.remove(); e._gl = { w, h, f }; if (!e.id) return e.style.setProperty('--gl', `url(#${id})`);
-  // у панелей с id инлайновые стили перезаписываются при каждом сдвиге, поэтому фильтр задан правилом
-  GL.css = GL.css || document.head.appendChild(el('style')); GL.ids[e.id] = id; GL.css.textContent = Object.entries(GL.ids).map(([k, v]) => `#${k}{--gl:url(#${v})}`).join('');
-}
-if (GL.on) {
-  const ro = new ResizeObserver((l) => l.forEach((x) => glFit(x.target))), add = (e) => { if (e.matches?.(GLASS)) ro.observe(e); };
-  document.querySelectorAll(GLASS).forEach(add);
-  new MutationObserver((l) => l.forEach((m) => { m.addedNodes.forEach(add); m.removedNodes.forEach((e) => { if (e._gl && !e.isConnected) { ro.unobserve(e); e._gl.f.remove(); e._gl = null; } }); })).observe(document.body, { childList: true });
-}
+// Пока артборд едет, стекло обновляется не на каждом кадре, а раз в 40 мс, и ещё раз в конце
+function mir() { if (!GLS || MIR.on) return; MIR.on = true; setTimeout(() => requestAnimationFrame(mirDraw), Math.max(0, 40 - performance.now() + (MIR.at || 0))); }
+if (GLS) { stage.prepend(MIR.cv); const over0 = over; over = () => { over0(); mir(); }; new ResizeObserver(mir).observe(stage); mir(); }

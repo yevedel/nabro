@@ -1,0 +1,9 @@
+/* Only the classes the Liquid Glass components use. No preflight: Nabro has its own reset. */
+@layer theme, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+/* (Outside a layer: Nabro's own CSS is unlayered, and its plain `button{}` would beat any layer.) */
+@import 'tailwindcss/utilities.css' source(none);
+@source './liquid-glass/glass-select.tsx';
+@source './liquid-glass/controls/*.tsx';
+@source './liquid-glass/glass-counter.tsx';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));

@@ -2,7 +2,7 @@
 
 A design tool that lives next to the browser: save references from any site, try them on an artboard, sketch the page, and hand the result to Claude as a brief or a built page. Ships as a Chrome extension and as a single HTML file with the same editor.
 
-Version 0.21. Prototype stage: the feature set is being settled before the final UI design.
+Version 0.22. Prototype stage: the feature set is being settled before the final UI design.
 
 ## Try it
 
@@ -25,9 +25,11 @@ Chat, page builds and feedback parsing need a Claude API key (Settings, then "Ch
 
 - `src/base/` holds the frozen first version of the editor.
 - `src/more.js` holds everything added since. `src/patch2.py` applies replacements to `base/` and appends `more.js`.
-- `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`. `src/glass.js` draws the glass on floating parts (refraction in Chromium, blur elsewhere).
+- `src/windows.js` (reference windows, layout) and `src/result.js` (Result tab: zoom, click to edit, versions, Send to board) are appended after `more.js`. `src/glass.js` decides which parts of the interface become glass.
 - `src/web.js` imports a live page: opens it in its own window at 1440 (390 on a mobile artboard), and `src/extension/page.js` reads it into layers there. `tests/t35.py` runs the whole path in the real extension.
 - `src/extension/` is the Russian extension. `app.js`, `app.html` and `app.css` there are generated; `grab.js`, `bg.js`, `more.css` and `manifest.json` are edited by hand.
+- `src/glass/` holds the interface components: [Liquid Glass](https://github.com/bilalgursen/liquid-glass) copied unchanged into `liquid-glass/`, `bridge.tsx`, which puts them into Nabro's own markup, and `icons.mjs`, which picks the icons from Hugeicons. The built files (`src/extension/glass-ui.js`, `glass-ui.css`, `LICENSES.txt`, `src/icons.js`) are in the repository, so this step is needed only after a change there: `cd src/glass && npm ci && npm run build`. `src/extension/glass.css` holds sizes and the plain look.
+- Glass needs WebGL2 on a real graphics card. Without one, or with "reduce transparency" on, the same interface is drawn with plain CSS. `localStorage.glass = '1'` turns glass on without a graphics card (tests, screenshots). The artboard, its images and the shelf are never glass.
 - `src/build_html.py` makes the single-file build, `src/en.py` translates both builds to English.
 - `dist/` is the English build that gets shared.
 - `tests/` are Playwright suites. They were written against sandbox paths (`/tmp/x`, `/home/claude/...`), so adjust the paths before running them elsewhere.
