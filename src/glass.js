@@ -3,7 +3,7 @@
 if (GLS) document.documentElement.classList.add('glass');
 /* иконки в шапках собираются в одну стеклянную группу */
 for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for (let n = h.firstElementChild; n; n = n.nextElementSibling) {
-  if (!n.matches('.ib, .grip')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip')) g.append(g.nextElementSibling); n = g;
+  if (!n.matches('.ib, .grip, #svB')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip, #svB')) g.append(g.nextElementSibling); n = g;
 }
 /* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
 if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }

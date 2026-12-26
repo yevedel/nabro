@@ -489,7 +489,8 @@ async function trayLoad() { const l = await tdb('readonly', (s) => s.getAll()); 
 async function trayAdd(l) { for (const i of l) { const T = { id: crypto.randomUUID(), name: i.name || '', url: i.url || '', title: '', tags: [], ts: Date.now(), src: i.src, w: i.w, h: i.h }; await tdb('readwrite', (s) => s.put(T)); } await trayLoad(); bus.postMessage({ t: 'tray' }); return tray[0]; }
 bus.onmessage = async ({ data: m }) => {
   if (m.t === 'tray') { await trayLoad(); if (!m.id) return; const T = tray.find((q) => q.id === m.id); if (!T) return; if (m.tagged) return spread(T); if (document.visibilityState === 'visible' && selItems().length === 1 && selItems()[0].t === 'slot') put(T); }
-  if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }
+  if (m.t === 'saved' && m.me !== ME) { SV.stale = m.rev || 'x'; svCatch(); }
+  if (m.t === 'pj' && m.me !== ME) pjSync();
 };
 /* тащим из лотка на артборд */
 function lift(e, T, still) {
@@ -647,17 +648,153 @@ async function giveCopy() { const n = by(cur).m ? 'app' : slug(by(cur).name); co
 $('give').onclick = () => { const n = by(cur).m ? 'app' : slug(by(cur).name); menu($('give'), [{ text: 'Build page', fn: () => buildPage('art') }, { text: 'Model: ' + modelName(), fn: () => setTimeout(() => modelMenu($('give')), 0) }, { text: 'Generate images', fn: () => genOpen() }, null, { icon: 'dup', text: 'Copy brief and download image', fn: giveCopy }, null, ...(clipsOf(by(cur)).length ? [{ text: 'Download brief with clips, zip', fn: givePack }] : []), { text: `Download ${n}.md`, fn: () => dl(new Blob([brief()], { type: 'text/markdown' }), n + '.md') }, { text: 'Download SVG for Figma', fn: () => dl(new Blob([svgOut().s], { type: 'image/svg+xml' }), n + '.svg') }, { text: 'Download PNG', fn: async () => dl(await png(), n + '.png') }]); };
 
 /* автосохранение в этом браузере */
+/* ===================== 0.21.1: сохранение. Правка пишется сразу, вкладка на прощание дописывает последнее, чужая работа не затирается, есть история ===================== */
+/* Ключи в хранилище s: v1 рабочая копия открытого проекта, v1m её номер и проект, p:<проект> остальные проекты, h:<проект>:<время>:<причина>:<слоёв>:<КБ> история, x:<проект> удалённые, j:<окно>:<номер> журнал: только то, что изменилось после записи с этим номером. */
 let dbp = null, saveT = 0;
-const open = () => (dbp = dbp || new Promise((y, n) => { const r = indexedDB.open('nabrosok', 1); r.onupgradeneeded = () => { r.result.createObjectStore('s'); r.result.createObjectStore('tray', { keyPath: 'id' }); }; r.onsuccess = () => y(r.result); r.onerror = () => n(r.error); }));
-const use = (st) => (m, f) => open().then((d) => new Promise((y, n) => { const q = f(d.transaction(st, m).objectStore(st)); q.onsuccess = () => y(q.result); q.onerror = () => n(q.error); })), store = use('s'), tdb = use('tray');
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store('readwrite', (s) => s.put({ S, nid, cur, split, swapped }, 'v1')).then(() => bus.postMessage({ t: 'saved', me: ME })).catch(() => tell('Could not save the board.')), 300); };
-async function restore(first) { const d = await store('readonly', (s) => s.get('v1')).catch(() => null); if (!d?.S?.items?.length) return; ({ S, nid, cur, split, swapped } = d); sel = new Set([...sel].filter(by)); if (first) widths(); draw(); if (first) fit(); }
+const SV = { on: false, lock: false, db: null, dirty: false, t0: 0, n: 0, base: '', baseN: 0, busy: null, stale: '', away: false, was: null, snap: 0, hold: null, fail: 0, ts: 0, next: null, js: new Set(), jt: 0, seen: null };
+const open = () => (dbp = dbp || new Promise((y, n) => {
+  const r = indexedDB.open('nabrosok', 1), off = () => { dbp = SV.db = null; }; r.onupgradeneeded = () => { r.result.createObjectStore('s'); r.result.createObjectStore('tray', { keyPath: 'id' }); };
+  r.onsuccess = () => { SV.db = r.result; SV.db.onclose = off; SV.db.onversionchange = () => { r.result.close(); off(); }; y(r.result); }; r.onerror = () => { off(); n(r.error); };
+}));
+// Готово только тогда, когда запись закрыта целиком: удачный запрос ещё можно потерять, если места не хватило.
+const dbTx = async (st, m, f) => { for (let k = 0; ; k++) { const d = await open(); let t; try { t = d.transaction(st, m); } catch (x) { if (k || x.name !== 'InvalidStateError') throw x; dbp = SV.db = null; continue; } return new Promise((y, n) => { let q = null; t.oncomplete = () => y(q?.result); t.onabort = () => n(t.error || q?.error || new Error('abort')); try { q = f(t.objectStore(st)); } catch (x) { try { t.abort(); } catch {} n(x); } }); } };
+const use = (st) => (m, f) => dbTx(st, m, f), store = use('s'), tdb = use('tray');
+
+/* --- запись --- */
+const save = () => { SV.dirty = true; SV.jt = SV.jt || setTimeout(svJot, 20); SV.t0 = SV.t0 || Date.now(); clearTimeout(saveT); saveT = setTimeout(() => svPut(), Date.now() - SV.t0 > 1500 ? 0 : 200); };
+const svRec = () => ({ S, nid, cur, split, swapped, pj: PJ.cur, ts: Date.now(), n: ++SV.n, rev: ME + '.' + SV.n });
+const svFull = (d) => (d?.S?.items || []).some((i) => i.t !== 'frame' || i.page), svLen = (S) => S.items.reduce((a, i) => a + 200 + [i.src, i.page, i.svg, i.vec, ...(i.hist || []).map((v) => v.h), ...(i.wf || []).map((v) => v.src), ...(i.frames || [])].reduce((b, v) => b + (v?.length || 0), 0), 0);
+const svKey = (d, why) => ['h', d.pj, String(d.ts || Date.now()).padStart(13, '0'), why, d.S.items.length, Math.ceil(svLen(d.S) / 1024)].join(':'), svRead = (k) => { const [, pj, ts, why, n, kb] = k.split(':'); return { k, pj, ts: +ts, why, n: +n, kb: +kb }; };
+/* svHold: запомнить, что на артборде сейчас, перед крупной заменой */
+const svHold = (why) => { const d = svRec(); if (svFull(d)) SV.hold = [d, why]; };
+function svPast(r) { const l = []; if (r.pj === 'demo') return l; if (SV.hold) { if (SV.hold[0].pj === r.pj) l.push(SV.hold); SV.hold = null; SV.snap = Date.now(); } else if (SV.was?.pj === r.pj && svFull(SV.was) && SV.was.S !== r.S && Date.now() - SV.snap > 6e5) { l.push([SV.was, 'a']); SV.snap = Date.now(); } return l; }
+/* --- журнал. Проект с картинками весит десятки мегабайт, и закрытие вкладки обрывает такую запись. Разница весит килобайты и успевает всегда --- */
+const svCut = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || b.length < 1000) return b; const n = Math.min(a.length, b.length); let p = 0, q = 0; while (p < n && a[p] === b[p]) p++; while (q < n - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++; return { $cut: [p, q, b.slice(p, b.length - q)] }; };
+const svGlue = (a, v) => (v?.$cut ? a.slice(0, v.$cut[0]) + v.$cut[2] + a.slice(a.length - v.$cut[1]) : v);
+function svDiff(a, b) {
+  const m = new Map(a.items.map((i) => [i.id, i])), ch = [], rest = {}; for (const k in b) if (k !== 'items' && b[k] !== a[k]) rest[k] = b[k];
+  for (const i of b.items) { const o = m.get(i.id); if (o === i) continue; if (!o) { ch.push({ id: i.id, all: i }); continue; } const set = {}; for (const k in i) if (i[k] !== o[k]) set[k] = k === 'hist' ? i.hist.map((v) => { const n = (o.hist || []).indexOf(v); return n >= 0 ? n : v.h === o.page ? { ...v, h: null } : v; }) : svCut(o[k], i[k]); ch.push({ id: i.id, set, del: Object.keys(o).filter((k) => !(k in i)) }); }
+  return { ids: b.items.map((i) => i.id), ch, rest };
+}
+function svJoin(a, d) {
+  const m = new Map(a.items.map((i) => [i.id, i])); for (const c of d.ch) { if (c.all) { m.set(c.id, c.all); continue; } const o = m.get(c.id), n = { ...o }; for (const k in c.set) n[k] = k === 'hist' ? c.set.hist.map((v) => (typeof v === 'number' ? o.hist[v] : v.h === null ? { ...v, h: o.page } : v)) : svGlue(o[k], c.set[k]); for (const k of c.del) delete n[k]; m.set(c.id, n); }
+  return { ...a, ...d.rest, items: d.ids.map((id) => m.get(id)).filter(Boolean) };
+}
+function svJot(r) {
+  clearTimeout(SV.jt); SV.jt = 0; const a = SV.next || SV.was; if (!SV.on || !SV.db || SV.away || !SV.dirty && !r || !a?.rev || a.pj !== PJ.cur) return; if (!r && SV.seen?.S === S && SV.seen.cur === cur && SV.seen.base === a.rev) return;
+  try { const v = r || svRec(), k = `j:${ME}:${a.rev}`, t = SV.db.transaction('s', 'readwrite'); t.objectStore('s').put({ base: a.rev, to: v.rev, pj: v.pj, ts: v.ts, nid, cur, split, swapped, d: svDiff(a.S, v.S) }, k); for (const q of SV.js) if (q !== k && q.endsWith(':' + a.rev)) t.objectStore('s').delete(q); t.commit?.(); t.onabort = () => {}; SV.js.add(k); SV.seen = { S: v.S, cur: v.cur, base: a.rev }; } catch (x) { console.warn(x); }
+}
+/* Текст, который ещё набирают, тоже попадает в журнал */
+document.addEventListener('input', (e) => { if (e.target.id !== 'edit' || !editing) return; clearTimeout(SV.et); SV.et = setTimeout(() => { const t = $('edit'), id = editing?.id ?? editing; if (!t || !by(id)) return; const v = t.value, one = (q) => (q.t === 'text' && q.raw != null ? boxText({ ...q, raw: v }, q.bw) : { text: v, lw: undefined, ...(q.t === 'text' ? measure({ ...q, text: v }) : {}) }); svJot({ ...svRec(), S: { ...S, items: S.items.map((i) => (i.id === id ? { ...i, ...one(i) } : i)) } }); }, 150); });
+/* Вкладку закрыли раньше большой записи: доигрываем журнал поверх неё */
+async function svPlay(d, m) {
+  const l = (await store('readonly', (s) => s.getAll(IDBKeyRange.bound('j:', 'j:\uffff')))), ks = await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('j:', 'j:\uffff'))), old = ks.filter((k, n) => Date.now() - l[n].ts > 864e5); let at = m?.rev, out = null; const side = [];
+  for (let k = 0; d?.S && at && k < 50; k++) { const c = l.map((v, n) => ({ v, k: ks[n] })).filter((q) => q.v.base === at && q.v.pj === m.pj).sort((a, b) => b.v.ts - a.v.ts); if (!c.length) break; const from = out || d; for (const q of c.slice(1)) { side.push({ ...from, S: svJoin(from.S, q.v.d), pj: m.pj, ts: q.v.ts }); SV.js.add(q.k); } const { v } = c[0]; out = { ...from, S: svJoin(from.S, v.d), nid: v.nid, cur: v.cur, split: v.split, swapped: v.swapped }; SV.js.add(c[0].k); at = v.to; }
+  if (side.length || old.length) await store('readwrite', (s) => { for (const q of side) s.put(q, svKey(q, 'w')); for (const k of old) s.delete(k); return null; }).catch(() => {}); return out;
+}
+async function svPut(o = {}) {
+  clearTimeout(saveT); if (!SV.on) return false; while (SV.busy) await SV.busy; if (!SV.dirty && !o.force && !o.mark) return true;
+  const go = async () => {
+    const r = svRec(), past = svPast(r), base = SV.base, st = SV.stale; let clash = ''; if (o.mark && svFull(r) && r.pj !== 'demo') past.push([r, o.mark]); SV.dirty = false; SV.t0 = 0; const js = [...SV.js]; svJot(r); SV.next = SV.away ? null : r;
+    if (SV.seen?.S === r.S) js.push(...SV.js);
+    try {
+      await store('readwrite', (s) => {
+        const both = () => { s.put(r, 'v1'); s.put({ rev: r.rev, pj: r.pj, ts: r.ts }, 'v1m'); }, old = (d) => { if (svFull(d)) s.put({ ...d, pj: r.pj }, svKey({ ...d, pj: r.pj }, 'w')); };
+        for (const [d, why] of past) s.put(d, svKey(d, why)); for (const k of js) s.delete(k); if (o.force) { both(); return null; }
+        const q = s.get('v1m'); q.onsuccess = () => {
+          const m = q.result; if (!m || (m.pj === r.pj && m.rev === base)) return both();
+          // В другом окне уже открыт другой проект: пишем в свой, рабочую копию не трогаем.
+          if (m.pj !== r.pj) { clash = 'pj'; const g = s.get('p:' + r.pj); g.onsuccess = () => { if (g.result && g.result.rev !== base) old(g.result); s.put(r, 'p:' + r.pj); }; return; }
+          clash = 'w'; const g = s.get('v1'); g.onsuccess = () => { old(g.result); both(); };
+        }; return null;
+      });
+      for (const k of js) SV.js.delete(k); SV.next = null; SV.fail = 0; SV.away = clash === 'pj'; if (r.n > SV.baseN) { SV.base = r.rev; SV.baseN = r.n; SV.was = r; SV.ts = r.ts; } if (SV.stale === st && !SV.away) SV.stale = ''; if (!SV.away) bus.postMessage({ t: 'saved', me: ME, rev: r.rev });
+      if (clash === 'w') { tell('This project was also changed in another window. That version is in the history.'); } if (past.length || clash) svPrune(r.pj).catch(() => {}); svShow(); return true;
+    } catch (x) {
+      console.warn(x); SV.next = null; SV.dirty = true; if (past.length && !SV.hold) SV.hold = past.find((p) => p[0] !== r) || null; const first = !SV.fail++; svShow(); if (/Quota/.test(x?.name || '')) await svPrune(r.pj, 2).catch(() => {});
+      if (first) tell('Could not save. Keep this tab open, trying again. You can also download a copy from the project menu.', true); clearTimeout(saveT); saveT = setTimeout(() => svPut(), Math.min(30000, 1000 * 2 ** SV.fail)); return false;
+    }
+  };
+  SV.busy = go(); const ok = await SV.busy; SV.busy = null; return ok;
+}
+/* Вкладку закрывают или прячут: ждать нечего, дописываем журнал сразу */
+function svFlush(bye) {
+  if (!SV.on) return; if (bye) try { if (editing) endEdit(); if (PV.ed) PV.ed.onblur?.(); } catch {} if (!SV.dirty || !SV.db) return;
+  svJot(); if (!SV.away && !SV.stale) return;
+  try { const t = SV.db.transaction('s', 'readwrite'), r = svRec(); t.objectStore('s').put(r, SV.away ? 'p:' + r.pj : svKey(r, 'w')); t.commit?.(); } catch (x) { console.warn(x); }
+}
+addEventListener('pagehide', () => { try { if (!cmBox.hidden) cmSave(); } catch {} svFlush(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) svFlush(true); else svCatch(); }); addEventListener('blur', () => svFlush());
+document.documentElement.addEventListener('mouseleave', (e) => { if (!e.buttons && !drag) svFlush(); }); addEventListener('focus', () => svCatch()); addEventListener('beforeunload', (e) => { if (SV.dirty && SV.fail) e.preventDefault(); });
+
+/* --- чтение. Не смогли прочитать, значит ничего не пишем поверх --- */
+const svTry = async (f) => { for (let k = 0; ; k++) try { return await f(); } catch (x) { if (k > 3) throw x; await new Promise((y) => setTimeout(y, 120 * 2 ** k)); } };
+function svStop(x) { console.warn(x); SV.on = false; SV.lock = true; svShow(); tell('Could not read your saved work, so nothing is written over it. Reload the tab.', true); }
+async function restore(first) {
+  let d, m; await svTry(() => store('readonly', (s) => { const a = s.get('v1'), b = s.get('v1m'); a.onsuccess = () => { d = a.result; }; b.onsuccess = () => { m = b.result; }; return b; }));
+  if (!first && (SV.dirty || drag || editing)) return false; if (d?.S?.items?.length) { const moved = !first && d.pj && d.pj !== PJ.cur, late = first ? await svTry(() => svPlay(d, m)) : null; ({ S, nid, cur, split, swapped } = late || d); if (late) setTimeout(() => { if (SV.on && !SV.dirty && SV.base === m.rev && !SV.stale) save(); }, 3000); if (moved) { undoS = []; redoS = []; sel = new Set(); PJ.cur = d.pj; CH.msgs = []; CH.seen = ''; askStop(); } sel = new Set([...sel].filter(by)); if (!by(cur)) cur = S.items.find((i) => i.t === 'frame').id; if (first) widths(); draw(); if (first || moved) fit(); }
+  SV.base = m?.rev || ''; SV.stale = ''; SV.away = false; SV.was = d?.S ? { ...d, pj: d.pj || PJ.cur } : null; SV.ts = d?.ts || 0; return { d, m };
+}
+/* Другое окно сохранило новее: подхватываем, как только здесь ничего не делают */
+async function svCatch() {
+  if (!SV.stale || !SV.on || SV.dirty || SV.busy || SV.pull || drag || editing || PV.ed || PG.busy || CH.busy || WEB.busy || TOUR.on || !cmBox.hidden) return; SV.pull = true;
+  try { if (await restore()) await pjSync(); } catch (x) { console.warn(x); } SV.pull = false;
+}
+setInterval(() => { if (SV.stale) svCatch(); }, 1500);
+async function svInit(first) {
+  try {
+    const { d, m } = await first; await pjReady; if (d?.pj && PJ.list.some((p) => p.id === d.pj)) PJ.cur = d.pj; const keys = await svTry(() => store('readonly', (s) => s.getAllKeys()));
+    const mine = keys.includes('p:' + PJ.cur) && !m ? await svTry(() => store('readonly', (s) => s.get('p:' + PJ.cur))) : null;
+    if (svFull(mine)) { if (!d?.S?.items?.length) { ({ S, nid, cur } = mine); draw(); fit(); SV.dirty = true; } else if (JSON.stringify(mine.S) !== JSON.stringify(d.S)) { const o = { ...mine, pj: PJ.cur, ts: mine.ts || Date.now() }; await store('readwrite', (s) => s.put(o, svKey(o, 'o'))); } }
+    const lost = keys.filter((k) => typeof k === 'string' && k.startsWith('p:') && k !== 'p:demo' && !PJ.list.some((p) => 'p:' + p.id === k)); if (lost.length) { lost.forEach((k, n) => PJ.list.push({ id: k.slice(2), name: 'Recovered project ' + (n + 1), ts: Date.now() })); await pjSave(); tell('Found lost projects and put them back on the list: ' + lost.length, true); }
+    if (SV.was) SV.was.pj = PJ.cur; pjShow(); SV.on = true; svShow(); if (SV.dirty || !m) save(); svOld().catch(() => {}); if (globalThis.chrome) navigator.storage?.persist?.().catch(() => {});
+  } catch (x) { svStop(x); }
+}
+
+/* --- история: восемь последних и по одной за день, не больше 300 МБ на проект --- */
+const svList = async (pj) => (await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound(`h:${pj}:`, `h:${pj}:\uffff`)))).map(svRead).sort((a, b) => b.ts - a.ts);
+async function svPrune(pj, max = 8) {
+  const l = await svList(pj), days = new Set(), drop = []; let kb = 0, kept = 0; for (const v of l) { const day = new Date(v.ts).toDateString(), own = kept < max || (max > 2 && !days.has(day) && days.size < 14); if (own && (kept < 2 || kb + v.kb < 3e5)) { kept++; kb += v.kb; days.add(day); } else drop.push(v.k); }
+  if (drop.length) await store('readwrite', (s) => { for (const k of drop) s.delete(k); return null; });
+}
+async function svTrash(id, proj) { await store('readwrite', (s) => { const q = s.get('p:' + id); q.onsuccess = () => { if (q.result) s.put({ proj, d: q.result, ts: Date.now() }, 'x:' + id); s.delete('p:' + id); }; return null; }); }
+async function svUntrash(id) { const v = await store('readonly', (s) => s.get('x:' + id)); if (!v || PJ.list.some((p) => p.id === id)) return; await store('readwrite', (s) => { s.put(v.d, 'p:' + id); s.delete('x:' + id); return null; }); PJ.list.push(v.proj); await pjSave(); await pjOpen(id); }
+/* удалённые проекты живут месяц */
+async function svOld() { const l = await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('x:', 'x:\uffff'))); for (const k of l) { const v = await store('readonly', (s) => s.get(k)); if (Date.now() - v.ts < 2592e6) continue; const id = k.slice(2), h = await svList(id); await store('readwrite', (s) => { s.delete(k); for (const q of h) s.delete(q.k); return null; }); } }
+async function svBack(k) {
+  const d = await store('readonly', (s) => s.get(k)).catch(() => null); if (!d?.S?.items?.length) return tell('Could not open this version.'); if (PG.busy || CH.busy || WEB.busy) return tell('Wait until the current work finishes.');
+  svHold('b'); keep(); const top = Math.max(nid, d.nid); ({ S, cur } = d); nid = top; sel = new Set(); if (!by(cur)) cur = S.items.find((i) => i.t === 'frame').id; $('vS').click(); draw(); fit(); save(); tell('This version is back. What you had before it is in the history too.');
+}
+
+/* --- копия в файл и обратно: переживёт удаление расширения и переезд на другой компьютер --- */
+function svFile() { const p = pjNow(); dl(new Blob([JSON.stringify({ nabro: 1, name: p.name, ts: Date.now(), ctx: p.ctx || null, S, nid, cur })], { type: 'application/json' }), slug(p.name) + '-' + new Date().toISOString().slice(0, 10) + '.nabro'); tell('Project copy downloaded.'); }
+const svIn = el('input', { type: 'file', accept: '.nabro,application/json', hidden: true }); document.body.append(svIn);
+// Файл мог прийти от кого угодно, поэтому разметка в нём чистится: рисуем из неё, а не исполняем.
+function svSvg(t) { const d = new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + t + '</svg>', 'text/html'), g = d.querySelector('svg'); if (!g) return ''; for (const e of [...g.querySelectorAll('*')]) { if (/^(script|foreignobject|iframe|object|embed|set|animate.*|handler|listener)$/i.test(e.localName) || (e.localName === 'style' && /@import|http/i.test(e.textContent)) || e.namespaceURI !== NS) { e.remove(); continue; } for (const a of [...e.attributes]) if (/^on/i.test(a.name) || (/href$/i.test(a.name) && !/^\s*(#|data:image\/)/i.test(a.value))) e.removeAttribute(a.name); } return g.innerHTML; }
+const svFree = new Set(['text', 'raw', 'note', 'page', 'h', 'src', 'fl', 'fv', 'name', 'link', 'title']);
+const svClean = (v, k) => (typeof v === 'string' ? (k === 'svg' || k === 'vec' ? svSvg(v) : svFree.has(k) ? v : v.replace(/[<>"]/g, '')) : Array.isArray(v) ? v.map((q) => svClean(q, k)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, svClean(b, a)])) : v);
+svIn.onchange = async () => {
+  const f = svIn.files[0]; svIn.value = ''; if (!f) return; let d; try { d = JSON.parse(await f.text()); if (d.nabro !== 1 || !d.S.items.some((i) => i.t === 'frame')) throw 0; } catch { return tell('This is not a copy of a Nabro project.'); }
+  const items = d.S.items.filter((i) => i && Number.isFinite(i.id) && [i.x, i.y, i.w, i.h].every(Number.isFinite)).map((i) => svClean(i)), fr = items.find((i) => i.t === 'frame'); if (!fr) return tell('This is not a copy of a Nabro project.');
+  const id = 'p' + Date.now().toString(36), rec = { S: { ...d.S, items, notes: d.S.notes || [], skills: d.S.skills || [] }, nid: Math.max(+d.nid || 0, ...items.flatMap((i) => [i.id, +i.gid || 0, +i.bk || 0])) + 1, cur: items.some((i) => i.t === 'frame' && i.id === d.cur) ? d.cur : fr.id }; const was = PJ.list; PJ.list = [...was, { id, name: String(d.name || 'Project').slice(0, 60), ts: Date.now(), ...(d.ctx ? { ctx: d.ctx } : {}) }];
+  if (!await pjOpen(id, false, rec)) PJ.list = was;
+};
+
+/* --- что видно: слово рядом с проектом и пункт в его меню --- */
+const svB = el('button', { id: 'svB', type: 'button', onclick: () => (SV.lock ? location.reload() : SV.fail ? svPut() : svMenu()) }); svB.setAttribute('aria-live', 'polite');
+function svShow() { const bad = SV.lock || SV.fail; svB.classList.toggle('bad', !!bad); svB.textContent = bad ? 'Not saved' : 'Saved'; svB.title = bad ? 'Click to try again' : 'Everything saves by itself. History and copies'; }
+const svWhy = { a: 'while working', i: 'before a page import', w: 'from another window', b: 'before going back', s: 'saved by hand', o: 'older copy' };
+async function svMenu() {
+  if (SV.dirty) await svPut(); let l = [], x = []; try { l = await svList(PJ.cur); x = await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('x:', 'x:\uffff'))); x = await Promise.all(x.map(async (k) => [k.slice(2), (await store('readonly', (s) => s.get(k))).proj.name])); } catch {}
+  const tm = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  menu(svB.offsetParent ? svB : projBtn, [{ cap: 'Go back to a version' }, ...(l.length ? l.map((v) => ({ text: tm(v.ts) + ', ' + svWhy[v.why], fn: () => svBack(v.k) })) : [{ cap: 'Nothing yet. Versions appear as you work, Cmd+S adds your own.' }]), null, { text: 'Download a copy of the project', fn: svFile }, { text: 'Open a copy from a file', fn: () => svIn.click() }, ...(x.length ? [null, { cap: 'Deleted projects' }, ...x.map(([id, n]) => ({ text: n, fn: () => svUntrash(id) }))] : [])]);
+}
+addEventListener('keydown', (e) => { if (e.code !== 'KeyS' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return; e.preventDefault(); if (editing) endEdit(); svPut({ mark: 's' }).then((ok) => ok && tell('Saved.')); }, true);
 $('trayAdd').innerHTML = ic('plus');
 for (const b of ['frameBtn', 'skillBtn', 'trayMore']) $(b).insertAdjacentHTML('beforeend', ic('caret'));
 bar(); widths(); draw(); fit();
 const ro = new ResizeObserver(() => over()); ro.observe(stage);
 let rw = 0; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(widths, 60); });
-restore(true).then(async () => { const l = await tdb('readonly', (s) => s.getAll()); for (const T of l) if (T.tmp && Date.now() - T.ts > 6e4) await tdb('readwrite', (s) => s.delete(T.id)); await trayLoad(); });
+const svFirst = restore(true); svFirst.then(async () => { const l = await tdb('readonly', (s) => s.getAll()); for (const T of l) if (T.tmp && Date.now() - T.ts > 6e4) await tdb('readwrite', (s) => s.delete(T.id)); await trayLoad(); }).catch(() => {});
 /* пока Набросок открыт, на страницах включён захват */
 if (globalThis.chrome?.storage) { const beat = () => chrome.storage.local.set({ beat: Date.now() }).catch(() => {}); beat(); setInterval(beat, 20000); addEventListener('pagehide', () => chrome.storage.local.set({ beat: 0 })); }
 if (location.hash === '#mic') navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); tell('Microphone allowed. You can close this tab and go back to the panel.', true); }, () => tell('Chrome blocked the microphone. Check the icon in the address bar.', true));
@@ -1469,19 +1606,20 @@ document.body.append(nmD); nmD.addEventListener('pointerdown', (e) => { if (e.ta
 function askName(title, val) { return new Promise((y) => { $('nmT').textContent = title; $('nmI').value = val || ''; $('nmI').setAttribute('aria-label', title); nmD.returnValue = ''; nmD.onclose = () => y(nmD.returnValue === 'ok' ? $('nmI').value.trim() : ''); nmD.showModal(); $('nmI').select(); }); }
 /* --- проекты: рабочая копия лежит как раньше, остальные проекты рядом под своими ключами --- */
 const PJ = { list: [], cur: '' }, projBtn = el('button', { id: 'projBtn', className: 'dd', title: 'Project: switch, create, rename' }, el('span')); projBtn.setAttribute('aria-haspopup', 'menu'); projBtn.insertAdjacentHTML('afterbegin', ic('folder', 'i pf')); projBtn.insertAdjacentHTML('beforeend', ic('caret')); $('frameBtn').before(projBtn);
-const pjName = () => (PJ.list.find((p) => p.id === PJ.cur) || { name: '' }).name, pjShow = () => { projBtn.querySelector('span').textContent = pjName(); projBtn.setAttribute('aria-label', 'Project: ' + pjName()); }, pjSave = () => store('readwrite', (q) => q.put({ list: PJ.list, cur: PJ.cur }, 'projects')).catch(() => {});
-async function pjLoad() { const d = await store('readonly', (q) => q.get('projects')).catch(() => null); if (d?.list?.length) Object.assign(PJ, d); else { PJ.list = [{ id: 'p1', name: 'Project 1', ts: Date.now() }]; PJ.cur = 'p1'; } pjShow(); }
-async function pjOpen(id, fresh) {
-  if (PG.busy || CH.busy) return tell('Wait until Claude finishes, then switch the project.'); if (!cmBox.hidden) cmSave();
-  await store('readwrite', (q) => q.put({ S, nid, cur, split, swapped }, 'p:' + PJ.cur)); const d = fresh ? null : await store('readonly', (q) => q.get('p:' + id)).catch(() => null); PJ.cur = id; await pjSave();
-  if (d?.S?.items?.length) ({ S, nid, cur } = d); else { S = { items: [{ id: 1, t: 'frame', x: 0, y: 0, w: 1440, h: 2200, name: 'About 1' }], notes: [], skills: S.skills || [] }; nid = 2; cur = 1; }
-  undoS = []; redoS = []; sel = new Set(); CH.msgs = []; CH.seen = ''; askStop(); $('vS').click(); draw(); fit(); save(); pjShow(); trayDraw(); tell('Project: ' + pjName());
+const pjName = () => (PJ.list.find((p) => p.id === PJ.cur) || { name: '' }).name, pjShow = () => { projBtn.querySelector('span').textContent = pjName(); projBtn.setAttribute('aria-label', 'Project: ' + pjName()); }, pjSave = () => store('readwrite', (q) => q.put({ list: PJ.list, cur: PJ.cur }, 'projects')).then(() => { bus.postMessage({ t: 'pj', me: ME }); return true; }, () => { tell('Could not save the project list.'); return false; }); $('frameBtn').before(svB);
+async function pjLoad() { const d = await svTry(() => store('readonly', (q) => q.get('projects'))); if (d?.list?.length) Object.assign(PJ, d); else { PJ.list = [{ id: 'p1', name: 'Project 1', ts: Date.now() }]; PJ.cur = 'p1'; } pjShow(); }
+async function pjOpen(id, fresh, rec) {
+  if (PG.busy || CH.busy || WEB.busy) { tell('Wait until the current work finishes, then switch the project.'); return false; } if (!cmBox.hidden) cmSave(); if (editing) endEdit();
+  if (!await svPut()) { tell('Could not save this project, so it stays open.'); return false; } let d = rec || null;
+  try { await store('readwrite', (q) => { const m = q.get('v1m'), old = SV.was?.pj === PJ.cur && SV.was.S === S ? SV.was : svRec(); m.onsuccess = () => { if (!m.result || m.result.pj === PJ.cur) q.put(old, 'p:' + PJ.cur); if (fresh || rec) return; const g = q.get(m.result?.pj === id ? 'v1' : 'p:' + id); g.onsuccess = () => { d = g.result; }; }; return null; }); } catch (x) { console.warn(x); tell('Could not open the project. Try again.'); return false; }
+  PJ.cur = id; if (d?.S?.items?.length) ({ S, nid, cur } = d); else { S = { items: [{ id: 1, t: 'frame', x: 0, y: 0, w: 1440, h: 2200, name: 'About 1' }], notes: [], skills: S.skills || [] }; nid = 2; cur = 1; } SV.was = null; SV.snap = 0; SV.hold = null; SV.away = false; SV.stale = ''; await pjSave();
+  undoS = []; redoS = []; sel = new Set(); CH.msgs = []; CH.seen = ''; askStop(); $('vS').click(); draw(); fit(); await svPut({ force: true }); pjShow(); trayDraw(); tell('Project: ' + pjName()); return true;
 }
-projBtn.onclick = () => menu(projBtn, [...PJ.list.map((p) => ({ text: p.name, key: p.id === PJ.cur ? '✓' : '', fn: () => { if (p.id !== PJ.cur) pjOpen(p.id); } })), null, { icon: 'chat', text: 'Project context and MD files', fn: () => askOpen() }, { icon: 'link', text: 'Claude Code link', fn: () => linkOpen() },
-  { text: 'New project', fn: async () => { const n = await askName('Project name', 'Project ' + (PJ.list.length + 1)); if (!n) return; const id = 'p' + Date.now().toString(36); PJ.list.push({ id, name: n, ts: Date.now() }); await pjOpen(id, true); } },
+projBtn.onclick = () => menu(projBtn, [...PJ.list.map((p) => ({ text: p.name, key: p.id === PJ.cur ? '✓' : '', fn: () => { if (p.id !== PJ.cur) pjOpen(p.id); } })), null, { icon: 'chat', text: 'Project context and MD files', fn: () => askOpen() }, { icon: 'link', text: 'Claude Code link', fn: () => linkOpen() }, { icon: 'dup', text: 'History and copies', fn: () => setTimeout(svMenu, 0) },
+  { text: 'New project', fn: async () => { const n = await askName('Project name', 'Project ' + (PJ.list.length + 1)); if (!n) return; const id = 'p' + Date.now().toString(36); const was = PJ.list; PJ.list = [...was, { id, name: n, ts: Date.now() }]; if (!await pjOpen(id, true)) PJ.list = was; } },
   { text: 'Rename project', fn: async () => { const n = await askName('Project name', pjName()); if (!n) return; PJ.list.find((p) => p.id === PJ.cur).name = n; pjSave(); pjShow(); } },
-  ...(PJ.list.length > 1 ? [{ icon: 'trash', text: 'Delete this project', fn: () => setTimeout(() => menu(projBtn, [{ icon: 'trash', text: 'Yes, delete «' + pjName() + '»', fn: async () => { const id = PJ.cur, to = PJ.list.find((p) => p.id !== id).id; await pjOpen(to); PJ.list = PJ.list.filter((p) => p.id !== id); await pjSave(); store('readwrite', (q) => q.delete('p:' + id)).catch(() => {}); } }, { text: 'Cancel', fn: () => {} }]), 0) }] : [])]);
-const pjReady = pjLoad();
+  ...(PJ.list.length > 1 ? [{ icon: 'trash', text: 'Delete this project', fn: () => setTimeout(() => menu(projBtn, [{ icon: 'trash', text: 'Yes, delete «' + pjName() + '»', fn: async () => { const id = PJ.cur, p0 = pjNow(), to = PJ.list.find((p) => p.id !== id).id; if (!await pjOpen(to)) return; PJ.list = PJ.list.filter((p) => p.id !== id); if (await pjSave()) await svTrash(id, p0).catch(() => {}); webNote('Project deleted. You can bring it back for a month.', 'Undo', () => svUntrash(id)); } }, { text: 'Cancel', fn: () => {} }]), 0) }] : [])]);
+const pjReady = pjLoad(), svReady = svInit(svFirst);
 /* --- стили с сайта одной строкой --- */
 function cssLine(c) { if (!c) return ''; const f = (c.fonts || []).map((q) => `${q.ff} ${q.fs}/${q.fw}${q.lh ? ' lh ' + q.lh : ''}${q.ls ? ' ls ' + q.ls + 'em' : ''}${q.caps ? ' caps' : ''}`).join(', '), b = (c.btn || []).map((q) => `фон ${q.bg}, текст ${q.color}, r ${q.r}px, отступы ${q.pad}, ${q.fs}/${q.fw}`).join('; ');
   return [f && 'шрифты (семейство кегль/жирность): ' + f, c.text?.length && 'цвет текста ' + c.text.join(' '), c.bg?.length && 'фон ' + c.bg.join(' '), c.radius?.length && 'скругления ' + c.radius.join(', '), c.shadow?.length && 'тень ' + c.shadow.join(' | '), b && 'кнопка: ' + b, c.page && `страница: шрифт ${c.page.ff}, фон ${c.page.bg}`].filter(Boolean).join('; '); }
@@ -2030,10 +2168,10 @@ async function tourStop() {
   if (!TOUR.on) return; TOUR.on = false; TOUR.run++; TOUR.busy = false; TOUR.phase = ''; tourBar.dataset.mode = ''; tourClear(); tGhost.hidden = true; tourBar.hidden = true; tourFin.hidden = true; siteShow(false); stage.classList.remove('over'); $('app').classList.remove('tour');
   if (stage.hidden) $('vS').click(); await tourClean(); sideTab('tray'); tell('Your project is back. The tour starts again from the question mark menu.');
 }
-async function pjSync() { try { const d = await store('readonly', (q) => q.get('projects')); if (d?.list?.length && !TOUR.on) { PJ.list = d.list; PJ.cur = d.cur; pjShow(); } } catch {} }
+async function pjSync() { try { const d = await store('readonly', (q) => q.get('projects')); if (d?.list?.length && !TOUR.on) { PJ.list = d.list; if (!d.list.some((p) => p.id === PJ.cur)) PJ.cur = d.cur; pjShow(); } } catch {} }
 { const b = el('button', { id: 'tourBtn', className: 'dark', type: 'button', title: 'Five steps on a live example, your work stays untouched', onclick: () => tourStart() }, el('span', { textContent: 'Show me on a live example, 1 minute' })); b.insertAdjacentHTML('afterbegin', ic('play')); $('empty').querySelector('h2').after(b); }
 addEventListener('pagehide', () => { if (TOUR.on) try { localStorage.removeItem('tourLive'); } catch {} });
-pjReady.then(() => { let live = 0, mine = false; try { live = +localStorage.tourLive || 0; mine = sessionStorage.tourTab === '1'; } catch {} if (!TOUR.on && (mine || Date.now() - live > 7000)) tourClean(); });
+svReady.then(() => { let live = 0, mine = false; try { live = +localStorage.tourLive || 0; mine = sessionStorage.tourTab === '1'; } catch {} if (!TOUR.on && (mine || Date.now() - live > 7000)) tourClean(); });
 
 /* --- проверка ключа прямо в настройках: один короткий запрос и понятный ответ --- */
 $('cTest').onclick = async () => {
@@ -2429,7 +2567,7 @@ function webLay(d, parts, wf, mob, u, lost) {
   const all = frames(), me = by(cur), free = me && !kids(me).length && !me.page && !me.fid ? me : null, W = mob ? 390 : 1440, x = free ? free.x : Math.max(...all.map((q) => q.x + q.w)) + 120, y = free ? free.y : 0, gid = new Map(), name = (k) => { const s = d.secs[k]; return s ? s.name || PN[s.tag] || 'Block' : 'Block'; }, add2 = []; let tx = 0, im = 0;
   const nf = { ...(free ? { id: free.id } : { id: nid++ }), t: 'frame', x, y, w: W, h: Math.ceil(d.h), fill: d.bg, name: host(d.url || u), web: d.url || u, ...(mob ? { m: 1 } : {}), ...(wf.length ? { wf } : {}) }; for (let n = 2, b = nf.name; all.some((q) => q !== free && q.name === nf.name); n++) nf.name = b + ' ' + n;
   for (const p of parts) { const { sec, n, why, bad, box, list, svg, ...q } = p, k = sec ?? -1; if (!gid.has(k)) gid.set(k, nid++); if (q.t === 'text') tx++; if (q.t === 'img') im++; for (const z in q) if (q[z] === undefined) delete q[z]; add2.push({ ...q, id: nid++, gid: gid.get(k), lm: name(k), pg: 1, web: 1, x: +(x + q.x).toFixed(2), y: +(y + q.y).toFixed(2) }); }
-  keep(); cur = nf.id; sel = new Set(); S = { ...S, items: free ? [...S.items.map((i) => (i === free ? nf : i)), ...add2] : [...S.items, nf, ...add2] }; webFontsOn(); draw(); save(); $('vS').click(); fit(nf.id); $('say').hidden = true;
+  svHold('i'); keep(); cur = nf.id; sel = new Set(); S = { ...S, items: free ? [...S.items.map((i) => (i === free ? nf : i)), ...add2] : [...S.items, nf, ...add2] }; webFontsOn(); draw(); save(); $('vS').click(); fit(nf.id); $('say').hidden = true;
   tell(`Done: texts ${tx}, images ${im}. Drop a reference on any image to put it in its place.` + (lost ? ` Images that could not be fetched: ${lost}.` : '') + (d.cut ? ' The page is very large, so its very bottom did not fit.' : ''));
 }
 
@@ -2455,7 +2593,7 @@ webFontsOn();
 if (GLS) document.documentElement.classList.add('glass');
 /* иконки в шапках собираются в одну стеклянную группу */
 for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for (let n = h.firstElementChild; n; n = n.nextElementSibling) {
-  if (!n.matches('.ib, .grip')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip')) g.append(g.nextElementSibling); n = g;
+  if (!n.matches('.ib, .grip, #svB')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip, #svB')) g.append(g.nextElementSibling); n = g;
 }
 /* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
 if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }

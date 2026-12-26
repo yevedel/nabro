@@ -358,3 +358,6 @@ body.rsz iframe{pointer-events:none}body.rsz{user-select:none;-webkit-user-selec
 #lkSt{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}#lkSt::before,.lkb[data-s=on]::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#98a1a3}#lkSt[data-s=on]::before,.lkb[data-s=on]::before{background:#1f9d55}#lkSt[data-s=bad]::before{background:var(--hot)}.lkb[data-s=on]::before{display:inline-block;margin-right:6px}
 /* цель замены картинки на странице, взятой по ссылке */
 #webT{position:absolute;z-index:3;border:3px solid var(--hot,#ff5a36);background:rgba(255,90,54,.12);pointer-events:none}
+/* 0.21.1: сохранено или нет */
+#svB{height:28px;padding:0 6px;border-radius:8px;font-size:13px;color:var(--mut);white-space:nowrap;flex:none}#svB:hover{background:var(--soft)}#svB.bad{color:#b3261e;font-weight:600}
+@media(max-width:1000px){#svB:not(.bad){display:none}}
