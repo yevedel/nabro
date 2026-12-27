@@ -53,17 +53,22 @@ const card = () => surfaceCard({ color: '#171717', tint: 0.6 } as Parameters<typ
 /** A dialog of Nabro holds small text and fields over anything the artboard shows: more cover, more frost. */
 const DENSE = { tint: 0.8, blur: 20 }
 
+/** Glass shades its rim in proportion to its height, which on a tall pane is a wide grey band. Shaded for a control's height, a pane has the thin rim of the menus. */
+const THIN = 40
+
 type Kind = 'button' | 'panel' | 'tinted' | 'card'
 const looks: Record<Kind, GlassLayerProps> = {
   button: { surface: 'hybrid' },
   panel: { surface: 'hybrid', swell: false },
-  tinted: { material: 'tinted', optics: { fresnel: 0.5, inner: 0.35 } },
-  card: { swell: false },
+  tinted: { material: 'tinted', optics: { fresnel: 0, inner: 0, bevel: 0.5, rim: 0.35, reflection: 0.5 } },
+  card: { swell: false, restHeight: THIN },
 }
 function layer(host: HTMLElement, kind: Kind, more: GlassLayerProps = {}) {
   if (mounts.has(host)) return
   host.setAttribute('data-glass-host', '')
-  put(host, <GlassLayer {...looks[kind]} {...(kind === 'card' ? card() : {})} {...(host.tagName === 'DIALOG' ? DENSE : {})} {...more} />)
+  const pane = kind === 'card' ? card() : {}
+  if ('optics' in pane) pane.optics = { ...pane.optics, fresnel: 0, inner: 0, reflection: 0.3 }
+  put(host, <GlassLayer {...looks[kind]} {...pane} {...(host.tagName === 'DIALOG' ? DENSE : {})} {...more} />)
 }
 
 function Anchor({ got, up }: { got: (p: GlassPopup) => void; up: boolean }) {
@@ -72,16 +77,17 @@ function Anchor({ got, up }: { got: (p: GlassPopup) => void; up: boolean }) {
   return <GlassPopupAnchor popup={popup} />
 }
 /** A control whose menu swells out of its own glass. */
-function anchor(host: HTMLElement, filled: boolean) {
+function anchor(host: HTMLElement, filled: boolean, up = false) {
   if (mounts.has(host)) return
   if (filled) host.setAttribute('data-glass-fill', '')
   host.setAttribute('data-glass-host', '')
   let popup: GlassPopup | undefined
-  put(host, <Anchor up={false} got={(p) => (popup = p)} />).popup = popup
+  put(host, <Anchor up={up} got={(p) => (popup = p)} />).popup = popup
 }
 
 /** The menu's glass. True when it comes out of the control, false when it stands on its own. */
 function menuOpen(from: Element, menu: HTMLElement, up: boolean) {
+  shutting.get(menu)?.()
   const host = from.closest('[data-glass-anchor]')
   const popup = host && mounts.get(host)?.popup
   menu.dataset.side = up ? 'top' : 'bottom'
@@ -95,11 +101,22 @@ function menuOpen(from: Element, menu: HTMLElement, up: boolean) {
   layer(menu, 'card')
   return false
 }
-function menuShut(menu: HTMLElement) {
+const shutting = new WeakMap<Element, () => void>()
+/** `then` keeps the element in the page and is called once its glass is gone. */
+function menuShut(menu: HTMLElement, then?: () => void) {
   menu.setAttribute('data-ending-style', '')
   menu.removeAttribute('data-open')
   let gone = false
-  const end = () => { if (!gone) { gone = true; drop(menu); menu.remove() } }
+  const end = () => {
+    if (gone) return
+    gone = true
+    shutting.delete(menu)
+    drop(menu)
+    menu.removeAttribute('data-ending-style')
+    if (then) then()
+    else menu.remove()
+  }
+  shutting.set(menu, end)
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const all = menu.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => 0))
     Promise.all(all).then(end)

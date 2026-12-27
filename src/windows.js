@@ -1,11 +1,12 @@
 /* ===================== 0.17: окна. Артборд и лоток стоят в сетке, рядом с ними сколько угодно окон референсов ===================== */
 // Окно стоит справа от артборда (dock r), рядом с лотком (dock s) или свободно поверх всего (dock f). w и h пустые, пока человек сам не потянул за край.
-const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 820;
-const midW = el('div', { id: 'mid' }), refsW = el('div', { id: 'refs' }), splitR = el('div', { id: 'splitR', className: 'splitR' }), floatsW = el('div', { id: 'floats' }), boardEdge = el('div', { className: 'rz e', id: 'boardEdge', title: 'Потяни влево: справа от артборда появится место для окон' });
+const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, bx: 0, tx: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 820;
+const midW = el('div', { id: 'mid' }), refsW = el('div', { id: 'refs' }), splitR = el('div', { id: 'splitR', className: 'splitR' }), floatsW = el('div', { id: 'floats' }), boardEdge = el('div', { className: 'rz e', id: 'boardEdge', title: 'Потяни, чтобы сузить окно. Справа появится место для других окон' });
+const boardLeft = el('div', { className: 'rz w', id: 'boardLeft', title: 'Потяни, чтобы сузить окно' }), trayLeft = el('div', { className: 'rz w', id: 'trayLeft', title: 'Потяни, чтобы сузить окно' }); $('tray').append(trayLeft);
 splitR.title = 'Потяни, чтобы изменить размер окон'; splitR.setAttribute('role', 'separator'); refsW.setAttribute('aria-label', 'Окна референсов');
-$('board').before(midW); midW.append($('board'), splitR, refsW); $('app').append(floatsW); $('board').append(boardEdge);
+$('board').before(midW); midW.append($('board'), splitR, refsW); $('app').append(floatsW); $('board').append(boardEdge, boardLeft);
 const IBLK = /(^|\.)(dribbble\.com|pinterest\.[a-z.]+|behance\.net|instagram\.com|google\.[a-z.]+|x\.com|twitter\.com|facebook\.com|linkedin\.com)$/;
-const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, open }, 'wins')).catch(() => {}); }, 60); };
+const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, bx, tx, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, bx, tx, open }, 'wins')).catch(() => {}); }, 60); };
 const winIcon = ic('win');
 const ibBtn = (html, title, fn) => { const b = el('button', { className: 'ib', innerHTML: html, title, onclick: fn }); b.setAttribute('aria-label', title); return b; };
 
@@ -45,6 +46,7 @@ function wnDraw() {
   const order = (box, l, tail) => { const want = [...l.map((w) => wnEl.get(w.id) || wnMake(w)), ...tail]; const have = [...box.children].filter((c) => c !== $('tray')); if (want.length !== have.length || want.some((n, k) => n !== have[k])) { for (const c of have) if (!want.includes(c)) c.remove(); want.forEach((n, k) => { const at = [...box.children].filter((c) => c !== $('tray'))[k]; if (at !== n) box.insertBefore(n, at || null); }); } };
   const multi = S1.length > 0 || (!nar && !!(v ? WN.tw : WN.th)); order(refsW, R1, on ? [tileR] : []); order(side, S1, multi ? [tileS] : []); order(floatsW, F1, []);
   app.classList.toggle('refs', on); side.classList.toggle('multi', multi); boardEdge.hidden = on || nar;
+  midW.style.marginLeft = v && WN.bx ? clamp(WN.bx, 0, innerWidth - 480) + 'px' : ''; side.style.marginLeft = v && WN.tx ? clamp(WN.tx, 0, innerWidth - 320) + 'px' : ''; for (const z of [boardLeft, trayLeft]) z.hidden = !v;
   WN.rw = clamp(WN.rw, 130, Math.max(130, midW.clientWidth - 330)); refsW.style.width = on && !nar ? WN.rw + 'px' : ''; refsW.style.height = on && nar ? clamp(WN.rh, 110, Math.max(110, innerHeight - 330)) + 'px' : '';
   const tr = $('tray'); tr.style.flex = tr.style.width = tr.style.height = '';
   if (multi) { if (nar || v) { tr.style.height = '100%'; if (WN.tw && !nar) { tr.style.flex = 'none'; tr.style.width = WN.tw + 'px'; } else tr.style.flex = '1 1 300px'; } else { tr.style.flex = 'none'; tr.style.width = '100%'; tr.style.height = WN.th ? WN.th + 'px' : '55%'; } }
@@ -87,6 +89,9 @@ function wnMove(e, w) {
 const refDrag = (e) => { const w0 = refsW.offsetWidth, h0 = refsW.offsetHeight, nar = wnNarrow(); wnDrag(e, (dx, dy) => { if (nar) WN.rh = clamp(h0 - dy, 110, innerHeight - 330); else { const W = w0 - dx; if (W < 90 && !WN.list.some((q) => q.dock === 'r')) { WN.open = false; wnDraw(); return; } WN.open = true; WN.rw = clamp(W, 130, midW.clientWidth - 330); } wnDraw(); over(); }); };
 splitR.onpointerdown = refDrag; boardEdge.onpointerdown = refDrag;
 $('split').addEventListener('pointerdown', () => { document.body.classList.add('rsz'); const off = () => { document.body.classList.remove('rsz'); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); wnDraw(); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
+/* Артборд и лоток сужаются и слева: слева остаётся пустое место */
+boardLeft.onpointerdown = (e) => { const x0 = WN.bx, most = midW.clientWidth + x0 - (refsW.offsetWidth || 0) - 460; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.bx = X < 16 ? 0 : R(X); wnDraw(); over(); }); };
+trayLeft.onpointerdown = (e) => { const x0 = WN.tx, w0 = WN.tw, most = $('tray').offsetWidth + x0 - 280; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.tx = X < 16 ? 0 : R(X); if (w0) WN.tw = w0 - (WN.tx - x0); wnDraw(); over(); }); };
 /* лоток тоже тянется за правый край, низ и угол */
 for (const d of ['e', 's', 'se']) { const z = el('div', { className: 'rz ' + d }); z.onpointerdown = (e) => { const b = $('tray').getBoundingClientRect(), box = side.getBoundingClientRect(), v = dockV(); wnDrag(e, (dx, dy) => { if (d.includes('e')) { if (v) { const W = clamp(b.width + dx, 280, box.width); WN.tw = W > box.width - 24 ? 0 : R(W); } else if (swapped) { split = clamp(1 - (b.width + dx) / (innerWidth - 30), .22, .94); widths(); } } if (d.includes('s')) { if (v) { if (swapped) { try { localStorage.sideVH = R(clamp(b.height + dy, 60, innerHeight - 320)); } catch {} widths(); } } else { const H = clamp(b.height + dy, 120, box.height); WN.th = H > box.height - 24 ? 0 : R(H); } } wnDraw(); }, () => save()); }; $('tray').append(z); }
 

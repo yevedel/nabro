@@ -59,6 +59,7 @@ const P = {
   note: "<path d=\"M8 13.0012H16M8 8.00122H12\"/><path d=\"M12 18.0012H15C18.2998 18.0012 19.9497 18.0012 20.9749 16.9761C22 15.951 22 14.3011 22 11.0012V9.50122C22 6.20139 22 4.55147 20.9749 3.52635C19.9497 2.50122 18.2998 2.50122 15 2.50122H9C5.70017 2.50122 4.05025 2.50122 3.02513 3.52635C2 4.55147 2 6.20139 2 9.50122V14.0012C2 14.4656 2 14.6978 2.02201 14.8931C2.20484 16.5158 3.48545 17.7964 5.10812 17.9792C5.30344 18.0012 5.53563 18.0012 6 18.0012V20.0819C6 20.9044 6 21.3157 6.26407 21.457C6.52814 21.5983 6.87033 21.3702 7.5547 20.914L12 18.0012Z\"/>",
   check: "<path d=\"M5 14L8.5 17.5L19 6.5\"/>",
   spark: "<path d=\"M15 2L15.5387 4.39157C15.9957 6.42015 17.5798 8.00431 19.6084 8.46127L22 9L19.6084 9.53873C17.5798 9.99569 15.9957 11.5798 15.5387 13.6084L15 16L14.4613 13.6084C14.0043 11.5798 12.4202 9.99569 10.3916 9.53873L8 9L10.3916 8.46127C12.4201 8.00431 14.0043 6.42015 14.4613 4.39158L15 2Z\"/><path d=\"M7 12L7.38481 13.7083C7.71121 15.1572 8.84275 16.2888 10.2917 16.6152L12 17L10.2917 17.3848C8.84275 17.7112 7.71121 18.8427 7.38481 20.2917L7 22L6.61519 20.2917C6.28879 18.8427 5.15725 17.7112 3.70827 17.3848L2 17L3.70827 16.6152C5.15725 16.2888 6.28879 15.1573 6.61519 13.7083L7 12Z\"/>",
+  info: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16V12\"/><path d=\"M12.125 8.25H12M12.25 8.25C12.25 8.11193 12.1381 8 12 8C11.8619 8 11.75 8.11193 11.75 8.25C11.75 8.38807 11.8619 8.5 12 8.5C12.1381 8.5 12.25 8.38807 12.25 8.25Z\"/>",
   share: "<path d=\"M21 6.5C21 8.15685 19.6569 9.5 18 9.5C16.3431 9.5 15 8.15685 15 6.5C15 4.84315 16.3431 3.5 18 3.5C19.6569 3.5 21 4.84315 21 6.5Z\"/><path d=\"M9 12C9 13.6569 7.65685 15 6 15C4.34315 15 3 13.6569 3 12C3 10.3431 4.34315 9 6 9C7.65685 9 9 10.3431 9 12Z\"/><path d=\"M21 17.5C21 19.1569 19.6569 20.5 18 20.5C16.3431 20.5 15 19.1569 15 17.5C15 15.8431 16.3431 14.5 18 14.5C19.6569 14.5 21 15.8431 21 17.5Z\"/><path d=\"M8.72852 10.7495L15.2285 7.75M8.72852 13.25L15.2285 16.2495\"/>"
 };
 const ic = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
@@ -250,7 +251,6 @@ function bar() {
   c.setAttribute('aria-label', 'More shapes'); b.append(c);
   t('pen', 'Pencil'); t('text', 'Text'); b.append(el('i'));
   const m = el('button', { id: 'mic', innerHTML: ic('mic'), title: 'Dictate (M)', onclick: () => mic() }); m.setAttribute('aria-label', 'Dictate'); m.classList.toggle('on', !!rec); b.append(m);
-  const h = el('button', { className: 't', innerHTML: ic('chat'), title: 'Type', id: 'chatBtn', onclick: () => ($('chat').hidden ? openChat() : closeChat()) }); h.setAttribute('aria-label', 'Type'); b.append(h);
   }
   const p = $('penopt'); p.hidden = tool !== 'pen'; p.textContent = '';
   if (tool === 'pen') {
@@ -824,6 +824,17 @@ $('cfg').addEventListener('close', () => {
   if (aiOn() && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Ready. Talk or type below: I will edit the artboard, find references and say what is off.'); }
   tell('Saved.');
 });
+/* Пояснения к полям спрятаны в иконку info: открываются наведением, фокусом или нажатием. Внутри бывают ссылки, поэтому подсказка не исчезает, пока курсор на ней */
+function infoTip(d, small, row, name) {
+  const b = el('button', { type: 'button', className: 'inf', innerHTML: ic('info') }), t = el('div', { className: 'tip' }), id = 'tip' + (infoTip.n = (infoTip.n || 0) + 1); let timer = 0;
+  b.setAttribute('aria-label', 'Подробнее: ' + name); b.setAttribute('aria-describedby', id); t.id = id; t.setAttribute('role', 'tooltip'); t.popover = 'manual'; t.append(...small.childNodes); small.remove(); row.append(b); d.append(t);
+  const on = () => { clearTimeout(timer); if (t.matches(':popover-open')) return; d.querySelectorAll('.tip:popover-open').forEach((q) => q.hidePopover()); t.showPopover(); const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; t.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; t.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; };
+  const off = () => { clearTimeout(timer); timer = setTimeout(() => { if (t.matches(':popover-open') && !t.contains(document.activeElement)) t.hidePopover(); }, 160); };
+  for (const n of [b, t]) { n.addEventListener('pointerenter', on); n.addEventListener('pointerleave', off); n.addEventListener('focusin', on); n.addEventListener('focusout', off); } b.onclick = (e) => { e.preventDefault(); on(); };
+  d.addEventListener('cancel', (e) => { if (t.matches(':popover-open')) { e.preventDefault(); clearTimeout(timer); t.hidePopover(); } }); d.addEventListener('close', () => { if (t.matches(':popover-open')) t.hidePopover(); }); d.querySelector('form').addEventListener('scroll', () => { if (t.matches(':popover-open')) t.hidePopover(); });
+}
+{ const d = $('cfg'); for (const sm of d.querySelectorAll('label > small')) { const l = sm.parentNode, tx = l.firstChild, row = el('span', { className: 'lb' }); tx.before(row); row.append(tx); infoTip(d, sm, row, tx.textContent.trim()); }
+  const h = $('cfgT'), row = el('div', { className: 'lb' }); h.before(row); row.append(h); infoTip(d, d.querySelector('.fine'), row, h.textContent); }
 $('cfgBtn').innerHTML = ic('cfg');
 $('cfgBtn').onclick = () => openCfg(); $('cNo').onclick = () => $('cfg').close('no');
 
@@ -1306,11 +1317,20 @@ $('sz').addEventListener('close', () => { if ($('sz').returnValue !== 'ok') retu
 /* ---------- 0.7: инструменты столбцом справа, компактная строка Claude, сворачиваемая панель, ручки артборда, клавиши ---------- */
 stage.append($('bar')); $('bar').addEventListener('pointerdown', (e) => e.stopPropagation());
 const sf = $('sayForm'), okB = sf.querySelector('button'), selC = el('span', { id: 'selChip' }); selC.hidden = true;
-sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat') + '<span>Ask Claude</span>', title: 'Open the conversation with Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
+sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat'), title: 'Open the conversation with Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
 sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = ic('send'); okB.setAttribute('aria-label', 'Send'); okB.title = 'Send, Enter';
-function chatOn(v) { $('chat').hidden = !v; try { localStorage.chatOff = v ? '' : '1'; } catch {} if (v) $('sayIn').focus(); }
-$('chat').hidden = (() => { try { return localStorage.chatOff === '1'; } catch { return false; } })(); $('sayIn').placeholder = 'Describe a change';
-new MutationObserver(() => { const c = $('chatBtn'); if (c) { c.onpointerdown = () => { c.dataset.f = document.activeElement === $('sayIn') ? '1' : ''; }; c.onclick = () => ($('chat').hidden ? chatOn(true) : c.dataset.f ? chatOn(false) : $('sayIn').focus()); } }).observe($('bar'), { childList: true }); bar();
+/* Чат живёт в круглой кнопке с логотипом Claude: нажал, и поле выходит из неё, как меню из дропдауна */
+const askB = el('button', { id: 'askB', type: 'button', title: 'Message Claude (C)', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>' }); askB.setAttribute('aria-label', 'Message Claude'); askB.setAttribute('aria-expanded', 'false'); askB.setAttribute('aria-controls', 'chat');
+$('chat').hidden = true; sf.dataset.glassList = ''; $('dock').append($('chat'), askB); $('sayIn').placeholder = 'Describe a change';
+const chatIs = () => $('chat').hasAttribute('data-open');
+function chatOn(v, quiet) {
+  const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v));
+  if (v && !chatIs()) { c.hidden = false; c.setAttribute('data-open', ''); if (GLS) NBG.menuOpen(askB, c, true); }
+  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = true; }); else c.hidden = true; }
+  if (v && !quiet) $('sayIn').focus();
+}
+askB.onclick = () => chatOn(!chatIs()); $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); chatOn(false); } }; bar();
+setTimeout(() => { try { if (localStorage.chatOpen === '1') chatOn(true, true); } catch {} }, 0);
 setInterval(() => { const n = sel.size; selC.hidden = !n; if (n) selC.textContent = 'Selected: ' + n; }, 300);
 const shelfB = el('button', { id: 'shelfBtn', textContent: 'Shelf and chat', title: 'Show shelf and chat (S)', onclick: () => setSide(true) }); shelfB.hidden = true; shelfB.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(shelfB);
 { const x = el('button', { className: 'ib', id: 'sideX', title: 'Collapse panel (S)', innerHTML: ic('caret'), onclick: () => setSide(false) }); x.setAttribute('aria-label', 'Collapse panel'); $('trayAdd').after(x); }
@@ -1340,7 +1360,7 @@ addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
   else if (e.altKey) { const one = sel.size === 1 && by([...sel][0]); if (/^Digit[1-5]$/.test(c) && one?.t === 'text') setStyle(one.id, +c.slice(5) - 1); else hit = false; }
-  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn($('chat').hidden); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
+  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn(!chatIs()); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
   if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 addEventListener('pointerdown', (e) => { if (!cmBox.hidden && !cmBox.contains(e.target) && !e.target.closest?.('.pin, .menu')) cmSave(); if (mNode && !mNode.contains(e.target) && !(mFrom && mFrom.contains(e.target))) shut(); }, true);
@@ -1426,17 +1446,17 @@ let barPos = { side: 'r', at: 0 }; try { const q = JSON.parse(localStorage.barPo
 const barGrip = el('div', { id: 'barGrip', title: 'Drag the toolbar to any edge. Double click puts it back on the right', tabIndex: 0 }); barGrip.setAttribute('role', 'button'); barGrip.setAttribute('aria-label', 'Move the toolbar'); barGrip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/></svg>'; $('bar').prepend(barGrip);
 function navApply() {
   const z = $('zoomer'), W = stage.clientWidth, H = stage.clientHeight; if (!z || !W || !H || z.dataset.drag) return; if (W <= 480) { z.style.cssText = ''; return; }
-  const zw = z.offsetWidth, low = !$('chat').hidden ? 76 : 14, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
+  const zw = z.offsetWidth, low = chatIs() ? 140 : 74, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
   z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? `top:${TOPY + 4}px;bottom:auto` : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
 }
 function barApply() {
   navApply();
-  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = !$('chat').hidden ? 76 : 14;
+  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = chatIs() ? 140 : 74;
   b.classList.toggle('h', h); b.classList.remove('scr'); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
   if (h) { b.classList.toggle('scr', b.firstElementChild && [...b.children].reduce((n, q) => n + (q.tagName === 'CANVAS' ? 0 : q.offsetWidth + 8), 0) > W - 20); let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
     if (same && x + bw > zl - 8 && x < zrr + 8) { if (zl - bw - 12 >= 10) x = zl - bw - 12; else if (zrr + 12 + bw <= W - 10) x = zrr + 12; else stack = true; }
     b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : TOPY + 4}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
-  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 480 ? 124 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
+  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 700 && chatIs() ? 140 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
 }
 function barSet(side, at) { barPos = { side, at: clamp(at, 0, 1) }; try { localStorage.barPos = JSON.stringify(barPos); } catch {} barApply(); }
 barGrip.addEventListener('pointerdown', (e) => {
@@ -1447,7 +1467,7 @@ barGrip.addEventListener('pointerdown', (e) => {
 });
 barGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); barSet('r', 0); });
 barGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); barSet('rblt'['rblt'.indexOf(barPos.side) + 1] || 'r', barPos.side === 'r' || barPos.side === 'l' ? .5 : .3); } });
-new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
+new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['data-open'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
 // 0.9: текст (кегль, жирность, курсив), цвет артборда
 const WT = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extrabold']];
 let fszKeep = false;
@@ -2185,12 +2205,13 @@ $('cTest').onclick = async () => {
 };
 /* ===================== 0.17: окна. Артборд и лоток стоят в сетке, рядом с ними сколько угодно окон референсов ===================== */
 // Окно стоит справа от артборда (dock r), рядом с лотком (dock s) или свободно поверх всего (dock f). w и h пустые, пока человек сам не потянул за край.
-const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 820;
-const midW = el('div', { id: 'mid' }), refsW = el('div', { id: 'refs' }), splitR = el('div', { id: 'splitR', className: 'splitR' }), floatsW = el('div', { id: 'floats' }), boardEdge = el('div', { className: 'rz e', id: 'boardEdge', title: 'Drag left to open space for windows beside the artboard' });
+const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, bx: 0, tx: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 820;
+const midW = el('div', { id: 'mid' }), refsW = el('div', { id: 'refs' }), splitR = el('div', { id: 'splitR', className: 'splitR' }), floatsW = el('div', { id: 'floats' }), boardEdge = el('div', { className: 'rz e', id: 'boardEdge', title: 'Drag to make this window narrower. Space for other windows opens on the right' });
+const boardLeft = el('div', { className: 'rz w', id: 'boardLeft', title: 'Drag to make this window narrower' }), trayLeft = el('div', { className: 'rz w', id: 'trayLeft', title: 'Drag to make this window narrower' }); $('tray').append(trayLeft);
 splitR.title = 'Drag to resize the windows'; splitR.setAttribute('role', 'separator'); refsW.setAttribute('aria-label', 'Reference windows');
-$('board').before(midW); midW.append($('board'), splitR, refsW); $('app').append(floatsW); $('board').append(boardEdge);
+$('board').before(midW); midW.append($('board'), splitR, refsW); $('app').append(floatsW); $('board').append(boardEdge, boardLeft);
 const IBLK = /(^|\.)(dribbble\.com|pinterest\.[a-z.]+|behance\.net|instagram\.com|google\.[a-z.]+|x\.com|twitter\.com|facebook\.com|linkedin\.com)$/;
-const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, open }, 'wins')).catch(() => {}); }, 60); };
+const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, bx, tx, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, bx, tx, open }, 'wins')).catch(() => {}); }, 60); };
 const winIcon = ic('win');
 const ibBtn = (html, title, fn) => { const b = el('button', { className: 'ib', innerHTML: html, title, onclick: fn }); b.setAttribute('aria-label', title); return b; };
 
@@ -2230,6 +2251,7 @@ function wnDraw() {
   const order = (box, l, tail) => { const want = [...l.map((w) => wnEl.get(w.id) || wnMake(w)), ...tail]; const have = [...box.children].filter((c) => c !== $('tray')); if (want.length !== have.length || want.some((n, k) => n !== have[k])) { for (const c of have) if (!want.includes(c)) c.remove(); want.forEach((n, k) => { const at = [...box.children].filter((c) => c !== $('tray'))[k]; if (at !== n) box.insertBefore(n, at || null); }); } };
   const multi = S1.length > 0 || (!nar && !!(v ? WN.tw : WN.th)); order(refsW, R1, on ? [tileR] : []); order(side, S1, multi ? [tileS] : []); order(floatsW, F1, []);
   app.classList.toggle('refs', on); side.classList.toggle('multi', multi); boardEdge.hidden = on || nar;
+  midW.style.marginLeft = v && WN.bx ? clamp(WN.bx, 0, innerWidth - 480) + 'px' : ''; side.style.marginLeft = v && WN.tx ? clamp(WN.tx, 0, innerWidth - 320) + 'px' : ''; for (const z of [boardLeft, trayLeft]) z.hidden = !v;
   WN.rw = clamp(WN.rw, 130, Math.max(130, midW.clientWidth - 330)); refsW.style.width = on && !nar ? WN.rw + 'px' : ''; refsW.style.height = on && nar ? clamp(WN.rh, 110, Math.max(110, innerHeight - 330)) + 'px' : '';
   const tr = $('tray'); tr.style.flex = tr.style.width = tr.style.height = '';
   if (multi) { if (nar || v) { tr.style.height = '100%'; if (WN.tw && !nar) { tr.style.flex = 'none'; tr.style.width = WN.tw + 'px'; } else tr.style.flex = '1 1 300px'; } else { tr.style.flex = 'none'; tr.style.width = '100%'; tr.style.height = WN.th ? WN.th + 'px' : '55%'; } }
@@ -2272,6 +2294,9 @@ function wnMove(e, w) {
 const refDrag = (e) => { const w0 = refsW.offsetWidth, h0 = refsW.offsetHeight, nar = wnNarrow(); wnDrag(e, (dx, dy) => { if (nar) WN.rh = clamp(h0 - dy, 110, innerHeight - 330); else { const W = w0 - dx; if (W < 90 && !WN.list.some((q) => q.dock === 'r')) { WN.open = false; wnDraw(); return; } WN.open = true; WN.rw = clamp(W, 130, midW.clientWidth - 330); } wnDraw(); over(); }); };
 splitR.onpointerdown = refDrag; boardEdge.onpointerdown = refDrag;
 $('split').addEventListener('pointerdown', () => { document.body.classList.add('rsz'); const off = () => { document.body.classList.remove('rsz'); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); wnDraw(); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
+/* Артборд и лоток сужаются и слева: слева остаётся пустое место */
+boardLeft.onpointerdown = (e) => { const x0 = WN.bx, most = midW.clientWidth + x0 - (refsW.offsetWidth || 0) - 460; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.bx = X < 16 ? 0 : R(X); wnDraw(); over(); }); };
+trayLeft.onpointerdown = (e) => { const x0 = WN.tx, w0 = WN.tw, most = $('tray').offsetWidth + x0 - 280; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.tx = X < 16 ? 0 : R(X); if (w0) WN.tw = w0 - (WN.tx - x0); wnDraw(); over(); }); };
 /* лоток тоже тянется за правый край, низ и угол */
 for (const d of ['e', 's', 'se']) { const z = el('div', { className: 'rz ' + d }); z.onpointerdown = (e) => { const b = $('tray').getBoundingClientRect(), box = side.getBoundingClientRect(), v = dockV(); wnDrag(e, (dx, dy) => { if (d.includes('e')) { if (v) { const W = clamp(b.width + dx, 280, box.width); WN.tw = W > box.width - 24 ? 0 : R(W); } else if (swapped) { split = clamp(1 - (b.width + dx) / (innerWidth - 30), .22, .94); widths(); } } if (d.includes('s')) { if (v) { if (swapped) { try { localStorage.sideVH = R(clamp(b.height + dy, 60, innerHeight - 320)); } catch {} widths(); } } else { const H = clamp(b.height + dy, 120, box.height); WN.th = H > box.height - 24 ? 0 : R(H); } } wnDraw(); }, () => save()); }; $('tray').append(z); }
 
@@ -2640,11 +2665,14 @@ for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for 
 }
 /* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
 if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }
-const GLK = [['#zoomer, #chat, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
+/* шапка артборда ужимается по шагам, пока всё не поместится: сначала уходит Saved, потом подпись Feedback, имя проекта и Skills */
+const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3', 'c4'); if (innerWidth <= 820) return; for (const c of ['c1', 'c2', 'c3', 'c4']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
+new ResizeObserver(headFit).observe($('board')); new MutationObserver(headFit).observe($('board').querySelector('.head'), { childList: true, characterData: true, subtree: true }); headFit();
+const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
 const GLA = '#projBtn, #frameBtn, #skillBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #bar, #libT';
 function glAdd(root) {
   const all = (q, fn) => { if (root.matches?.(q)) fn(root); root.querySelectorAll?.(q).forEach(fn); };
-  all(GLA, (n) => NBG.anchor(n, false)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
+  all(GLA, (n) => NBG.anchor(n, false)); all('#askB', (n) => NBG.anchor(n, false, true)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
 }
 if (GLS) {
   document.querySelectorAll('dialog').forEach((d) => { d.dataset.glassSkip = ''; }); $('svg').dataset.glassSkip = ''; $('ui').dataset.glassSkip = ''; $('pins').dataset.glassSkip = '';
