@@ -35,7 +35,7 @@ $('fb').addEventListener('close', async () => {
 '''
 h=rd('app.html')
 h=rep(h,'<title>Набросок</title>','<title>Набросок, тестовая версия</title>')
-h=rep(h,'<link rel="icon" href="icon48.png">',f'<link rel="icon" href="data:image/png;base64,{b64("icon48.png")}">')
+for n in (16,48): h=rep(h,f'href="icon{n}.png"',f'href="data:image/png;base64,{b64(f"icon{n}.png")}"')
 h=rep(h,'<link rel="stylesheet" href="glass-ui.css">\n<link rel="stylesheet" href="app.css">\n<link rel="stylesheet" href="more.css">\n<link rel="stylesheet" href="glass.css">','<style>\n'+css+'\n</style>')
 h=rep(h,'<button class="hot" id="give"','<button id="fbBtn" title="Написать, что понравилось и что нет">Фидбэк</button><button class="hot" id="give"')
 a=h.index('<div id="empty">'); b=h.index('<div id="sites"></div></div>')
