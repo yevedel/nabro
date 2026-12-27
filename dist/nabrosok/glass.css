@@ -142,3 +142,62 @@ dialog .plain{background:#fff!important;-webkit-backdrop-filter:none;backdrop-fi
 .gsel button[data-glass-host]{background:rgba(23,24,26,.06)!important;box-shadow:inset 0 0 0 1px rgba(23,24,26,.07)!important}.gsel button[data-glass-host]>canvas{opacity:0}
 .gsel button[data-glass-host],.gsel button[data-glass-host] *{color:#17181a!important}
 @media(min-width:821px){#board>.head>:not(.sp){flex:none}}
+
+/* ===== 0.22.5: одна система на всё приложение. Новая кнопка или заголовок берут готовый вид отсюда, своих размеров не заводят =====
+   Текст: --t1 название окна, --t2 раздел внутри окна, --t3 подпись поля, --t4 обычный текст, --t5 пояснение
+   Кнопки: главная (.dark, .hot), обычная (.plain и варианты ответа), тихая (.qskip), круглая с иконкой (.ib) */
+:root{--t1:700 22px/28px Onest,system-ui,sans-serif;--t2:700 17px/24px Onest,system-ui,sans-serif;--t3:600 14px/20px Onest,system-ui,sans-serif;--t4:400 15px/22px Onest,system-ui,sans-serif;--t5:400 13px/18px Onest,system-ui,sans-serif;--bh:40px;--edge:0 0 0 1px rgba(23,24,26,.1),0 1px 3px rgba(23,24,26,.08)}
+
+/* --- текст --- */
+:is(dialog,#pgAsk,#pgNone,#tourFin) h2{font:var(--t1)!important;letter-spacing:-.015em!important;margin:0;color:var(--ink);text-wrap:balance}
+#empty h2,.refs h3,#cm #cmH,#fbNew>b,.fbC header b,#pgPick .pr b,#pgWait b{font:var(--t2)!important;letter-spacing:-.01em;margin:0;color:var(--ink)}
+:is(#cfg,#sz,#nm,#fbk,#fb,#pgNone) label:not(:has(>input[type=checkbox])),.lb,.qs b{font:var(--t3)!important;color:var(--ink)}
+:is(#lnk,#pgNone,#tourFin,#empty,.m) p,#lnk ol,#tourFin ul,#empty ul,#genL label,#fbkL label,.fbC li label,#cm .cmM,.qe{font:var(--t4)!important}
+:is(dialog,#tourFin) .fine,:is(#pgAsk,#pgNone,.q,.lk,.quiz) small,.fbC header span,.fbE,#genS,#cTestS,#mdTip,#mdSay,#tray.nohint #empty::before,.rwb .note,.rwadd small{font:var(--t5)!important;color:var(--mut)}
+#cTestS[data-ok="1"]{color:#1a7a62;font-weight:600!important}#mdBody{font-size:15px}
+dialog form{gap:16px!important}:is(#cfg,#sz,#pgNone) label{gap:8px}dialog h2+.fine{margin-top:-10px!important}
+:is(dialog,#cm,#pgNone,#pgForm,#pgAsk,#pgPick,#fbNew) :is(input:not([type=checkbox]):not([type=range]):not([type=color]),textarea){font:var(--t4)!important}
+
+/* --- кнопки: главная и обычная --- */
+.dark,.hot:not(#give),.plain,.qadd,.qb,.quiz .opts button,.chips button,.srcs a,#sites button,#flt button,#sz .pre button,#cm .cmR button,#cm #cmDel,.fbV,#pgPick .tb,#tourExit,#tourBar #tourNext,#hintOff{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;height:auto!important;min-height:var(--bh)!important;padding:8px 18px!important;border:0!important;border-radius:20px!important;font:var(--t3)!important;text-align:center;text-decoration:none;white-space:nowrap}
+.plain,.qadd,.qb,.quiz .opts button,.chips button,.srcs a,#sites button,#flt button,#sz .pre button,#cm .cmR button,#cm #cmDel,.fbV,#pgPick .tb,#tourExit,#hintOff{
+  background:#fff!important;color:#17181a!important;box-shadow:var(--edge)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background .15s}
+.plain:hover,.qadd:hover,.qb:hover,.quiz .opts button:hover,.chips button:hover,.srcs a:hover,#sites button:hover,#flt button:hover,#sz .pre button:hover,#cm .cmR button:hover,#cm #cmDel:hover,.fbV:hover,#pgPick .tb:hover,#tourExit:hover{background:#f1f2f3!important}
+/* выбранный вариант: чёрный, как главная кнопка */
+:is(.qb,#flt button,#sz .pre button,#cm .cmR button)[aria-pressed=true],#cm .cmR button.on{background:#17181a!important;color:#fff!important;box-shadow:none!important}
+/* компактные: много вариантов в ряд или внутри карточки */
+.chips button,.srcs a,#flt button,#sz .pre button,#cm .cmR button,.fbV,#pgPick .tb,.fbA button,#hintOff{--bh:36px;padding:6px 14px!important;border-radius:18px!important}
+.quiz .opts button{flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:2px}.qb{white-space:normal;text-align:left}
+:is(.dark,.plain,.qadd,.qb):disabled{opacity:.4}#lazy{min-height:44px!important;border-radius:22px!important}
+/* --- тихая: действие есть, но внимание не забирает --- */
+.qskip,#say button,.rwb .note button{display:inline-flex;align-items:center;height:32px!important;padding:0 12px!important;border-radius:16px!important;background:none;color:var(--ink);font:var(--t3)!important;text-decoration:none!important;white-space:nowrap}
+.qskip:hover,#say button:hover,.rwb .note button:hover{background:var(--soft)}#say button{margin:-6px -10px -6px 8px;background:var(--soft)}
+/* --- круглая с иконкой --- */
+.qx,#pgPick .ib,.fbC header .ib,.rwh .ib,.fbX,.qf button{width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%!important;color:var(--mut)}:is(.qx,.fbX,.qf button):hover{background:var(--soft);color:var(--ink)}:is(.qx,.fbX,.qf button) svg{width:16px!important;height:16px!important}
+.qf{height:40px;padding:0 4px 0 16px;border-radius:20px;background:var(--soft);font:var(--t3)}
+
+/* --- окно с вопросами: название, под ним пояснение, дальше содержимое --- */
+#pgAsk{padding:24px;gap:16px}.qh{display:flex;flex-direction:column;gap:4px;flex:none}.qtop{align-items:flex-start;margin:0;min-height:0}.qtop h2{flex:1;min-width:0}.qx{margin:-2px -6px 0 0}.qtip{display:flex;align-items:center;gap:8px;min-height:32px}.qtip .qskip{margin-right:-12px}
+.qo,.qdocs{gap:8px}.qo{padding:1px;margin:-1px}.ql{gap:12px;padding:1px;margin:-1px}.qs b{padding:11px 0}#pgAsk .row{gap:8px}#pgAsk :is(input,textarea){min-height:44px;padding:11px 14px}#pgAsk .row button{min-height:44px!important;border-radius:22px!important}
+#cm{padding:20px;gap:12px}#cm .cmB{justify-content:flex-end}#cm #cmDel{margin-right:auto}
+:is(dialog,#tourFin) .row{justify-content:flex-end;gap:8px}#pgNone{gap:16px}#pgNone p{margin:-8px 0 0}#empty{gap:12px}
+
+/* --- тур: панель стоит под шапкой, а не за ней --- */
+#board>#tourBar{margin:66px 10px 8px;padding:8px 8px 8px 18px;border-radius:28px;background:#fff!important;color:var(--ink)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+#tourBar .tt b{font:var(--t3)}#tourBar .tt span{font:var(--t5);color:var(--mut)!important}#tourBar .td li.on{background:var(--hot);opacity:1}
+#tourBar #tourNext{background:var(--hot)!important;color:#17181a!important}#tourFin{border-radius:28px;padding:24px}
+
+/* --- телефон --- */
+@media(max-width:820px){#board.asking :is(#bar,#shelfBtn){visibility:hidden}#board>#tourBar{border-radius:24px;padding:14px}}
+@media(max-width:480px){#pgAsk{padding:20px}.qs{grid-template-columns:1fr;gap:4px}.qs b{padding:0}.qs textarea{width:100%}}
+@media(pointer:coarse){:root{--bh:44px}.chips button,.srcs a,#flt button,#sz .pre button,#cm .cmR button,.fbV,#pgPick .tb,.fbA button{--bh:40px;border-radius:20px!important}.dark,.plain,.qadd,.qb{border-radius:22px!important}.qx,.qf button{width:40px;height:40px}.qf{height:44px;border-radius:22px}.qskip{height:40px!important}
+/* поле мельче 16px Safari на iPhone увеличивает вместе со страницей */
+input:not([type=checkbox]):not([type=range]):not([type=color]),textarea,select{font-size:16px!important}}
+/* --- низ длинного окна всегда на виду, содержимое не выходит за скругление --- */
+dialog form{border-radius:28px}dialog form>.row:last-child{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:12px 24px 24px;background:linear-gradient(rgba(255,255,255,0),#fff 12px);z-index:1}
+#cfg .tst{justify-content:flex-start!important;margin:-4px 0 0}
+.qtip{min-height:0}.qtop{align-items:center}.qx{margin:-6px -8px -6px 0}
+.gsel button:not([role=option]){background:rgba(23,24,26,.06)!important;box-shadow:inset 0 0 0 1px rgba(23,24,26,.07)!important;color:#17181a!important}
+dialog input[type=color]{appearance:none;-webkit-appearance:none;width:40px!important;height:40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none;box-shadow:var(--edge);cursor:pointer;overflow:hidden}dialog input[type=color]::-webkit-color-swatch-wrapper{padding:0}dialog input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+#tourFin h2{margin-bottom:12px}.qtip{flex-wrap:wrap}.qtip small{min-width:0}:is(.qb,.qadd){max-width:100%}.qo{overflow:hidden auto}
