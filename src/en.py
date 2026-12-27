@@ -1,6 +1,7 @@
 # английская сборка: переводит интерфейс в копии расширения и в одиночном HTML. В переводах нельзя использовать кавычки, апостроф, < > { } $
 import re, json, shutil, os, sys
 D = {
+'Написать Claude (C)':'Message Claude (C)','Написать Claude':'Message Claude','Подробнее: ':'More about: ','Потяни, чтобы сузить окно. Справа появится место для других окон':'Drag to make this window narrower. Space for other windows opens on the right','Потяни, чтобы сузить окно':'Drag to make this window narrower',
 'Блок':'Block','Прямоугольник':'Rectangle','Круг':'Ellipse','Линия':'Line','Стрелка':'Arrow','Треугольник':'Triangle','Звезда':'Star','Карандаш':'Pencil','Текст':'Text','Картинка':'Image','Блок из Figma':'Figma block',
 'Композиция':'Layout','Шрифт':'Type','Цвет':'Color','Настроение':'Mood','композицию':'layout','шрифт':'type','цвет':'color','настроение':'mood',
 'Брось сюда референс':'Drop a reference here','Придумать заново':'Rethink','Освободить место под новую идею':'Free this spot for a new idea','Рыба':'Lorem','Заполнить текстом-заглушкой: строки и выравнивание':'Fill with placeholder text: lines and alignment',

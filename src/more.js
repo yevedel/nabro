@@ -22,7 +22,18 @@ $('cfg').addEventListener('close', () => {
   if (aiOn() && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Готово. Говори или пиши внизу: поправлю артборд, найду референсы, скажу, что не так.'); }
   tell('Сохранил.');
 });
-$('cfgBtn').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>';
+/* Пояснения к полям спрятаны в иконку info: открываются наведением, фокусом или нажатием. Внутри бывают ссылки, поэтому подсказка не исчезает, пока курсор на ней */
+function infoTip(d, small, row, name) {
+  const b = el('button', { type: 'button', className: 'inf', innerHTML: ic('info') }), t = el('div', { className: 'tip' }), id = 'tip' + (infoTip.n = (infoTip.n || 0) + 1); let timer = 0;
+  b.setAttribute('aria-label', 'Подробнее: ' + name); b.setAttribute('aria-describedby', id); t.id = id; t.setAttribute('role', 'tooltip'); t.popover = 'manual'; t.append(...small.childNodes); small.remove(); row.append(b); d.append(t);
+  const on = () => { clearTimeout(timer); if (t.matches(':popover-open')) return; d.querySelectorAll('.tip:popover-open').forEach((q) => q.hidePopover()); t.showPopover(); const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; t.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; t.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; };
+  const off = () => { clearTimeout(timer); timer = setTimeout(() => { if (t.matches(':popover-open') && !t.contains(document.activeElement)) t.hidePopover(); }, 160); };
+  for (const n of [b, t]) { n.addEventListener('pointerenter', on); n.addEventListener('pointerleave', off); n.addEventListener('focusin', on); n.addEventListener('focusout', off); } b.onclick = (e) => { e.preventDefault(); on(); };
+  d.addEventListener('cancel', (e) => { if (t.matches(':popover-open')) { e.preventDefault(); clearTimeout(timer); t.hidePopover(); } }); d.addEventListener('close', () => { if (t.matches(':popover-open')) t.hidePopover(); }); d.querySelector('form').addEventListener('scroll', () => { if (t.matches(':popover-open')) t.hidePopover(); });
+}
+{ const d = $('cfg'); for (const sm of d.querySelectorAll('label > small')) { const l = sm.parentNode, tx = l.firstChild, row = el('span', { className: 'lb' }); tx.before(row); row.append(tx); infoTip(d, sm, row, tx.textContent.trim()); }
+  const h = $('cfgT'), row = el('div', { className: 'lb' }); h.before(row); row.append(h); infoTip(d, d.querySelector('.fine'), row, h.textContent); }
+$('cfgBtn').innerHTML = ic('cfg');
 $('cfgBtn').onclick = () => openCfg(); $('cNo').onclick = () => $('cfg').close('no');
 
 /* ---------- перенос с сайта, когда сайт не даёт тащить картинки обычным способом ---------- */
@@ -343,7 +354,7 @@ function mic() {
 
 /* ---------- масштаб: кнопки для всех, щипок и сдвиг пальцем для телефона и планшета ---------- */
 const zr = el('div', { id: 'zoomer' }), zc = (k) => { const r = stage.getBoundingClientRect(); zoom(k, r.width / 2, r.height / 2); };
-for (const [t, lab, fn] of [['−', 'Отдалить', () => zc(1 / 1.35)], ['<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>', 'Показать артборд целиком', () => fit()], ['+', 'Приблизить', () => zc(1.35)]]) { const b = el('button', { innerHTML: t, title: lab, onclick: fn }); b.setAttribute('aria-label', lab); zr.append(b); }
+for (const [t, lab, fn] of [[ic('minus'), 'Отдалить', () => zc(1 / 1.35)], [ic('whole'), 'Показать артборд целиком', () => fit()], [ic('plus'), 'Приблизить', () => zc(1.35)]]) { const b = el('button', { innerHTML: t, title: lab, onclick: fn }); b.setAttribute('aria-label', lab); zr.append(b); }
 zr.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(zr);
 const tp = new Map(); let pin = null, tpan = null;
 const tmid = () => { const [a, b] = [...tp.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
@@ -460,9 +471,9 @@ function sideVH() { try { return +localStorage.sideVH || 0; } catch { return 0; 
 /* ---------- понятные сообщения, откат кнопками, сетка, текст-рыба, скрываемая подсказка ---------- */
 function NOIMG() { return globalThis.chrome?.runtime?.id ? 'В том, что ты перетащил, нет картинки. Наведи на неё на сайте: появится красный плюс Наброска.' : 'С этого сайта картинка так не переносится. Правый клик по ней, «Копировать изображение», потом Cmd+V здесь. Перенос с любых сайтов есть в расширении.'; }
 { const key = (shift) => () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', key: 'z', ctrlKey: true, metaKey: /Mac|iPhone|iPad/.test(navigator.platform), shiftKey: shift, bubbles: true }));
-  const mk = (svg, lab, fn) => { const b = el('button', { innerHTML: `<svg viewBox="0 0 20 20" aria-hidden="true">${svg}</svg>`, title: lab, onclick: fn }); b.setAttribute('aria-label', lab); return b; };
-  const gb = mk('<path d="M3 3v14M8 3v14M12 3v14M17 3v14"/>', 'Сетка: колонки, отступы, поля', () => gridMenu(gb)); gb.id = 'gridBtn';
-  zr.prepend(mk('<path d="M7 5 3 9l4 4M3 9h9a5 5 0 0 1 0 10h-2"/>', 'Отменить, Cmd+Z', key(false)), mk('<path d="m13 5 4 4-4 4M17 9H8a5 5 0 0 0 0 10h2"/>', 'Вернуть, Shift+Cmd+Z', key(true)), gb, el('i')); }
+  const mk = (svg, lab, fn) => { const b = el('button', { innerHTML: ic(svg), title: lab, onclick: fn }); b.setAttribute('aria-label', lab); return b; };
+  const gb = mk('grid', 'Сетка: колонки, отступы, поля', () => gridMenu(gb)); gb.id = 'gridBtn';
+  zr.prepend(mk('undo', 'Отменить, Cmd+Z', key(false)), mk('redo', 'Вернуть, Shift+Cmd+Z', key(true)), gb, el('i')); }
 const go2 = el('div', { id: 'gridO' }); go2.hidden = true; stage.prepend(go2);
 const gridOf = (f) => f.grid || { on: false, c: f.m ? 4 : 12, g: f.m ? 16 : 24, m: f.m ? 16 : 80 };
 function gridMenu(from) {
@@ -504,14 +515,23 @@ $('sz').addEventListener('close', () => { if ($('sz').returnValue !== 'ok') retu
 /* ---------- 0.7: инструменты столбцом справа, компактная строка Claude, сворачиваемая панель, ручки артборда, клавиши ---------- */
 stage.append($('bar')); $('bar').addEventListener('pointerdown', (e) => e.stopPropagation());
 const sf = $('sayForm'), okB = sf.querySelector('button'), selC = el('span', { id: 'selChip' }); selC.hidden = true;
-sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat') + '<span>Ask Claude</span>', title: 'Открыть переписку с Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
-sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>'; okB.setAttribute('aria-label', 'Отправить'); okB.title = 'Отправить, Enter';
-function chatOn(v) { $('chat').hidden = !v; try { localStorage.chatOff = v ? '' : '1'; } catch {} if (v) $('sayIn').focus(); }
-$('chat').hidden = (() => { try { return localStorage.chatOff === '1'; } catch { return false; } })(); $('sayIn').placeholder = 'Опиши, что изменить';
-new MutationObserver(() => { const c = $('chatBtn'); if (c) { c.onpointerdown = () => { c.dataset.f = document.activeElement === $('sayIn') ? '1' : ''; }; c.onclick = () => ($('chat').hidden ? chatOn(true) : c.dataset.f ? chatOn(false) : $('sayIn').focus()); } }).observe($('bar'), { childList: true }); bar();
+sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat'), title: 'Открыть переписку с Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
+sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = ic('send'); okB.setAttribute('aria-label', 'Отправить'); okB.title = 'Отправить, Enter';
+/* Чат живёт в круглой кнопке с логотипом Claude: нажал, и поле выходит из неё, как меню из дропдауна */
+const askB = el('button', { id: 'askB', type: 'button', title: 'Написать Claude (C)', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>' }); askB.setAttribute('aria-label', 'Написать Claude'); askB.setAttribute('aria-expanded', 'false'); askB.setAttribute('aria-controls', 'chat');
+$('chat').hidden = true; sf.dataset.glassList = ''; $('dock').append($('chat'), askB); $('sayIn').placeholder = 'Опиши, что изменить';
+const chatIs = () => $('chat').hasAttribute('data-open');
+function chatOn(v, quiet) {
+  const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v));
+  if (v && !chatIs()) { c.hidden = false; c.setAttribute('data-open', ''); if (GLS) NBG.menuOpen(askB, c, true); }
+  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = !chatIs(); }); else c.hidden = true; }
+  if (v && !quiet) $('sayIn').focus();
+}
+askB.onclick = () => chatOn(!chatIs()); $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); chatOn(false); } }; bar();
+setTimeout(() => { try { if (localStorage.chatOpen === '1') chatOn(true, true); } catch {} }, 0);
 setInterval(() => { const n = sel.size; selC.hidden = !n; if (n) selC.textContent = 'Выделено: ' + n; }, 300);
 const shelfB = el('button', { id: 'shelfBtn', textContent: 'Лоток и чат', title: 'Показать лоток и чат (S)', onclick: () => setSide(true) }); shelfB.hidden = true; shelfB.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(shelfB);
-{ const x = el('button', { className: 'ib', id: 'sideX', title: 'Свернуть панель (S)', innerHTML: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>', onclick: () => setSide(false) }); x.setAttribute('aria-label', 'Свернуть панель'); $('trayAdd').after(x); }
+{ const x = el('button', { className: 'ib', id: 'sideX', title: 'Свернуть панель (S)', innerHTML: ic('caret'), onclick: () => setSide(false) }); x.setAttribute('aria-label', 'Свернуть панель'); $('trayAdd').after(x); }
 function setSide(on) { $('app').classList.remove('maxb', 'maxs'); maxSync(); $('app').classList.toggle('noside', !on); try { localStorage.sideOff = on ? '' : '1'; } catch {} shelfB.hidden = on; widths(); }
 try { if (localStorage.sideOff === '1') setSide(false); } catch {}
 const fhB = el('div', { id: 'fhB', title: 'Тяни, чтобы изменить высоту артборда' }), fhR = el('div', { id: 'fhR', title: 'Тяни, чтобы изменить ширину артборда' }); stage.append(fhB, fhR);
@@ -533,12 +553,12 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { textContent: '?', title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.20', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { innerHTML: ic('keys'), title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22.4', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
   else if (e.altKey) { const one = sel.size === 1 && by([...sel][0]); if (/^Digit[1-5]$/.test(c) && one?.t === 'text') setStyle(one.id, +c.slice(5) - 1); else hit = false; }
-  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn($('chat').hidden); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
+  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn(!chatIs()); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
   if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 addEventListener('pointerdown', (e) => { if (!cmBox.hidden && !cmBox.contains(e.target) && !e.target.closest?.('.pin, .menu')) cmSave(); if (mNode && !mNode.contains(e.target) && !(mFrom && mFrom.contains(e.target))) shut(); }, true);
@@ -597,9 +617,9 @@ function cmSave() {
 }
 function cmPlace() {
   if (cmBox.hidden || !cmIds) return; const i = by(cmIds[0]); if (!i) return cmClose(); const b = i.t === 'frame' ? i : bbox(cmIds.map(by).filter(Boolean)), W = stage.clientWidth, H = stage.clientHeight, w = cmBox.offsetWidth, h = cmBox.offsetHeight;
-  let [x, y] = scr(b.x + b.w, b.y); x += 34; if (x + w > W - 62) x = scr(b.x + b.w, 0)[0] - w - 14; cmBox.style.left = clamp(x, 8, Math.max(8, W - w - 62)) + 'px'; cmBox.style.top = clamp(y - 6, 8, Math.max(8, H - h - 70)) + 'px';
+  let [x, y] = scr(b.x + b.w, b.y); x += 34; if (x + w > W - 62) x = scr(b.x + b.w, 0)[0] - w - 14; cmBox.style.left = clamp(x, 8, Math.max(8, W - w - 62)) + 'px'; cmBox.style.top = clamp(y - 6, TOPY + 52, Math.max(TOPY + 4, H - h - 70)) + 'px';
 }
-const PIN = { c: '<svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg>', m: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>' };
+const PIN = { c: ic('note'), m: ic('play') };
 function cmTick() {
   try {
     if (!stage.hidden) {
@@ -624,17 +644,17 @@ let barPos = { side: 'r', at: 0 }; try { const q = JSON.parse(localStorage.barPo
 const barGrip = el('div', { id: 'barGrip', title: 'Перетащи панель к любому краю. Двойной клик вернёт её направо', tabIndex: 0 }); barGrip.setAttribute('role', 'button'); barGrip.setAttribute('aria-label', 'Передвинуть панель инструментов'); barGrip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/></svg>'; $('bar').prepend(barGrip);
 function navApply() {
   const z = $('zoomer'), W = stage.clientWidth, H = stage.clientHeight; if (!z || !W || !H || z.dataset.drag) return; if (W <= 480) { z.style.cssText = ''; return; }
-  const zw = z.offsetWidth, low = !$('chat').hidden ? 76 : 14, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
-  z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? 'top:10px;bottom:auto' : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
+  const zw = z.offsetWidth, low = chatIs() ? 140 : 74, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
+  z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? `top:${TOPY + 4}px;bottom:auto` : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
 }
 function barApply() {
   navApply();
-  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = !$('chat').hidden ? 76 : 14;
-  b.classList.toggle('h', h); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
-  if (h) { let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
+  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = chatIs() ? 140 : 74;
+  b.classList.toggle('h', h); b.classList.remove('scr'); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
+  if (h) { b.classList.toggle('scr', b.firstElementChild && [...b.children].reduce((n, q) => n + (q.tagName === 'CANVAS' ? 0 : q.offsetWidth + 8), 0) > W - 20); let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
     if (same && x + bw > zl - 8 && x < zrr + 8) { if (zl - bw - 12 >= 10) x = zl - bw - 12; else if (zrr + 12 + bw <= W - 10) x = zrr + 12; else stack = true; }
-    b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : 10}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
-  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : 10, lowV = hit && nb ? zt : W <= 480 ? 124 : 14, room = H - min - lowV; bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
+    b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : TOPY + 4}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
+  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 700 && chatIs() ? 140 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
 }
 function barSet(side, at) { barPos = { side, at: clamp(at, 0, 1) }; try { localStorage.barPos = JSON.stringify(barPos); } catch {} barApply(); }
 barGrip.addEventListener('pointerdown', (e) => {
@@ -645,7 +665,7 @@ barGrip.addEventListener('pointerdown', (e) => {
 });
 barGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); barSet('r', 0); });
 barGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); barSet('rblt'['rblt'.indexOf(barPos.side) + 1] || 'r', barPos.side === 'r' || barPos.side === 'l' ? .5 : .3); } });
-new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
+new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['data-open'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
 // 0.9: текст (кегль, жирность, курсив), цвет артборда
 const WT = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extrabold']];
 let fszKeep = false;
@@ -695,7 +715,7 @@ async function clipDescribe(frames, dur) {
 }
 const REC = { on: false }, recPill = el('div', { id: 'recPill', hidden: true }, el('i'), el('span', { id: 'recT', textContent: '0:00' }), el('button', { type: 'button', id: 'recStop', textContent: 'Стоп', onclick: () => recStop() }));
 document.body.append(recPill);
-const recBtn = el('button', { id: 'recBtn', className: 'ib', title: 'Записать экран: клип с анимацией упадёт в лоток', innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.8" fill="#e5484d"/></svg>', onclick: () => (REC.on ? recStop() : recStart()) }); recBtn.setAttribute('aria-label', 'Записать экран'); $('trayAdd').before(recBtn);
+const recBtn = el('button', { id: 'recBtn', className: 'ib', title: 'Записать экран: клип с анимацией упадёт в лоток', innerHTML: '' + ic('rec'), onclick: () => (REC.on ? recStop() : recStart()) }); recBtn.setAttribute('aria-label', 'Записать экран'); $('trayAdd').before(recBtn);
 function recUi() { recPill.hidden = !REC.on; recBtn.classList.toggle('on', REC.on); if (REC.on) { const s = Math.floor((performance.now() - REC.t0) / 1000); $('recT').textContent = '0:' + String(s).padStart(2, '0'); } }
 async function recStart() {
   if (REC.on) return; if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) return tell('Этот браузер не умеет записывать экран. Открой Набросок в Chrome на компьютере.');
@@ -804,7 +824,7 @@ nmD.append(el('form', { method: 'dialog' }, el('h2', { id: 'nmT' }), el('input',
 document.body.append(nmD); nmD.addEventListener('pointerdown', (e) => { if (e.target === nmD) nmD.close('no'); });
 function askName(title, val) { return new Promise((y) => { $('nmT').textContent = title; $('nmI').value = val || ''; $('nmI').setAttribute('aria-label', title); nmD.returnValue = ''; nmD.onclose = () => y(nmD.returnValue === 'ok' ? $('nmI').value.trim() : ''); nmD.showModal(); $('nmI').select(); }); }
 /* --- проекты: рабочая копия лежит как раньше, остальные проекты рядом под своими ключами --- */
-const PJ = { list: [], cur: '' }, projBtn = el('button', { id: 'projBtn', className: 'dd', title: 'Проект: переключить, создать, переименовать' }, el('span')); projBtn.setAttribute('aria-haspopup', 'menu'); projBtn.insertAdjacentHTML('afterbegin', '<svg class="pf" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'); projBtn.insertAdjacentHTML('beforeend', ic('caret')); $('frameBtn').before(projBtn);
+const PJ = { list: [], cur: '' }, projBtn = el('button', { id: 'projBtn', className: 'dd', title: 'Проект: переключить, создать, переименовать' }, el('span')); projBtn.setAttribute('aria-haspopup', 'menu'); projBtn.insertAdjacentHTML('afterbegin', ic('folder', 'i pf')); projBtn.insertAdjacentHTML('beforeend', ic('caret')); $('frameBtn').before(projBtn);
 const pjName = () => (PJ.list.find((p) => p.id === PJ.cur) || { name: '' }).name, pjShow = () => { projBtn.querySelector('span').textContent = pjName(); projBtn.setAttribute('aria-label', 'Проект: ' + pjName()); }, pjSave = () => store('readwrite', (q) => q.put({ list: PJ.list, cur: PJ.cur }, 'projects')).then(() => { bus.postMessage({ t: 'pj', me: ME }); return true; }, () => { tell('Не получилось сохранить список проектов.'); return false; }); $('frameBtn').before(svB);
 async function pjLoad() { const d = await svTry(() => store('readonly', (q) => q.get('projects'))); if (d?.list?.length) Object.assign(PJ, d); else { PJ.list = [{ id: 'p1', name: 'Проект 1', ts: Date.now() }]; PJ.cur = 'p1'; } pjShow(); }
 async function pjOpen(id, fresh, rec) {
@@ -838,7 +858,7 @@ function shelfMenu(T, from) {
 function shelfDrop(T) { const old = clean(T); tray = tray.filter((q) => q !== T); tdb('readwrite', (s) => s.delete(T.id)).then(() => bus.postMessage({ t: 'tray' })); trayDraw(); undoTray([old], 'Удалил из лотка.'); }
 function shelfCard(T, card) { const x = el('button', { className: 'del', innerHTML: ic('trash'), title: 'Удалить из лотка', onclick: () => shelfDrop(T) }); x.setAttribute('aria-label', 'Удалить из лотка'); card.append(x); if (T.cat) card.append(el('small', { className: 'cat', textContent: T.cat })); if (T.css) { const a = el('span', { className: 'aa', textContent: 'Aa', title: 'Снято с сайта: ' + cssLine(T.css) }); card.firstChild.append(a); } return card; }
 /* кнопка захвата области есть только в расширении */
-if (globalThis.chrome?.tabs) { const b = el('button', { id: 'capBtn', className: 'ib', title: 'Захватить область на сайте вместе со стилями (Alt+Shift+S)', innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>', onclick: async () => { let ok = false; try { ok = (await chrome.runtime.sendMessage({ t: 'region' }))?.ok; } catch {} tell(ok ? 'Обведи область на сайте или кликни по элементу.' : 'Открой сайт во вкладке рядом с панелью и нажми ещё раз.'); } }); b.setAttribute('aria-label', 'Захватить область на сайте'); $('trayAdd').before(b); }
+if (globalThis.chrome?.tabs) { const b = el('button', { id: 'capBtn', className: 'ib', title: 'Захватить область на сайте вместе со стилями (Alt+Shift+S)', innerHTML: ic('shot'), onclick: async () => { let ok = false; try { ok = (await chrome.runtime.sendMessage({ t: 'region' }))?.ok; } catch {} tell(ok ? 'Обведи область на сайте или кликни по элементу.' : 'Открой сайт во вкладке рядом с панелью и нажми ещё раз.'); } }); b.setAttribute('aria-label', 'Захватить область на сайте'); $('trayAdd').before(b); }
 /* --- Claude подбирает из лотка --- */
 TOOLS.push({ name: 'shelf', description: 'Песочница (лоток) пользователя: его личная библиотека сохранённых референсов. op list возвращает карточки с id, источником, категорией и картинкой, чтобы ты посмотрел и выбрал (query это слова для отбора по названию, сайту, категории и меткам, category это точное имя категории, оба необязательны). op use кладёт карточки с этими id на текущий артборд и добавляет их в проект.', input_schema: { type: 'object', properties: { op: { type: 'string', enum: ['list', 'use'] }, query: { type: 'string' }, category: { type: 'string' }, ids: { type: 'array', items: { type: 'string' } } }, required: ['op'] } });
 TOOL.shelf = async ({ op, query = '', category = '', ids = [] }) => {
@@ -934,7 +954,7 @@ function askDraw(grab) {
   const had = grab || pgAsk.contains(document.activeElement); pgAsk.textContent = ''; pgAsk.hidden = false; $('board').classList.add('asking');
   const btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), row = (...k) => el('div', { className: 'row' }, ...k), h = el('h2', { tabIndex: -1 }), x = btn('qx', '×', askHide, 'askX'); x.title = 'Закрыть'; x.setAttribute('aria-label', 'Закрыть');
   const top = (t) => el('div', { className: 'qtop' }, el('small', { textContent: t }), el('span', { className: 'sp' }), ...(QZ.edit ? [] : [btn('qskip', 'Собрать без вопросов', () => { if (!QZ.load && (QZ.have.length || QZ.files.length)) { if (!QZ.sum) askSum(); askSave(); } askBuild(); }, 'askSkip')]), x);
-  const docs = el('div', { className: 'qdocs' }, ...QZ.files.map((d) => { const c = btn('', '×', () => docDel(d.name)); c.title = 'Убрать файл'; c.setAttribute('aria-label', 'Убрать файл ' + d.name); return el('span', { className: 'qf' }, el('span', { textContent: d.name }), c); }), btn('qadd', QZ.files.length ? 'Добавить ещё' : 'Загрузить MD файл', docPick, 'askDoc'), linkBtn());
+  const docs = el('div', { className: 'qdocs' }, ...QZ.files.map((d) => { const c = btn('', '', () => docDel(d.name)); c.innerHTML = ic('x'); c.title = 'Убрать файл'; c.setAttribute('aria-label', 'Убрать файл ' + d.name); return el('span', { className: 'qf' }, el('span', { textContent: d.name }), c); }), btn('qadd', QZ.files.length ? 'Добавить ещё' : 'Загрузить MD файл', docPick, 'askDoc'), linkBtn());
   if (QZ.load) { h.textContent = QZ.read ? 'Claude читает ' + QZ.read : 'Claude смотрит на набросок'; pgAsk.append(top(QZ.read ? 'Разложит по пунктам и спросит только недостающее' : 'Сейчас спросит о проекте'), h, ...(QZ.read ? [] : [docs])); }
   else if (QZ.sum) {
     h.textContent = QZ.edit ? 'Контекст проекта' : 'Вот что я понял о проекте'; const list = el('div', { className: 'ql' }), line = (name, t, sub) => list.append(el('label', { className: 'qs' }, el('b', { textContent: name }), el('div', {}, ...(sub ? [el('small', { textContent: sub })] : []), t)));
@@ -998,7 +1018,7 @@ $('genGo').onclick = async () => {
 
 /* ===================== 0.13 ===================== */
 /* --- имя проекта и артборда: карандаш при наведении, правка на месте --- */
-const PENI = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l3 3M4 16l.8-3.4L13.6 3.800a1.500 1.500 0 0 1 2.100 0l.5.5a1.500 1.500 0 0 1 0 2.100L7.400 15.200z"/></svg>';
+const PENI = ic('edit');
 function quickName(btn, label, get, put2) {
   const wrap = el('span', { className: 'qn' }); btn.before(wrap); wrap.append(btn);
   const p = el('button', { className: 'qp', innerHTML: PENI, title: label }); p.setAttribute('aria-label', label); wrap.append(p);
@@ -1028,15 +1048,15 @@ function textDown(e, p) {
   };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
-const ALI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M6 10h8M4 15h12"/></svg>';
+const ALI = ic('center');
 function loCtl(i, b) {
   if (i.t === 'slot') return b('Lorem', 'Заменить блок текстом-рыбой по его размеру', () => lorem(i.id, loLines(i.h, { fs: by(cur).m ? 16 : 20, lh: 1.2 })));
   b(ALI, 'Выровнять по центру', () => textSet((q) => ({ al: q.al ? undefined : 'c' }))); ctxB.lastChild.classList.toggle('on', !!i.al); ctxB.lastChild.setAttribute('aria-pressed', i.al ? 'true' : 'false'); ctxB.lastChild.dataset.al = 1;
   const n = i.text.split('\n').length;
   if (!isLo(i)) return b('Lorem', 'Заменить текстом-рыбой той же ширины', () => lorem(i.id, clamp(n, 2, 40), i.al));
-  b('−', 'Меньше строк', () => lorem(i.id, Math.max(1, n - 1), i.al)); ctxB.lastChild.dataset.lo = '-';
+  b(ic('minus'), 'Меньше строк', () => lorem(i.id, Math.max(1, n - 1), i.al)); ctxB.lastChild.dataset.lo = '-';
   const c = el('span', { className: 'lon', textContent: n, title: 'Строк текста-рыбы' }); ctxB.append(c);
-  b('+', 'Больше строк', () => lorem(i.id, Math.min(40, n + 1), i.al)); ctxB.lastChild.dataset.lo = '+';
+  b(ic('plus'), 'Больше строк', () => lorem(i.id, Math.min(40, n + 1), i.al)); ctxB.lastChild.dataset.lo = '+';
 }
 $('bar').addEventListener('click', (e) => { if (e.target.closest('[data-tool="text"]')) tell('Кликни и печатай. Или потяни рамку: она заполнится текстом-рыбой нужного размера.'); });
 
@@ -1054,7 +1074,7 @@ navGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 
 barApply();
 
 /* --- развернуть окно на всё и вернуть как было --- */
-const MAXI = ['<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4h4v4M16 4l-5 5M8 16H4v-4M4 16l5-5"/></svg>', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 9h-4V5M11 9l5-5M5 11h4v4M9 11l-5 5"/></svg>'];
+const MAXI = [ic('max'), ic('min')];
 const MAXT = { b: ['Развернуть артборд на всё окно', 'Вернуть окна как были'], s: ['Развернуть панель на всё окно', 'Вернуть окна как были'] };
 const maxBt = { b: el('button', { className: 'ib mx', id: 'maxB' }), s: el('button', { className: 'ib mx', id: 'maxS' }) };
 function maxSync() { const a = $('app'); for (const k of ['b', 's']) { const b = $(k === 'b' ? 'maxB' : 'maxS'); if (!b) continue; const on = a.classList.contains('max' + k); b.innerHTML = MAXI[on ? 1 : 0]; b.title = MAXT[k][on ? 1 : 0]; b.setAttribute('aria-label', MAXT[k][on ? 1 : 0]); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
@@ -1063,8 +1083,7 @@ $('give').after(maxBt.b); $('sideX').before(maxBt.s); maxBt.b.onclick = () => se
 for (const [h, k] of [[$('board').querySelector('.head'), 'b'], [$('tray').querySelector('.head'), 's']]) h.addEventListener('dblclick', (e) => { if (e.target.closest('button,input,.qn,.seg,.grip')) return; setMax(k); });
 
 /* --- вкладки панели: Shelf, Библиотека, Правки, Claude --- */
-const TI = { tray: '<path d="M3 11l2-6h10l2 6v4.500H3zM3 11h4l1 2h4l1-2h4"/>', lib: '<path d="M3.500 3.500H9V9H3.500zM11 3.500h5.500V9H11zM3.500 11H9v5.500H3.500zM11 11h5.500v5.500H11z"/>', fb: '<path d="M4 4h12v9H9.500L5.500 16.500V13H4zM7.500 8.500l1.800 1.800 3.400-3.600"/>', talk: '<path d="M10 3l1.600 4.400L16 9l-4.400 1.600L10 15l-1.600-4.400L4 9l4.400-1.600z"/>' };
-const tic = (k) => `<svg class="ti" viewBox="0 0 20 20" aria-hidden="true">${TI[k]}</svg>`;
+const tic = (k) => ic(k, 'ti');
 $('tTray').insertAdjacentHTML('afterbegin', tic('tray')); $('count').classList.add('tl'); $('tTalk').textContent = ''; $('tTalk').insertAdjacentHTML('afterbegin', tic('talk')); $('tTalk').append(el('span', { className: 'tl', textContent: 'Claude' }));
 const tLib = el('button', { id: 'tLib', title: 'Готовые секции, графики, анимации, клипы и твои модули' }, el('span', { className: 'tl', textContent: 'Библиотека' })), tFb = el('button', { id: 'tFb', title: 'Правки клиента по раундам' }, el('span', { className: 'tl', textContent: 'Правки' }));
 tLib.insertAdjacentHTML('afterbegin', tic('lib')); tFb.insertAdjacentHTML('afterbegin', tic('fb')); for (const b of [tLib, tFb]) b.setAttribute('aria-pressed', 'false'); $('tTray').after(tLib, tFb);
@@ -1073,7 +1092,7 @@ const libP = el('div', { id: 'lib', hidden: true }), fbP = el('div', { id: 'fbP'
 function sideTab0() { const t = $('tray'); if (!t) return; t.classList.remove('lib', 'fb'); for (const [b, p] of [['tLib', 'lib'], ['tFb', 'fbP']]) { if ($(b)) $(b).setAttribute('aria-pressed', 'false'); if ($(p)) $(p).hidden = true; } }
 function sideTab(n) { showTalk(n === 'talk'); if (n !== 'lib' && n !== 'fb') return; setSide(true); $('tray').classList.add(n); $('tTray').setAttribute('aria-pressed', 'false'); (n === 'lib' ? tLib : tFb).setAttribute('aria-pressed', 'true'); (n === 'lib' ? libP : fbP).hidden = false; if (n === 'lib') libDraw(); else fbDraw(); }
 tLib.onclick = () => sideTab('lib'); tFb.onclick = () => sideTab('fb');
-const slimFit = () => { const t = $('tray'), h = t.querySelector('.head'); t.classList.toggle('slim', t.clientWidth < 700); t.classList.remove('slim2', 'slim3'); const ov = () => h.scrollWidth > h.clientWidth + 1; if (ov()) { t.classList.add('slim2'); if (ov()) t.classList.add('slim3'); } };
+const slimFit = () => { const t = $('tray'), h = t.querySelector('.head'); t.classList.toggle('slim', t.clientWidth < 700); t.classList.remove('slim2', 'slim3'); const ov = () => { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); return l.reduce((n, q) => n + q.offsetWidth, 0) + 8 * l.length + 20 > h.clientWidth; }; if (ov()) { t.classList.add('slim2'); if (ov()) t.classList.add('slim3'); } };
 new ResizeObserver(slimFit).observe($('tray')); new MutationObserver(slimFit).observe($('count'), { childList: true, characterData: true, subtree: true });
 $('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2'), slim3 = $('tray').classList.contains('slim3'); menu($('trayMore'), [{ cap: 'Открыть сайт' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null,
   { text: 'Новое окно', fn: () => setTimeout(() => winMenu($('trayMore')), 0) }, null,
@@ -1225,7 +1244,7 @@ function libCard(name, thumb, make, extra) {
     c.onclick = () => { if (drag) return; const m = make(); libPut(m.items, name, m.full ? null : { x: below().x, y: below().y }); }; }
   if (extra) { const w = el('div', { className: 'lcw' }, c, extra); return w; } return c;
 }
-const LIBI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 3.500h9v13L10 13.500l-4.500 3z"/></svg>';
+const LIBI = ic('save');
 function libBtn(b) { b(LIBI, 'Сохранить в библиотеку: модуль будет доступен во всех проектах', libSave); ctxB.lastChild.dataset.lib = 1; }
 async function libSave() {
   const l = selItems().filter((i) => i.t !== 'frame'); if (!l.length) return; const n = await askName('Название модуля', l.find((i) => i.name)?.name || 'Модуль ' + (LIB.mods.length + 1)); if (!n) return; const b = bbox(l);
@@ -1282,7 +1301,7 @@ function tourPic(k) {
 const tourSite = el('div', { id: 'tourSite', hidden: true });
 { tourSite.innerHTML = '<div class="ts-top"><i></i><i></i><i></i><span>fernhill.example</span></div><div class="ts-page"><div class="ts-nav"><b>Fernhill</b><u></u><u></u><u></u></div><figure data-k="0"></figure><div class="ts-row"><figure data-k="1"></figure><figure data-k="2"></figure></div></div>';
   stage.append(tourSite); for (const t of ['pointerdown', 'wheel', 'dblclick', 'contextmenu']) tourSite.addEventListener(t, (e) => e.stopPropagation());
-  for (const f of tourSite.querySelectorAll('figure')) { const b = el('button', { className: 'ts-plus', type: 'button', textContent: '+', title: 'Сохранить в лоток', onclick: () => tourGrab(f) }); b.setAttribute('aria-label', 'Сохранить картинку в лоток'); f.append(el('img', { alt: '' }), b); } }
+  for (const f of tourSite.querySelectorAll('figure')) { const b = el('button', { className: 'ts-plus', type: 'button', innerHTML: ic('plus'), title: 'Сохранить в лоток', onclick: () => tourGrab(f) }); b.setAttribute('aria-label', 'Сохранить картинку в лоток'); f.append(el('img', { alt: '' }), b); } }
 function siteShow(on) { if (tourSite.hidden === !on) return; tourSite.hidden = !on; if (on && !RM()) tourSite.animate([{ opacity: 0, transform: 'translateY(18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
 async function tourGrab(f) {
   if (!f || f.dataset.done) return; f.dataset.done = 1; const p = TOUR.pics[+f.dataset.k], im = f.querySelector('img'), a = im.getBoundingClientRect(); showTalk(false); const b = $('tTray').getBoundingClientRect();
@@ -1369,7 +1388,7 @@ async function tourStop() {
   if (stage.hidden) $('vS').click(); await tourClean(); sideTab('tray'); tell('Вернул твой проект. Тур запускается снова из меню со знаком вопроса.');
 }
 async function pjSync() { try { const d = await store('readonly', (q) => q.get('projects')); if (d?.list?.length && !TOUR.on) { PJ.list = d.list; if (!d.list.some((p) => p.id === PJ.cur)) PJ.cur = d.cur; pjShow(); } } catch {} }
-{ const b = el('button', { id: 'tourBtn', className: 'dark', type: 'button', title: 'Пять шагов на живом примере, твоя работа не тронется', onclick: () => tourStart() }, el('span', { textContent: 'Показать на живом примере, 1 минута' })); b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg>'); $('empty').querySelector('h2').after(b); }
+{ const b = el('button', { id: 'tourBtn', className: 'dark', type: 'button', title: 'Пять шагов на живом примере, твоя работа не тронется', onclick: () => tourStart() }, el('span', { textContent: 'Показать на живом примере, 1 минута' })); b.insertAdjacentHTML('afterbegin', ic('play')); $('empty').querySelector('h2').after(b); }
 addEventListener('pagehide', () => { if (TOUR.on) try { localStorage.removeItem('tourLive'); } catch {} });
 svReady.then(() => { let live = 0, mine = false; try { live = +localStorage.tourLive || 0; mine = sessionStorage.tourTab === '1'; } catch {} if (!TOUR.on && (mine || Date.now() - live > 7000)) tourClean(); });
 

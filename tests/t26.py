@@ -32,6 +32,7 @@ with sync_playwright() as p:
     cx.route('https://api.anthropic.com/**', claude); cx.route('**/api/claude', claude)
     ap = cx.new_page(); ap.on('pageerror', lambda e: errs.append(str(e))); ap.goto(PAGE); ap.wait_for_timeout(500)
     ap.evaluate("localStorage.cfg = JSON.stringify({ code: 'tester-code' }); localStorage.dock13 = '1'"); ap.reload(); ap.wait_for_timeout(800)
+    ap.click('#askB')
     def say(t):
         ap.fill('#sayIn', t); ap.press('#sayIn', 'Enter'); ap.wait_for_timeout(100); ap.wait_for_function("() => !document.querySelector('#log .wait')"); return calls[-1]
     b = say('add a hero section'); ok('first message', not bad, bad)

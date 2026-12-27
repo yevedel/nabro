@@ -1,0 +1,18 @@
+{
+  "name": "nabro-glass",
+  "private": true,
+  "description": "Builds src/extension/glass-ui.js and glass-ui.css. Needed only after a change in this folder: the built files are in the repository.",
+  "scripts": {
+    "build": "node icons.mjs && node licenses.mjs && esbuild bridge.tsx --bundle --minify --format=iife --target=chrome120,safari17,firefox125 --jsx=automatic --charset=utf8 --legal-comments=none --define:process.env.NODE_ENV='\"production\"' --outfile=../extension/glass-ui.js && tailwindcss -i ui.css -o ../extension/glass-ui.css --minify"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "4.5.1",
+    "@tailwindcss/cli": "4.3.5",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5"
+  }
+}

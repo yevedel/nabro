@@ -10,17 +10,17 @@
   host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block';
   root.innerHTML = `<style>
 *{box-sizing:border-box;font:500 14px/1.35 system-ui,sans-serif}[hidden]{display:none!important}
-#p{position:absolute;width:40px;height:40px;border:0;border-radius:11px;background:#ff5a36;color:#16181a;display:grid;place-items:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:0}
+#p{position:absolute;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,90,54,.86);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);color:#16181a;display:grid;place-items:center;cursor:pointer;pointer-events:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 3px 12px rgba(0,0,0,.3);padding:0}
 #p:hover{background:#ff7354}#p svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-#b{position:absolute;border:2px solid #2f3cff;background:rgba(47,60,255,.12);border-radius:4px}
-#b span{position:absolute;left:-2px;top:-30px;padding:4px 9px;border-radius:7px;background:#16181a;color:#fff;white-space:nowrap;font-size:13px}
+#b{position:absolute;border:2px solid #0a84ff;background:rgba(10,132,255,.12);border-radius:4px}
+#b span{position:absolute;left:-2px;top:-30px;padding:4px 9px;border-radius:999px;background:#16181a;color:#fff;white-space:nowrap;font-size:13px}
 #b.top span{top:4px;left:4px}
-#s{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#16181a;color:#fff;pointer-events:auto;box-shadow:0 8px 30px rgba(0,0,0,.4)}
-#s b{margin-right:6px}#s button{height:36px;padding:0 12px;border:0;border-radius:9px;background:#3a4043;color:#fff;cursor:pointer}#s button:hover{background:#50585b}#s button[aria-pressed=true]{background:#ff5a36;color:#16181a}
+#s{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:26px;background:rgba(22,24,26,.82);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);color:#fff;pointer-events:auto;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#s b{margin-right:6px}#s button{height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}#s button:hover{background:rgba(255,255,255,.26)}#s button[aria-pressed=true]{background:#ff5a36;color:#16181a}
 button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #r{position:absolute;inset:0;pointer-events:auto;cursor:crosshair;background:rgba(22,24,26,.16)}
 #rb{position:absolute;border:2px solid #ff5a36;background:rgba(255,90,54,.14);border-radius:4px;display:none}
-#rh{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:9px 14px;border-radius:12px;background:#16181a;color:#fff;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#rh{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:9px 14px;border-radius:999px;background:rgba(22,24,26,.82);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);color:#fff;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #g{position:fixed;left:0;top:0;border-radius:10px;background:#c9cfd0 center/cover no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.4);outline:2px solid #ff5a36;opacity:.94}</style>
 <div id="b" hidden><span></span></div><button id="p" hidden aria-label="Add to shelf" title="To shelf"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button><div id="s" role="status" hidden></div><div id="g" hidden></div><div id="r" hidden><div id="rb"></div><div id="rh"></div></div>`;
   const $ = (i) => root.getElementById(i), plus = $('p'), box = $('b'), say = $('s');
