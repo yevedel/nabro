@@ -321,6 +321,11 @@ D = {
 'Это файл из папки расширения, а не само расширение: проекты здесь отдельные, захвата с сайтов нет. Чтобы обновить Nabro, замени файлы в папке, из которой он загружен, и нажми кнопку обновления в chrome://extensions.':'This is a file from the extension folder, not the extension itself: it keeps separate projects and cannot capture sites. To update Nabro, replace the files in the folder it is loaded from and press reload in chrome://extensions.',
 # подписи из CSS
 'Лоток пуст. Картинки попадают сюда плюсом с сайта, перетаскиванием или через Cmd+V.':'Shelf is empty. Images land here via the plus on a site, by dragging, or with Cmd+V.','Бриф':'Brief','Эскиз':'Board',
+# 0.24: копирование между окнами
+'Скопировал. Cmd+V вставит это здесь или в другом открытом Nabro.':'Copied. Cmd+V pastes it here or in another open Nabro.',
+'Не получилось скопировать.':'Could not copy.',
+'Не получилось вставить: в буфере повреждённая копия.':'Could not paste: the copy on the clipboard is damaged.',
+'Копировать, вставить':'Copy, paste',
 }
 PAT = re.compile(r"[^'\"`<>{}$\n\\]*[А-Яа-яЁё][^'\"`<>{}$\n\\]*")
 left = {}
