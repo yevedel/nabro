@@ -524,7 +524,7 @@ const chatIs = () => $('chat').hasAttribute('data-open');
 function chatOn(v, quiet) {
   const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v));
   if (v && !chatIs()) { c.hidden = false; c.setAttribute('data-open', ''); if (GLS) NBG.menuOpen(askB, c, true); }
-  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = true; }); else c.hidden = true; }
+  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = !chatIs(); }); else c.hidden = true; }
   if (v && !quiet) $('sayIn').focus();
 }
 askB.onclick = () => chatOn(!chatIs()); $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); chatOn(false); } }; bar();
