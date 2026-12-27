@@ -5,16 +5,14 @@ if (GLS) document.documentElement.classList.add('glass');
 for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for (let n = h.firstElementChild; n; n = n.nextElementSibling) {
   if (!n.matches('.ib, .grip, #svB')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip, #svB')) g.append(g.nextElementSibling); n = g;
 }
-/* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
-if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }
-/* шапка артборда ужимается по шагам, пока всё не поместится: сначала уходит Saved, потом подпись Feedback, имя проекта и Skills */
-const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3', 'c4'); if (innerWidth <= 820) return; for (const c of ['c1', 'c2', 'c3', 'c4']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
+/* шапка артборда ужимается по шагам, пока всё не поместится: сначала имя проекта, потом about.md, потом вкладка, на которой ты уже стоишь */
+const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3'); if (innerWidth <= 600) return; for (const c of ['c1', 'c2', 'c3']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
 new ResizeObserver(headFit).observe($('board')); new MutationObserver(headFit).observe($('board').querySelector('.head'), { childList: true, characterData: true, subtree: true }); headFit();
-const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['#give', 'tinted'], ['#shelfBtn, #fbBtn, #pgBar .tb', 'button']];
-const GLA = '#projBtn, #frameBtn, #skillBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #bar, #libT';
+const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg, #bar', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['#give', 'tinted'], ['#shelfBtn, #pgBar .tb', 'button']];
+const GLA = '#projBtn, #frameBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #libT';
 function glAdd(root) {
   const all = (q, fn) => { if (root.matches?.(q)) fn(root); root.querySelectorAll?.(q).forEach(fn); };
-  all(GLA, (n) => NBG.anchor(n, false)); all('#askB', (n) => NBG.anchor(n, false, true)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
+  all(GLA, (n) => NBG.anchor(n, false)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
 }
 if (GLS) {
   document.querySelectorAll('dialog').forEach((d) => { d.dataset.glassSkip = ''; }); $('svg').dataset.glassSkip = ''; $('ui').dataset.glassSkip = ''; $('pins').dataset.glassSkip = '';
@@ -43,6 +41,6 @@ function mirDraw() {
   }
   $('board').dispatchEvent(new Event('scroll')); MIR.at = performance.now();
 }
-// Пока артборд едет, стекло обновляется не на каждом кадре, а раз в 40 мс, и ещё раз в конце
-function mir() { if (!GLS || MIR.on) return; MIR.on = true; setTimeout(() => requestAnimationFrame(mirDraw), Math.max(0, 40 - performance.now() + (MIR.at || 0))); }
+// Пока артборд едет, стекло обновляется не на каждом кадре, а раз в 40 мс, и ещё раз в конце. Не раньше следующего кадра: сначала человек видит нажатую кнопку
+function mir() { if (!GLS || MIR.on) return; MIR.on = true; setTimeout(() => requestAnimationFrame(mirDraw), Math.max(16, 40 - performance.now() + (MIR.at || 0))); }
 if (GLS) { stage.prepend(MIR.cv); const over0 = over; over = () => { over0(); mir(); }; new ResizeObserver(mir).observe(stage); mir(); }

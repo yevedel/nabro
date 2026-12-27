@@ -59,7 +59,7 @@ const THIN = 40
 type Kind = 'button' | 'panel' | 'tinted' | 'card'
 const looks: Record<Kind, GlassLayerProps> = {
   button: { surface: 'hybrid' },
-  panel: { surface: 'hybrid', swell: false },
+  panel: { surface: 'hybrid', swell: false, optics: { pointerLight: false } },
   tinted: { material: 'tinted', optics: { fresnel: 0, inner: 0, bevel: 0.5, rim: 0.35, reflection: 0.5 } },
   card: { swell: false, restHeight: THIN },
 }
@@ -68,7 +68,7 @@ function layer(host: HTMLElement, kind: Kind, more: GlassLayerProps = {}) {
   host.setAttribute('data-glass-host', '')
   const pane = kind === 'card' ? card() : {}
   if ('optics' in pane) pane.optics = { ...pane.optics, fresnel: 0, inner: 0, reflection: 0 }
-  put(host, <GlassLayer {...looks[kind]} {...pane} {...(kind === 'card' && !host.classList.contains('mn') ? DENSE : {})} {...more} />)
+  put(host, <GlassLayer {...looks[kind]} {...pane} {...(kind === 'card' ? DENSE : {})} {...more} />)
 }
 
 function Anchor({ got, up }: { got: (p: GlassPopup) => void; up: boolean }) {
