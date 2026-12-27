@@ -140,7 +140,7 @@ r("stage.classList.toggle('over', hit(q) && !wnZone(q.clientX, q.clientY));","st
 a=s.index("let dbp = null, saveT = 0;"); b=s.index("$('trayAdd').innerHTML = ic('plus');",a); s=s[:a]+open(ROOT+'save.js',encoding='utf8').read()+s[b:]
 r("restore(true).then(async () => {","const svFirst = restore(true); svFirst.then(async () => {"); r("await trayLoad(); });\n/* пока Набросок","await trayLoad(); }).catch(() => {});\n/* пока Набросок")
 r("if (m.t === 'saved' && m.me !== ME && !document.hasFocus() && !drag && !editing) { await restore(); pjSync(); }","if (m.t === 'saved' && m.me !== ME) { SV.stale = m.rev || 'x'; svCatch(); }\n  if (m.t === 'pj' && m.me !== ME) pjSync();")
-s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js','link.js','web.js','glass.js'))+'}\n'
+s=s.rstrip(); assert s.endswith('}'); s=s[:-1]+''.join(open(ROOT+f,encoding='utf8').read() for f in ('more.js','windows.js','result.js','link.js','web.js','copy.js','glass.js'))+'}\n'
 r("Начни собирать, бриф сложится сам.\\n') + body","Начни собирать, бриф сложится сам.\\n') + sec('Контекст проекта', ctxLines()) + body")
 r("l.filter((q) => q.t === 'img' && !q.bk)) { if (n >= 8)","l.filter((q) => q.t === 'img' && !q.bk && (!q.web || q.nw))) { if (n >= 8)")
 r("lit?.classList.add('over'); } return z; };","lit?.classList.add('over'); } webAim(z === stage ? { clientX: p.x, clientY: p.y } : null); return z; };")

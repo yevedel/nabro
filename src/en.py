@@ -319,6 +319,11 @@ D = {
 'История и копии':'History and copies',
 # подписи из CSS
 'Лоток пуст. Картинки попадают сюда плюсом с сайта, перетаскиванием или через Cmd+V.':'Shelf is empty. Images land here via the plus on a site, by dragging, or with Cmd+V.','Бриф':'Brief','Эскиз':'Board',
+# 0.24: копирование между окнами
+'Скопировал. Cmd+V вставит это здесь или в другом открытом Nabro.':'Copied. Cmd+V pastes it here or in another open Nabro.',
+'Не получилось скопировать.':'Could not copy.',
+'Не получилось вставить: в буфере повреждённая копия.':'Could not paste: the copy on the clipboard is damaged.',
+'Копировать, вставить':'Copy, paste',
 }
 PAT = re.compile(r"[^'\"`<>{}$\n\\]*[А-Яа-яЁё][^'\"`<>{}$\n\\]*")
 left = {}
