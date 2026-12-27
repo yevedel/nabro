@@ -174,7 +174,6 @@ function bar() {
   c.setAttribute('aria-label', 'Другие фигуры'); b.append(c);
   t('pen', 'Карандаш'); t('text', 'Текст'); b.append(el('i'));
   const m = el('button', { id: 'mic', innerHTML: ic('mic'), title: 'Надиктовать (M)', onclick: mic }); m.setAttribute('aria-label', 'Надиктовать'); m.classList.toggle('on', !!rec); b.append(m);
-  const h = el('button', { className: 't', innerHTML: ic('chat'), title: 'Написать', id: 'chatBtn', onclick: () => ($('chat').hidden ? openChat() : closeChat()) }); h.setAttribute('aria-label', 'Написать'); b.append(h);
   }
   const p = $('penopt'); p.hidden = tool !== 'pen'; p.textContent = '';
   if (tool === 'pen') {

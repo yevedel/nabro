@@ -22,6 +22,17 @@ $('cfg').addEventListener('close', () => {
   if (aiOn() && !had) { log.querySelector('.setup')?.remove(); showTalk(true); bubble('ai', 'Готово. Говори или пиши внизу: поправлю артборд, найду референсы, скажу, что не так.'); }
   tell('Сохранил.');
 });
+/* Пояснения к полям спрятаны в иконку info: открываются наведением, фокусом или нажатием. Внутри бывают ссылки, поэтому подсказка не исчезает, пока курсор на ней */
+function infoTip(d, small, row, name) {
+  const b = el('button', { type: 'button', className: 'inf', innerHTML: ic('info') }), t = el('div', { className: 'tip' }), id = 'tip' + (infoTip.n = (infoTip.n || 0) + 1); let timer = 0;
+  b.setAttribute('aria-label', 'Подробнее: ' + name); b.setAttribute('aria-describedby', id); t.id = id; t.setAttribute('role', 'tooltip'); t.popover = 'manual'; t.append(...small.childNodes); small.remove(); row.append(b); d.append(t);
+  const on = () => { clearTimeout(timer); if (t.matches(':popover-open')) return; d.querySelectorAll('.tip:popover-open').forEach((q) => q.hidePopover()); t.showPopover(); const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; t.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; t.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; };
+  const off = () => { clearTimeout(timer); timer = setTimeout(() => { if (t.matches(':popover-open') && !t.contains(document.activeElement)) t.hidePopover(); }, 160); };
+  for (const n of [b, t]) { n.addEventListener('pointerenter', on); n.addEventListener('pointerleave', off); n.addEventListener('focusin', on); n.addEventListener('focusout', off); } b.onclick = (e) => { e.preventDefault(); on(); };
+  d.addEventListener('cancel', (e) => { if (t.matches(':popover-open')) { e.preventDefault(); clearTimeout(timer); t.hidePopover(); } }); d.addEventListener('close', () => { if (t.matches(':popover-open')) t.hidePopover(); }); d.querySelector('form').addEventListener('scroll', () => { if (t.matches(':popover-open')) t.hidePopover(); });
+}
+{ const d = $('cfg'); for (const sm of d.querySelectorAll('label > small')) { const l = sm.parentNode, tx = l.firstChild, row = el('span', { className: 'lb' }); tx.before(row); row.append(tx); infoTip(d, sm, row, tx.textContent.trim()); }
+  const h = $('cfgT'), row = el('div', { className: 'lb' }); h.before(row); row.append(h); infoTip(d, d.querySelector('.fine'), row, h.textContent); }
 $('cfgBtn').innerHTML = ic('cfg');
 $('cfgBtn').onclick = () => openCfg(); $('cNo').onclick = () => $('cfg').close('no');
 
@@ -504,11 +515,20 @@ $('sz').addEventListener('close', () => { if ($('sz').returnValue !== 'ok') retu
 /* ---------- 0.7: инструменты столбцом справа, компактная строка Claude, сворачиваемая панель, ручки артборда, клавиши ---------- */
 stage.append($('bar')); $('bar').addEventListener('pointerdown', (e) => e.stopPropagation());
 const sf = $('sayForm'), okB = sf.querySelector('button'), selC = el('span', { id: 'selChip' }); selC.hidden = true;
-sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat') + '<span>Ask Claude</span>', title: 'Открыть переписку с Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
+sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat'), title: 'Открыть переписку с Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
 sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = ic('send'); okB.setAttribute('aria-label', 'Отправить'); okB.title = 'Отправить, Enter';
-function chatOn(v) { $('chat').hidden = !v; try { localStorage.chatOff = v ? '' : '1'; } catch {} if (v) $('sayIn').focus(); }
-$('chat').hidden = (() => { try { return localStorage.chatOff === '1'; } catch { return false; } })(); $('sayIn').placeholder = 'Опиши, что изменить';
-new MutationObserver(() => { const c = $('chatBtn'); if (c) { c.onpointerdown = () => { c.dataset.f = document.activeElement === $('sayIn') ? '1' : ''; }; c.onclick = () => ($('chat').hidden ? chatOn(true) : c.dataset.f ? chatOn(false) : $('sayIn').focus()); } }).observe($('bar'), { childList: true }); bar();
+/* Чат живёт в круглой кнопке с логотипом Claude: нажал, и поле выходит из неё, как меню из дропдауна */
+const askB = el('button', { id: 'askB', type: 'button', title: 'Написать Claude (C)', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>' }); askB.setAttribute('aria-label', 'Написать Claude'); askB.setAttribute('aria-expanded', 'false'); askB.setAttribute('aria-controls', 'chat');
+$('chat').hidden = true; sf.dataset.glassList = ''; $('dock').append($('chat'), askB); $('sayIn').placeholder = 'Опиши, что изменить';
+const chatIs = () => $('chat').hasAttribute('data-open');
+function chatOn(v, quiet) {
+  const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v));
+  if (v && !chatIs()) { c.hidden = false; c.setAttribute('data-open', ''); if (GLS) NBG.menuOpen(askB, c, true); }
+  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = true; }); else c.hidden = true; }
+  if (v && !quiet) $('sayIn').focus();
+}
+askB.onclick = () => chatOn(!chatIs()); $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); chatOn(false); } }; bar();
+setTimeout(() => { try { if (localStorage.chatOpen === '1') chatOn(true, true); } catch {} }, 0);
 setInterval(() => { const n = sel.size; selC.hidden = !n; if (n) selC.textContent = 'Выделено: ' + n; }, 300);
 const shelfB = el('button', { id: 'shelfBtn', textContent: 'Лоток и чат', title: 'Показать лоток и чат (S)', onclick: () => setSide(true) }); shelfB.hidden = true; shelfB.addEventListener('pointerdown', (e) => e.stopPropagation()); stage.append(shelfB);
 { const x = el('button', { className: 'ib', id: 'sideX', title: 'Свернуть панель (S)', innerHTML: ic('caret'), onclick: () => setSide(false) }); x.setAttribute('aria-label', 'Свернуть панель'); $('trayAdd').after(x); }
@@ -533,12 +553,12 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { innerHTML: ic('keys'), title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { innerHTML: ic('keys'), title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22.1', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
   else if (e.altKey) { const one = sel.size === 1 && by([...sel][0]); if (/^Digit[1-5]$/.test(c) && one?.t === 'text') setStyle(one.id, +c.slice(5) - 1); else hit = false; }
-  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn($('chat').hidden); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
+  else if (c === 'KeyG') gridToggle(); else if (c === 'KeyS') setSide($('app').classList.contains('noside') || $('app').classList.contains('maxb')); else if (c === 'KeyC') chatOn(!chatIs()); else if (c === 'KeyK') loremNew(); else if (c === 'KeyN') cmOpen(); else if (c === 'Backslash') zen(); else if (c === 'Slash' && e.shiftKey) $('keysBtn').click(); else hit = false;
   if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 addEventListener('pointerdown', (e) => { if (!cmBox.hidden && !cmBox.contains(e.target) && !e.target.closest?.('.pin, .menu')) cmSave(); if (mNode && !mNode.contains(e.target) && !(mFrom && mFrom.contains(e.target))) shut(); }, true);
@@ -624,17 +644,17 @@ let barPos = { side: 'r', at: 0 }; try { const q = JSON.parse(localStorage.barPo
 const barGrip = el('div', { id: 'barGrip', title: 'Перетащи панель к любому краю. Двойной клик вернёт её направо', tabIndex: 0 }); barGrip.setAttribute('role', 'button'); barGrip.setAttribute('aria-label', 'Передвинуть панель инструментов'); barGrip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/></svg>'; $('bar').prepend(barGrip);
 function navApply() {
   const z = $('zoomer'), W = stage.clientWidth, H = stage.clientHeight; if (!z || !W || !H || z.dataset.drag) return; if (W <= 480) { z.style.cssText = ''; return; }
-  const zw = z.offsetWidth, low = !$('chat').hidden ? 76 : 14, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
+  const zw = z.offsetWidth, low = chatIs() ? 140 : 74, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
   z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? `top:${TOPY + 4}px;bottom:auto` : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
 }
 function barApply() {
   navApply();
-  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = !$('chat').hidden ? 76 : 14;
+  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = chatIs() ? 140 : 74;
   b.classList.toggle('h', h); b.classList.remove('scr'); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
   if (h) { b.classList.toggle('scr', b.firstElementChild && [...b.children].reduce((n, q) => n + (q.tagName === 'CANVAS' ? 0 : q.offsetWidth + 8), 0) > W - 20); let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
     if (same && x + bw > zl - 8 && x < zrr + 8) { if (zl - bw - 12 >= 10) x = zl - bw - 12; else if (zrr + 12 + bw <= W - 10) x = zrr + 12; else stack = true; }
     b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : TOPY + 4}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
-  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 480 ? 124 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
+  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 700 && chatIs() ? 140 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
 }
 function barSet(side, at) { barPos = { side, at: clamp(at, 0, 1) }; try { localStorage.barPos = JSON.stringify(barPos); } catch {} barApply(); }
 barGrip.addEventListener('pointerdown', (e) => {
@@ -645,7 +665,7 @@ barGrip.addEventListener('pointerdown', (e) => {
 });
 barGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); barSet('r', 0); });
 barGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); barSet('rblt'['rblt'.indexOf(barPos.side) + 1] || 'r', barPos.side === 'r' || barPos.side === 'l' ? .5 : .3); } });
-new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
+new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['data-open'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
 // 0.9: текст (кегль, жирность, курсив), цвет артборда
 const WT = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extrabold']];
 let fszKeep = false;

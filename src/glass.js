@@ -7,11 +7,14 @@ for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for 
 }
 /* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
 if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }
-const GLK = [['#zoomer, #chat, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
+/* шапка артборда ужимается по шагам, пока всё не поместится: сначала уходит Saved, потом подпись Feedback, имя проекта и Skills */
+const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3', 'c4'); if (innerWidth <= 820) return; for (const c of ['c1', 'c2', 'c3', 'c4']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
+new ResizeObserver(headFit).observe($('board')); new MutationObserver(headFit).observe($('board').querySelector('.head'), { childList: true, characterData: true, subtree: true }); headFit();
+const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
 const GLA = '#projBtn, #frameBtn, #skillBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #bar, #libT';
 function glAdd(root) {
   const all = (q, fn) => { if (root.matches?.(q)) fn(root); root.querySelectorAll?.(q).forEach(fn); };
-  all(GLA, (n) => NBG.anchor(n, false)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
+  all(GLA, (n) => NBG.anchor(n, false)); all('#askB', (n) => NBG.anchor(n, false, true)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
 }
 if (GLS) {
   document.querySelectorAll('dialog').forEach((d) => { d.dataset.glassSkip = ''; }); $('svg').dataset.glassSkip = ''; $('ui').dataset.glassSkip = ''; $('pins').dataset.glassSkip = '';
