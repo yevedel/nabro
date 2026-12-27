@@ -58,7 +58,8 @@ const P = {
   win: "<path d=\"M2 12C2 8.3109 2 6.46633 2.81382 5.1588C3.1149 4.67505 3.48891 4.2543 3.91891 3.91557C5.08116 3.00003 6.72077 3.00003 10 3.00003H14C17.2792 3.00003 18.9188 3.00003 20.0811 3.91557C20.5111 4.2543 20.8851 4.67505 21.1862 5.1588C22 6.46633 22 8.3109 22 12C22 15.6892 22 17.5337 21.1862 18.8413C20.8851 19.325 20.5111 19.7458 20.0811 20.0845C18.9188 21 17.2792 21 14 21H10C6.72077 21 5.08116 21 3.91891 20.0845C3.48891 19.7458 3.1149 19.325 2.81382 18.8413C2 17.5337 2 15.6892 2 12Z\"/><path d=\"M14.5 3.00003L14.5 21\"/><path d=\"M18 7.00006H19M18 10.0001H19\"/>",
   note: "<path d=\"M8 13.0012H16M8 8.00122H12\"/><path d=\"M12 18.0012H15C18.2998 18.0012 19.9497 18.0012 20.9749 16.9761C22 15.951 22 14.3011 22 11.0012V9.50122C22 6.20139 22 4.55147 20.9749 3.52635C19.9497 2.50122 18.2998 2.50122 15 2.50122H9C5.70017 2.50122 4.05025 2.50122 3.02513 3.52635C2 4.55147 2 6.20139 2 9.50122V14.0012C2 14.4656 2 14.6978 2.02201 14.8931C2.20484 16.5158 3.48545 17.7964 5.10812 17.9792C5.30344 18.0012 5.53563 18.0012 6 18.0012V20.0819C6 20.9044 6 21.3157 6.26407 21.457C6.52814 21.5983 6.87033 21.3702 7.5547 20.914L12 18.0012Z\"/>",
   check: "<path d=\"M5 14L8.5 17.5L19 6.5\"/>",
-  spark: "<path d=\"M15 2L15.5387 4.39157C15.9957 6.42015 17.5798 8.00431 19.6084 8.46127L22 9L19.6084 9.53873C17.5798 9.99569 15.9957 11.5798 15.5387 13.6084L15 16L14.4613 13.6084C14.0043 11.5798 12.4202 9.99569 10.3916 9.53873L8 9L10.3916 8.46127C12.4201 8.00431 14.0043 6.42015 14.4613 4.39158L15 2Z\"/><path d=\"M7 12L7.38481 13.7083C7.71121 15.1572 8.84275 16.2888 10.2917 16.6152L12 17L10.2917 17.3848C8.84275 17.7112 7.71121 18.8427 7.38481 20.2917L7 22L6.61519 20.2917C6.28879 18.8427 5.15725 17.7112 3.70827 17.3848L2 17L3.70827 16.6152C5.15725 16.2888 6.28879 15.1573 6.61519 13.7083L7 12Z\"/>"
+  spark: "<path d=\"M15 2L15.5387 4.39157C15.9957 6.42015 17.5798 8.00431 19.6084 8.46127L22 9L19.6084 9.53873C17.5798 9.99569 15.9957 11.5798 15.5387 13.6084L15 16L14.4613 13.6084C14.0043 11.5798 12.4202 9.99569 10.3916 9.53873L8 9L10.3916 8.46127C12.4201 8.00431 14.0043 6.42015 14.4613 4.39158L15 2Z\"/><path d=\"M7 12L7.38481 13.7083C7.71121 15.1572 8.84275 16.2888 10.2917 16.6152L12 17L10.2917 17.3848C8.84275 17.7112 7.71121 18.8427 7.38481 20.2917L7 22L6.61519 20.2917C6.28879 18.8427 5.15725 17.7112 3.70827 17.3848L2 17L3.70827 16.6152C5.15725 16.2888 6.28879 15.1573 6.61519 13.7083L7 12Z\"/>",
+  share: "<path d=\"M21 6.5C21 8.15685 19.6569 9.5 18 9.5C16.3431 9.5 15 8.15685 15 6.5C15 4.84315 16.3431 3.5 18 3.5C19.6569 3.5 21 4.84315 21 6.5Z\"/><path d=\"M9 12C9 13.6569 7.65685 15 6 15C4.34315 15 3 13.6569 3 12C3 10.3431 4.34315 9 6 9C7.65685 9 9 10.3431 9 12Z\"/><path d=\"M21 17.5C21 19.1569 19.6569 20.5 18 20.5C16.3431 20.5 15 19.1569 15 17.5C15 15.8431 16.3431 14.5 18 14.5C19.6569 14.5 21 15.8431 21 17.5Z\"/><path d=\"M8.72852 10.7495L15.2285 7.75M8.72852 13.25L15.2285 16.2495\"/>"
 };
 const ic = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const GRIP = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="3" r="1.500"/><circle cx="8" cy="3" r="1.500"/><circle cx="2" cy="8" r="1.500"/><circle cx="8" cy="8" r="1.500"/><circle cx="2" cy="13" r="1.500"/><circle cx="8" cy="13" r="1.500"/></svg>';
@@ -1334,7 +1335,7 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Select', 'V'], ['Reference block', 'F'], ['Rectangle', 'R'], ['Ellipse', 'O'], ['Line, arrow', 'L, Shift+L'], ['Pencil', 'P'], ['Text', 'T'], ['Placeholder text', 'K'], ['Text style H1…Small', 'Alt+1…5'], ['Grid', 'G'], ['Shelf and chat', 'S'], ['Claude line', 'C'], ['Voice', 'M'], ['Comment on the object', 'N'], ['Bold, italic', 'Cmd+B, Cmd+I'], ['Font size', 'Shift+Cmd+< >'], ['Hide the whole interface', '\\'], ['Fit artboard', 'Shift+1'], ['Undo, redo', 'Cmd+Z, Shift+Cmd+Z'], ['Duplicate, group', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { innerHTML: ic('keys'), title: 'Shortcuts', onclick: () => menu(kb, [{ text: 'Tour on a live example, 1 minute', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Shortcut list'); zr.append(kb); }
+{ const kb = el('button', { innerHTML: ic('keys'), title: 'Shortcuts', onclick: () => menu(kb, [{ text: 'Tour on a live example, 1 minute', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.23', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Shortcut list'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
@@ -2588,6 +2589,48 @@ addEventListener('dragover', (e) => webAim(e)); for (const t of ['drop', 'dragen
 let deepG = 0; const deepIds = (i, e) => { if (i.gid && (e.metaKey || e.ctrlKey || deepG === i.gid)) { deepG = i.gid; return new Set([i.id]); } deepG = 0; return expand(new Set([i.id])); };
 stage.addEventListener('dblclick', (e) => { if (tool !== 'move' || editing) return; const g = (document.elementFromPoint(e.clientX, e.clientY) || e.target).closest?.('[data-id]'), i = g && by(+g.dataset.id); if (!i?.gid || i.t === 'frame') return; deepG = i.gid; sel = new Set([i.id]); draw(); });
 webFontsOn();
+
+/* ===================== 0.23: Share. Снимок проекта (артборды, собранные страницы, бриф) уходит на сервер, по ссылке его можно только смотреть ===================== */
+/* Ключ от ссылки лежит на проекте в p.share, номер ссылки это его хеш. Поэтому обновить и закрыть ссылку может только тот, кто её создал (api/share.js). */
+const SH = { busy: false, part: 4e6, max: 16 }, shB64 = (a) => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const shUrl = (p) => (location.protocol === 'https:' ? location.origin : PROXY) + '/s/' + p.share.id;
+const shBtn = el('button', { id: 'shBtn', className: 'dd', type: 'button', title: 'Share the project with a link', onclick: () => shMenu() }, el('i', { innerHTML: ic('share') }), el('span', { textContent: 'Share' })); shBtn.setAttribute('aria-haspopup', 'menu'); shBtn.setAttribute('aria-label', 'Share the project'); $('give').before(shBtn); if (GLS) NBG.anchor(shBtn, false);
+
+/* Контекст проекта и скиллы часто личные (файлы клиента, свои наработки), поэтому в общий бриф они не идут */
+function shPack() {
+  const p = pjNow(), was = cur, S0 = S, ctx0 = p.ctx, out = { nabro: 1, name: p.name, ts: Date.now(), boards: [], pages: [] };
+  try {
+    p.ctx = null; S = { ...S, skills: [] }; let mob = false;
+    for (const f of frames()) { if (f.page) out.pages.push({ name: f.name, w: f.w, m: !!f.m, html: pgHtml(f.page) }); if (f.m && mob) continue; mob = mob || !!f.m; cur = f.id; const o = svgOut(); out.boards.push({ name: f.m ? 'Mobile screens' : f.name, w: R(o.w), h: R(o.h), svg: o.s, brief: brief() }); }
+  } finally { cur = was; S = S0; p.ctx = ctx0; }
+  return out;
+}
+async function shCall(q, o) { const r = await fetch(proxyBase() + '/api/share?' + new URLSearchParams(q), o); if (!r.ok) throw Object.assign(new Error('share ' + r.status), { status: r.status }); return r; }
+const shWhy = (x) => (x.status === 401 ? 'The access code did not match. Check it in settings.' : x.status === 503 ? 'Storage for links is not connected on the server yet.' : x.big ? 'The project is too big for a link. Remove some images and try again.' : 'Could not send the project. Check your connection and try again.');
+async function shSend() {
+  if (SH.busy) return; if (!CFG.code) { tell('Links need an access code. Enter it in Settings.'); return openCfg('code'); } if (PG.busy || WEB.busy) return tell('Wait until the current work finishes.');
+  if (editing) endEdit(); const p = pjNow(), first = !p.share; SH.busy = true; shBtn.setAttribute('aria-busy', 'true'); tell('Preparing the link', true);
+  try {
+    const key = p.share?.key || shB64(crypto.getRandomValues(new Uint8Array(32))), id = shB64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))).slice(0, 22), pack = shPack(), v = String(pack.ts), headers = { 'x-nabro-code': CFG.code, 'x-nabro-share': key };
+    const zip = await new Response(new Blob([JSON.stringify(pack)]).stream().pipeThrough(new CompressionStream('gzip'))).blob(), parts = Math.ceil(zip.size / SH.part); if (parts > SH.max) throw Object.assign(new Error('big'), { big: true });
+    for (let n = 0; n < parts; n++) await shCall({ id, v, n }, { method: 'POST', headers: { ...headers, 'content-type': 'application/octet-stream' }, body: zip.slice(n * SH.part, (n + 1) * SH.part) });
+    await shCall({ id, v, parts }, { method: 'POST', headers });
+    // Пока грузилось, список проектов могло подменить другое окно, поэтому проект ищем заново
+    const q = PJ.list.find((t) => t.id === p.id); if (q) { q.share = { id, key, ts: pack.ts }; await pjSave(); } SH.busy = false;
+    if (first && q) await shCopy(q); else tell('Updated. The same link now shows the latest version.');
+  } catch (x) { console.warn(x); tell(shWhy(x)); } finally { SH.busy = false; shBtn.removeAttribute('aria-busy'); }
+}
+// Копирование после долгой загрузки браузер может запретить, тогда ссылку можно взять кнопкой
+async function shCopy(p) { const u = shUrl(p); try { await navigator.clipboard.writeText(u); tell('Link copied. It is view only.'); } catch { webNote('The link is ready.', 'Copy', () => navigator.clipboard.writeText(u).then(() => tell('Link copied. It is view only.'), () => tell(u, true))); } }
+async function shStop(p) { try { await shCall({ id: p.share.id }, { method: 'DELETE', headers: { 'x-nabro-share': p.share.key } }); const q = PJ.list.find((t) => t.id === p.id); if (q) { delete q.share; await pjSave(); } tell('Access closed. The link no longer opens.'); } catch (x) { console.warn(x); tell('Could not close access. The link still works, try again.', true); } }
+function shMenu() {
+  const p = pjNow(), s = p?.share; if (!p) return; if (SH.busy) return tell('Preparing the link', true); if (p.id === 'demo') return tell('This is the example. You can share your own project.');
+  if (!s) return menu(shBtn, [{ cap: 'Board, Result and brief. View only' }, { icon: 'link', text: 'Create link', fn: shSend }]);
+  const at = new Date(s.ts).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  menu(shBtn, [{ cap: 'The link shows the version from' + ' ' + at }, { icon: 'link', text: 'Copy link', fn: () => shCopy(p) }, { icon: 'out', text: 'Open', fn: () => window.open(shUrl(p), '_blank', 'noopener') }, { icon: 'send', text: 'Update to the current version', fn: shSend }, null, { icon: 'x', text: 'Stop sharing', fn: () => shStop(p) }]);
+}
+/* Удалили проект, значит и его ссылка должна закрыться. Не вышло (нет сети): ключ остаётся в удалённых, проект можно вернуть и закрыть доступ */
+const svTrash0 = svTrash; svTrash = async (id, proj) => { const s = proj?.share; if (s) try { await shCall({ id: s.id }, { method: 'DELETE', headers: { 'x-nabro-share': s.key } }); delete proj.share; } catch (x) { console.warn(x); setTimeout(() => tell('The project is deleted, but its link still opens. Bring the project back and stop sharing.', true), 9500); } return svTrash0(id, proj); };
 
 /* ===================== 0.22: стекло. Материал, линза, выпадающие списки и элементы форм берутся из Liquid Glass (src/glass), здесь только решается, что им становится ===================== */
 if (GLS) document.documentElement.classList.add('glass');

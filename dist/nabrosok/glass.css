@@ -113,3 +113,7 @@ dialog .plain{background:#fff!important;-webkit-backdrop-filter:none;backdrop-fi
 #svB{height:32px;padding:0 12px;border-radius:var(--pill);font-weight:500}#svB:hover{color:var(--ink)}#svB.bad{color:#b3261e;font-weight:600}
 @media(max-width:1100px){#svB:not(.bad){display:none}.hg:has(>#svB:not(.bad)){display:none}}
 @media(max-width:820px){#board>.head>.hg:has(>#svB.bad){display:flex}#board>.head:has(#svB.bad)>.qn:has(#frameBtn){display:none}}
+/* --- Share: стоит рядом с Export, на узкой шапке остаётся иконкой --- */
+#shBtn i{display:grid;place-items:center}#shBtn svg.i{width:17px;height:17px}#shBtn{padding:0 16px 0 14px}#shBtn[aria-busy]{opacity:.6}
+@media(max-width:1280px){#shBtn{width:40px;padding:0!important;justify-content:center;flex:none}#shBtn>span{display:none}}
+@media(max-width:480px){#shBtn{display:none}}

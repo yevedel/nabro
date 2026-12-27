@@ -1,5 +1,8 @@
 {
   "name": "nabro",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  }
 }

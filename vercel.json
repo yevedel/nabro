@@ -1,7 +1,19 @@
 {
   "framework": null,
   "buildCommand": "",
-  "installCommand": "",
+  "installCommand": "npm ci --omit=dev",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/", "destination": "/nabro.html" }]
+  "rewrites": [
+    { "source": "/", "destination": "/nabro.html" },
+    { "source": "/s/:id", "destination": "/share.html" }
+  ],
+  "headers": [
+    {
+      "source": "/s/:id",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
 }
