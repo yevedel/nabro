@@ -17,7 +17,7 @@ with sync_playwright() as p:
     cx.route('**/api/claude', lambda r: r.fulfill(status=204, headers=CORS) if r.request.method == 'OPTIONS' else held.append(r))
     a = cx.new_page(); a.on('pageerror', lambda e: errs.append(str(e))); a.goto(PAGE); a.wait_for_timeout(400); a.evaluate("localStorage.cfg = JSON.stringify({ code: 'tester-code' })"); a.reload(); a.wait_for_timeout(700)
     shot = lambda n: SHOTS and a.screenshot(path=f'{SHOTS}/{n}.png'); w = a.wait_for_timeout; F = a.frame_locator('#pgFrame')
-    db = lambda: a.evaluate("() => new Promise((y) => { const r = indexedDB.open('nabrosok', 1); r.onsuccess = () => { const q = r.result.transaction('s').objectStore('s').get('v1'); q.onsuccess = () => y(q.result.S.items); }; })")
+    db = lambda: a.evaluate("() => new Promise((y) => { const r = indexedDB.open('nabrosok', 1); r.onsuccess = () => { const q = r.result.transaction('s').objectStore('s').get('p:p1'); q.onsuccess = () => y(q.result.S.items); }; })")
     frame = lambda: next(i for i in db() if i['t'] == 'frame'); zoom = lambda: a.inner_text('#pgZ')
     a.click('#vS'); a.keyboard.press('t'); a.mouse.click(700, 200); w(200); a.keyboard.type('Hello'); a.keyboard.press('Escape'); w(500)
     # put the page in the way a finished build does, without the questions and the network

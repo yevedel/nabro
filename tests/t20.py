@@ -6,7 +6,7 @@ res=[]
 def ok(n,b,x=''): res.append(bool(b)); print('ok  ' if b else 'FAIL',n,x if not b else '')
 CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}
 PJ="(async()=>{const d=await new Promise(y=>{const r=indexedDB.open('nabrosok',1);r.onsuccess=()=>y(r.result)});return await new Promise(y=>{const q=d.transaction('s').objectStore('s').get('projects');q.onsuccess=()=>y(q.result)})})()"
-ST="(async()=>{const d=await new Promise(y=>{const r=indexedDB.open('nabrosok',1);r.onsuccess=()=>y(r.result)});return await new Promise(y=>{const q=d.transaction('s').objectStore('s').get('v1');q.onsuccess=()=>y({fb:q.result?.S?.fb||[],notes:q.result?.S?.notes||[]})})})()"
+ST="(async()=>{const d=await new Promise(y=>{const r=indexedDB.open('nabrosok',1);r.onsuccess=()=>y(r.result)});return await new Promise(y=>{const q=d.transaction('s').objectStore('s').get('p:p1');q.onsuccess=()=>y({fb:q.result?.S?.fb||[],notes:q.result?.S?.notes||[]})})})()"
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--no-proxy-server']); cx=br.new_context(viewport={'width':1400,'height':860}); calls=[]; SET={}
     def claude(r):
