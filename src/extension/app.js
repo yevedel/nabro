@@ -59,7 +59,12 @@ const P = {
   note: "<path d=\"M8 13.0012H16M8 8.00122H12\"/><path d=\"M12 18.0012H15C18.2998 18.0012 19.9497 18.0012 20.9749 16.9761C22 15.951 22 14.3011 22 11.0012V9.50122C22 6.20139 22 4.55147 20.9749 3.52635C19.9497 2.50122 18.2998 2.50122 15 2.50122H9C5.70017 2.50122 4.05025 2.50122 3.02513 3.52635C2 4.55147 2 6.20139 2 9.50122V14.0012C2 14.4656 2 14.6978 2.02201 14.8931C2.20484 16.5158 3.48545 17.7964 5.10812 17.9792C5.30344 18.0012 5.53563 18.0012 6 18.0012V20.0819C6 20.9044 6 21.3157 6.26407 21.457C6.52814 21.5983 6.87033 21.3702 7.5547 20.914L12 18.0012Z\"/>",
   check: "<path d=\"M5 14L8.5 17.5L19 6.5\"/>",
   spark: "<path d=\"M15 2L15.5387 4.39157C15.9957 6.42015 17.5798 8.00431 19.6084 8.46127L22 9L19.6084 9.53873C17.5798 9.99569 15.9957 11.5798 15.5387 13.6084L15 16L14.4613 13.6084C14.0043 11.5798 12.4202 9.99569 10.3916 9.53873L8 9L10.3916 8.46127C12.4201 8.00431 14.0043 6.42015 14.4613 4.39158L15 2Z\"/><path d=\"M7 12L7.38481 13.7083C7.71121 15.1572 8.84275 16.2888 10.2917 16.6152L12 17L10.2917 17.3848C8.84275 17.7112 7.71121 18.8427 7.38481 20.2917L7 22L6.61519 20.2917C6.28879 18.8427 5.15725 17.7112 3.70827 17.3848L2 17L3.70827 16.6152C5.15725 16.2888 6.28879 15.1573 6.61519 13.7083L7 12Z\"/>",
-  info: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16V12\"/><path d=\"M12.125 8.25H12M12.25 8.25C12.25 8.11193 12.1381 8 12 8C11.8619 8 11.75 8.11193 11.75 8.25C11.75 8.38807 11.8619 8.5 12 8.5C12.1381 8.5 12.25 8.38807 12.25 8.25Z\"/>"
+  info: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16V12\"/><path d=\"M12.125 8.25H12M12.25 8.25C12.25 8.11193 12.1381 8 12 8C11.8619 8 11.75 8.11193 11.75 8.25C11.75 8.38807 11.8619 8.5 12 8.5C12.1381 8.5 12.25 8.38807 12.25 8.25Z\"/>",
+  user: "<path d=\"M20 21.0001C19.713 17.269 16.7289 14.3151 12.995 14.0662L12 13.9999C11.6446 14.0096 11.3134 14.0225 11.0008 14.0378C7.3 14.2192 4.28417 17.3057 4 21.0001\"/><circle cx=\"12\" cy=\"6.99988\" r=\"4\"/>",
+  filter: "<path d=\"M3 7H6\"/><path d=\"M3 17H9\"/><path d=\"M18 17L21 17\"/><path d=\"M15 7L21 7\"/><path d=\"M6 7C6 6.06812 6 5.60218 6.15224 5.23463C6.35523 4.74458 6.74458 4.35523 7.23463 4.15224C7.60218 4 8.06812 4 9 4C9.93188 4 10.3978 4 10.7654 4.15224C11.2554 4.35523 11.6448 4.74458 11.8478 5.23463C12 5.60218 12 6.06812 12 7C12 7.93188 12 8.39782 11.8478 8.76537C11.6448 9.25542 11.2554 9.64477 10.7654 9.84776C10.3978 10 9.93188 10 9 10C8.06812 10 7.60218 10 7.23463 9.84776C6.74458 9.64477 6.35523 9.25542 6.15224 8.76537C6 8.39782 6 7.93188 6 7Z\"/><path d=\"M12 17C12 16.0681 12 15.6022 12.1522 15.2346C12.3552 14.7446 12.7446 14.3552 13.2346 14.1522C13.6022 14 14.0681 14 15 14C15.9319 14 16.3978 14 16.7654 14.1522C17.2554 14.3552 17.6448 14.7446 17.8478 15.2346C18 15.6022 18 16.0681 18 17C18 17.9319 18 18.3978 17.8478 18.7654C17.6448 19.2554 17.2554 19.6448 16.7654 19.8478C16.3978 20 15.9319 20 15 20C14.0681 20 13.6022 20 13.2346 19.8478C12.7446 19.6448 12.3552 19.2554 12.1522 18.7654C12 18.3978 12 17.9319 12 17Z\"/>",
+  globe: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z\"/><path d=\"M21 15H3\"/><path d=\"M21 9H3\"/>",
+  hist: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8V12L14 14\"/>",
+  panes: "<path d=\"M3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28248 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28248 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088Z\"/><path d=\"M2.5 9L21.5 9\"/><path d=\"M16 21.5L16 2.5\"/><path d=\"M8 21.4998L8 2.49976\"/>"
 };
 const ic = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const GRIP = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="3" r="1.500"/><circle cx="8" cy="3" r="1.500"/><circle cx="2" cy="8" r="1.500"/><circle cx="8" cy="8" r="1.500"/><circle cx="2" cy="13" r="1.500"/><circle cx="8" cy="13" r="1.500"/></svg>';
@@ -264,6 +269,7 @@ function bar() {
 let mNode = null, mFrom = null;
 const shut = () => { if (mNode) { const n = mNode; mNode = null; mFrom.setAttribute('aria-expanded', 'false'); n.classList.remove('menu'); n.setAttribute('aria-hidden', 'true'); if (GLS) NBG.menuShut(n); else n.remove(); } };
 function menu(from, items, up) {
+  if (!from.getClientRects().length && $('meB')) from = $('meB');
   const was = mFrom === from && mNode; shut(); if (was) return;
   mFrom = from; from.setAttribute('aria-expanded', 'true'); mNode = el('div', { className: 'mn menu' }); const L = el('div', { className: 'ml0' }); L.dataset.glassList = ''; mNode.append(L);
   for (const i of items) {
@@ -276,7 +282,7 @@ function menu(from, items, up) {
   [...L.children].forEach((n, k) => { n.dataset.glassItem = ''; n.style.setProperty('--glass-i', k); }); document.body.append(mNode);
   const r = from.getBoundingClientRect(), m = { width: mNode.offsetWidth, height: mNode.offsetHeight }, gap = from.closest('[data-glass-anchor]') ? 12 : 8, above = up || r.bottom + m.height + gap > innerHeight - 8;
   const side2 = from.closest('#bar:not(.h)')?.getBoundingClientRect(); if (side2) { mNode.style.left = (side2.left > m.width + 16 ? side2.left - m.width - 8 : side2.right + 8) + 'px'; mNode.style.top = clamp(r.top - 8, 8, Math.max(8, innerHeight - m.height - 8)) + 'px'; if (GLS) NBG.menuOpen(from, mNode, false); return; }
-  mNode.style.left = clamp(r.left, 8, innerWidth - m.width - 8) + 'px';
+  mNode.style.left = clamp(r.left + m.width > innerWidth - 8 ? r.right - m.width : r.left, 8, innerWidth - m.width - 8) + 'px';
   mNode.style.top = clamp(above ? r.top - m.height - gap : r.bottom + gap, 8, Math.max(8, innerHeight - m.height - 8)) + 'px'; if (GLS) NBG.menuOpen(from, mNode, above);
 }
 addEventListener('pointerdown', (e) => { if (mNode && !mNode.contains(e.target) && !mFrom.contains(e.target)) shut(); }, true);
@@ -505,9 +511,9 @@ $('fImg').onchange = async (e) => { const l = await files([...e.target.files]); 
 const files = async (fs) => { const l = []; for (const f of fs) if (f.type.startsWith('image/')) try { l.push(await take(await readFile(f), f.name.replace(/\.\w+$/, ''))); } catch {} return l; };
 $('trayAdd').onclick = () => pickImg('tray');
 $('trayMore').onclick = () => menu($('trayMore'), [{ cap: 'Открыть сайт' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null, ...(PANEL ? [{ icon: 'out', text: 'Открыть на всю вкладку', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []), { icon: 'trash', text: 'Очистить лоток', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]);
-function undoTray(old, say) { tell(say || 'Лоток пуст.'); const b = el('button', { textContent: 'Вернуть', onclick: async () => { for (const T of old) await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); $('say').hidden = true; } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); }
+function undoTray(old, say) { tell(say || 'Лоток пуст.'); const b = el('button', { textContent: 'Вернуть', onclick: async () => { for (const T of old) await tdb('readwrite', (s) => s.put(T)); await trayLoad(); bus.postMessage({ t: 'tray' }); $('say').hidden = true; } }); $('say').append(b); }
 for (const [n, u] of SITES) $('sites').append(el('button', { textContent: n, onclick: () => openSite(u) }));
-const widths = () => { const big = innerWidth > 820, v = big && dockV(); side.style.width = big && !v ? clamp((innerWidth - 30) * (1 - split), 260, innerWidth - 470) + 'px' : ''; side.style.height = v ? clamp(sideVH() || 250, 60, innerHeight - 320) + 'px' : !big && sideH() ? clamp(sideH(), 52, innerHeight - 240) + 'px' : ''; $('app').classList.toggle('right', swapped); $('app').classList.toggle('vert', v); over(); };
+const widths = () => { const big = innerWidth > 600, v = big && dockV(); side.style.width = big && !v ? clamp((innerWidth - 30) * (1 - split), 260, innerWidth - 470) + 'px' : ''; side.style.height = v ? clamp(sideVH() || 250, 60, innerHeight - 320) + 'px' : !big && sideH() ? clamp(sideH(), 52, innerHeight - 240) + 'px' : ''; $('app').classList.toggle('right', swapped); $('app').classList.toggle('vert', v); over(); };
 /* стороны и ширина */
 $('bgrip').innerHTML = GRIP; $('bgrip').onpointerdown = (e) => {
   e.preventDefault(); let gh = null, to = false; const x0 = e.clientX, y0 = e.clientY;
@@ -515,7 +521,7 @@ $('bgrip').innerHTML = GRIP; $('bgrip').onpointerdown = (e) => {
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); gh?.remove(); side.classList.remove('over'); if (gh && to) { swapped = !swapped; widths(); save(); } };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 };
-$('split').onpointerdown = (e) => { e.preventDefault(); const mv = (q) => { if (innerWidth <= 820) { try { localStorage.sideH = Math.round(clamp(innerHeight - q.clientY - 8, 52, innerHeight - 240)); } catch {} return widths(); } if (dockV()) { try { localStorage.sideVH = Math.round(clamp(swapped ? q.clientY - 14 : innerHeight - q.clientY - 14, 60, innerHeight - 320)); } catch {} return widths(); } const k = (q.clientX - 10) / (innerWidth - 30); split = clamp(swapped ? 1 - k : k, .22, .94); widths(); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+$('split').onpointerdown = (e) => { e.preventDefault(); const mv = (q) => { if (innerWidth <= 600) { try { localStorage.sideH = Math.round(clamp(innerHeight - q.clientY - 8, 52, innerHeight - 240)); } catch {} return widths(); } if (dockV()) { try { localStorage.sideVH = Math.round(clamp(swapped ? q.clientY - 14 : innerHeight - q.clientY - 14, 60, innerHeight - 320)); } catch {} return widths(); } const k = (q.clientX - 10) / (innerWidth - 30); split = clamp(swapped ? 1 - k : k, .22, .94); widths(); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
 
 /* перетаскивание с сайта и вставка */
 async function staged(id) { for (let k = 0; k < 80; k++) { const T = await tdb('readonly', (s) => s.get(id)); if (T) return T; await new Promise((y) => setTimeout(y, 150)); } return null; }
@@ -564,7 +570,7 @@ addEventListener('paste', async (e) => { if (/INPUT|TEXTAREA/.test(document.acti
 let rec = null, sayT = 0;
 function tell(t, stay) { const s = $('say'); s.textContent = t; s.hidden = false; clearTimeout(sayT); if (!stay) sayT = setTimeout(() => { s.hidden = true; }, 2600 + t.length * 35); }
 let noteFor = null;
-function openChat(note) { noteFor = note ? new Set(sel) : null; $('chat').hidden = false; $('sayIn').placeholder = note ? 'Заметка к выделенному' : 'Что сделать или запомнить'; $('sayIn').focus(); }
+function openChat(note) { noteFor = note ? new Set(sel) : null; chatOn(true, true); $('sayIn').placeholder = note ? 'Заметка к выделенному' : 'Что сделать или запомнить'; $('sayIn').focus(); }
 function closeChat() { noteFor = null; $('sayIn').placeholder = 'Опиши, что изменить'; $('sayIn').blur(); }
 $('sayForm').onsubmit = (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; $('sayIn').value = ''; if (noteFor) { note(v, noteFor); closeChat(); } else run(v); };
 $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { closeChat(); e.target.blur(); } };
@@ -786,7 +792,7 @@ const svWhy = { a: 'по ходу работы', i: 'перед импортом
 async function svMenu() {
   if (SV.dirty) await svPut(); let l = [], x = []; try { l = await svList(PJ.cur); x = await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('x:', 'x:\uffff'))); x = await Promise.all(x.map(async (k) => [k.slice(2), (await store('readonly', (s) => s.get(k))).proj.name])); } catch {}
   const tm = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  menu(svB.offsetParent ? svB : projBtn, [{ cap: 'Вернуться к версии' }, ...(l.length ? l.map((v) => ({ text: tm(v.ts) + ', ' + svWhy[v.why], fn: () => svBack(v.k) })) : [{ cap: 'Пока пусто. Версии появятся по ходу работы, Cmd+S добавит свою.' }]), null, { text: 'Скачать копию проекта', fn: svFile }, { text: 'Открыть копию из файла', fn: () => svIn.click() }, ...(x.length ? [null, { cap: 'Удалённые проекты' }, ...x.map(([id, n]) => ({ text: n, fn: () => svUntrash(id) }))] : [])]);
+  menu(svB, [{ cap: 'Вернуться к версии' }, ...(l.length ? l.map((v) => ({ text: tm(v.ts) + ', ' + svWhy[v.why], fn: () => svBack(v.k) })) : [{ cap: 'Пока пусто. Версии появятся по ходу работы, Cmd+S добавит свою.' }]), null, { text: 'Скачать копию проекта', fn: svFile }, { text: 'Открыть копию из файла', fn: () => svIn.click() }, ...(x.length ? [null, { cap: 'Удалённые проекты' }, ...x.map(([id, n]) => ({ text: n, fn: () => svUntrash(id) }))] : [])]);
 }
 addEventListener('keydown', (e) => { if (e.code !== 'KeyS' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return; e.preventDefault(); if (editing) endEdit(); svPut({ mark: 's' }).then((ok) => ok && tell('Сохранил.')); }, true);
 $('trayAdd').innerHTML = ic('plus');
@@ -834,7 +840,7 @@ function infoTip(d, small, row, name) {
 }
 { const d = $('cfg'); for (const sm of d.querySelectorAll('label > small')) { const l = sm.parentNode, tx = l.firstChild, row = el('span', { className: 'lb' }); tx.before(row); row.append(tx); infoTip(d, sm, row, tx.textContent.trim()); }
   const h = $('cfgT'), row = el('div', { className: 'lb' }); h.before(row); row.append(h); infoTip(d, d.querySelector('.fine'), row, h.textContent); }
-$('cfgBtn').innerHTML = ic('cfg');
+$('cfgBtn').innerHTML = ic('cfg'); $('cfgBtn').hidden = true;
 $('cfgBtn').onclick = () => openCfg(); $('cNo').onclick = () => $('cfg').close('no');
 
 /* ---------- перенос с сайта, когда сайт не даёт тащить картинки обычным способом ---------- */
@@ -1264,10 +1270,9 @@ function sideH() { try { return +localStorage.sideH || 0; } catch { return 0; } 
 $('split').title = 'Потяни, чтобы изменить размер окон'; $('split').setAttribute('role', 'separator');
 function dockV() { try { return localStorage.dockV !== '0'; } catch { return true; } }
 function sideVH() { try { return +localStorage.sideVH || 0; } catch { return 0; } }
-{ let gx = 0, gy = 0; const g = $('bgrip'); g.addEventListener('pointerdown', (e) => { gx = e.clientX; gy = e.clientY; });
-  g.addEventListener('click', (e) => { if (Math.hypot(e.clientX - gx, e.clientY - gy) > 5) return; const to = (v, sw) => () => { try { localStorage.dockV = v ? '1' : '0'; } catch {} swapped = sw; widths(); save(); };
-    menu(g, [{ text: 'Лоток и чат справа', fn: to(0, false) }, { text: 'Слева', fn: to(0, true) }, { text: 'Снизу, во всю ширину', fn: to(1, false) }, { text: 'Сверху, во всю ширину', fn: to(1, true) }]); });
-  g.title = 'Нажми: где стоит лоток с чатом. Перетащи: поменять стороны'; g.tabIndex = 0; g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Расположение окон'); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gx = gy = 0; g.dispatchEvent(new MouseEvent('click', { clientX: 0, clientY: 0, bubbles: true })); } }); }
+$('bgrip').hidden = true;
+function layMenu(from) { const v = dockV(), to = (q, sw) => () => { try { localStorage.dockV = q ? '1' : '0'; } catch {} swapped = sw; morph(widths); save(); }, on = (q, sw) => (v === !!q && swapped === sw ? '✓' : '');
+  menu(from, [{ cap: 'Где стоит лоток' }, { text: 'Снизу', key: on(1, false), fn: to(1, false) }, { text: 'Сверху', key: on(1, true), fn: to(1, true) }, { text: 'Справа', key: on(0, false), fn: to(0, false) }, { text: 'Слева', key: on(0, true), fn: to(0, true) }, null, { text: 'Сбросить размеры окон', fn: wnReset }]); }
 
 /* ---------- понятные сообщения, откат кнопками, сетка, текст-рыба, скрываемая подсказка ---------- */
 function NOIMG() { return globalThis.chrome?.runtime?.id ? 'В том, что ты перетащил, нет картинки. Наведи на неё на сайте: появится красный плюс Наброска.' : 'С этого сайта картинка так не переносится. Правый клик по ней, «Копировать изображение», потом Cmd+V здесь. Перенос с любых сайтов есть в расширении.'; }
@@ -1316,17 +1321,15 @@ $('sz').addEventListener('close', () => { if ($('sz').returnValue !== 'ok') retu
 /* ---------- 0.7: инструменты столбцом справа, компактная строка Claude, сворачиваемая панель, ручки артборда, клавиши ---------- */
 stage.append($('bar')); $('bar').addEventListener('pointerdown', (e) => e.stopPropagation());
 const sf = $('sayForm'), okB = sf.querySelector('button'), selC = el('span', { id: 'selChip' }); selC.hidden = true;
-sf.prepend(el('button', { type: 'button', id: 'askChip', innerHTML: ic('chat'), title: 'Открыть переписку с Claude', onclick: () => { const open = !$('app').classList.contains('noside') && !$('talk').hidden; if (open) setSide(false); else showTalk(true); } }));
 sf.insertBefore(selC, okB); okB.id = 'sendB'; okB.className = ''; okB.innerHTML = ic('send'); okB.setAttribute('aria-label', 'Отправить'); okB.title = 'Отправить, Enter';
-/* Чат живёт в круглой кнопке с логотипом Claude: нажал, и поле выходит из неё, как меню из дропдауна */
+/* Чат это одна капсула: закрыта она круглая кнопка с логотипом Claude, открыта та же кнопка раздвигается в строку. Фон, логотип и поле это один элемент, поэтому они появляются вместе и ничего вокруг не двигают */
 const askB = el('button', { id: 'askB', type: 'button', title: 'Написать Claude (C)', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>' }); askB.setAttribute('aria-label', 'Написать Claude'); askB.setAttribute('aria-expanded', 'false'); askB.setAttribute('aria-controls', 'chat');
-$('chat').hidden = true; sf.dataset.glassList = ''; $('dock').append($('chat'), askB); $('sayIn').placeholder = 'Опиши, что изменить';
+$('chat').hidden = false; sf.prepend(askB); $('dock').append($('chat')); $('sayIn').placeholder = 'Опиши, что изменить';
 const chatIs = () => $('chat').hasAttribute('data-open');
 function chatOn(v, quiet) {
-  const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v));
-  if (v && !chatIs()) { c.hidden = false; c.setAttribute('data-open', ''); if (GLS) NBG.menuOpen(askB, c, true); }
-  else if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; c.removeAttribute('data-open'); if (GLS) NBG.menuShut(c, () => { c.hidden = !chatIs(); }); else c.hidden = true; }
-  if (v && !quiet) $('sayIn').focus();
+  const c = $('chat'); try { localStorage.chatOpen = v ? '1' : ''; } catch {} askB.setAttribute('aria-expanded', String(v)); askB.title = v ? 'Свернуть (Esc)' : 'Написать Claude (C)';
+  if (!v && chatIs()) { if (c.contains(document.activeElement)) askB.focus(); noteFor = null; }
+  c.toggleAttribute('data-open', v); if (v && !quiet) $('sayIn').focus({ preventScroll: true });
 }
 askB.onclick = () => chatOn(!chatIs()); $('sayIn').onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); chatOn(false); } }; bar();
 setTimeout(() => { try { if (localStorage.chatOpen === '1') chatOn(true, true); } catch {} }, 0);
@@ -1354,7 +1357,7 @@ function styleMenu(id) { menu($('ctx'), TS.map((t, k) => ({ text: `${t[0]}, ${ts
 const gridToggle = () => { const f = by(cur), G = gridOf(f); keep(); patch(new Set([f.id]), () => ({ grid: { ...G, on: !G.on } })); gridTick(); };
 const zen = (v) => $('app').classList.toggle('zen', v);
 const HOTK = [['Выбрать', 'V'], ['Блок под референс', 'F'], ['Прямоугольник', 'R'], ['Круг', 'O'], ['Линия, стрелка', 'L, Shift+L'], ['Карандаш', 'P'], ['Текст', 'T'], ['Текст-рыба', 'K'], ['Стиль текста H1…Small', 'Alt+1…5'], ['Сетка', 'G'], ['Лоток и чат', 'S'], ['Строка Claude', 'C'], ['Голос', 'M'], ['Комментарий к объекту', 'N'], ['Жирный, курсив', 'Cmd+B, Cmd+I'], ['Размер шрифта', 'Shift+Cmd+< >'], ['Скрыть весь интерфейс', '\\'], ['Артборд целиком', 'Shift+1'], ['Отменить, вернуть', 'Cmd+Z, Shift+Cmd+Z'], ['Дублировать, группа', 'Cmd+D, Cmd+G']];
-{ const kb = el('button', { innerHTML: ic('keys'), title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22.4', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
+{ const kb = el('button', { innerHTML: ic('keys'), title: 'Клавиши', onclick: () => menu(kb, [{ text: 'Тур на живом примере, 1 минута', fn: () => tourStart() }, null, ...[...HOTK, ['Nabro 0.22.6', '']].map(([text, key]) => ({ text, key, fn: () => {} }))]) }); kb.id = 'keysBtn'; kb.hidden = true; kb.setAttribute('aria-label', 'Список клавиш'); zr.append(kb); }
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return; const c = e.code; let hit = true;
   if (c === 'Escape' && $('app').classList.contains('zen')) zen(false);
@@ -1445,17 +1448,17 @@ let barPos = { side: 'r', at: 0 }; try { const q = JSON.parse(localStorage.barPo
 const barGrip = el('div', { id: 'barGrip', title: 'Перетащи панель к любому краю. Двойной клик вернёт её направо', tabIndex: 0 }); barGrip.setAttribute('role', 'button'); barGrip.setAttribute('aria-label', 'Передвинуть панель инструментов'); barGrip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/></svg>'; $('bar').prepend(barGrip);
 function navApply() {
   const z = $('zoomer'), W = stage.clientWidth, H = stage.clientHeight; if (!z || !W || !H || z.dataset.drag) return; if (W <= 480) { z.style.cssText = ''; return; }
-  const zw = z.offsetWidth, low = chatIs() ? 140 : 74, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
+  const zw = z.offsetWidth, low = 74, x = navPos.at < .3 ? 10 : navPos.at > .7 ? W - zw - 10 : R((W - zw) / 2);
   z.style.cssText = `left:${x}px;right:auto;` + (navPos.side === 't' ? `top:${TOPY + 4}px;bottom:auto` : `top:auto;bottom:${low}px`); z.dataset.side = navPos.side;
 }
 function barApply() {
   navApply();
-  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = chatIs() ? 140 : 74;
+  const b = $('bar'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || b.dataset.drag) return; const h = barPos.side === 't' || barPos.side === 'b', z = $('zoomer'), zr0 = z.getBoundingClientRect(), sr = stage.getBoundingClientRect(), nb = navPos.side === 'b' && W > 480, zb = zr0.bottom - sr.top + 14, zt = H - (zr0.top - sr.top) + 10, zl = zr0.left - sr.left, zrr = zr0.right - sr.left, low = 74;
   b.classList.toggle('h', h); b.classList.remove('scr'); b.style.cssText = h ? `max-width:${W - 20}px;max-height:none` : 'max-width:none'; const bw = b.offsetWidth; let bh = b.offsetHeight;
   if (h) { b.classList.toggle('scr', b.firstElementChild && [...b.children].reduce((n, q) => n + (q.tagName === 'CANVAS' ? 0 : q.offsetWidth + 8), 0) > W - 20); let x = clamp(barPos.at * W, 10, Math.max(10, W - bw - 10)), stack = false; const same = (barPos.side === 'b') === nb;
     if (same && x + bw > zl - 8 && x < zrr + 8) { if (zl - bw - 12 >= 10) x = zl - bw - 12; else if (zrr + 12 + bw <= W - 10) x = zrr + 12; else stack = true; }
     b.style.cssText += `;left:${x}px;right:auto;` + (barPos.side === 't' ? `top:${stack ? zb : TOPY + 4}px;bottom:auto` : `top:auto;bottom:${stack ? zt : low}px`); }
-  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 700 && chatIs() ? 140 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
+  else { const x = barPos.side === 'r' ? W - bw - 10 : 10, hit = x + bw > zl - 8 && x < zrr + 8, min = hit && !nb ? zb : TOPY + 4, lowV = hit && nb ? zt : W <= 700 ? 74 : 14, room = H - min - lowV; b.classList.toggle('scr', bh > room); bh = Math.min(bh, room); const y = clamp(barPos.at * H, min, Math.max(min, H - bh - lowV)); b.style.cssText += `;${barPos.side === 'r' ? 'right:10px;left:auto' : 'left:10px;right:auto'};top:${y}px;bottom:auto;max-height:${Math.max(120, H - y - lowV)}px`; }
 }
 function barSet(side, at) { barPos = { side, at: clamp(at, 0, 1) }; try { localStorage.barPos = JSON.stringify(barPos); } catch {} barApply(); }
 barGrip.addEventListener('pointerdown', (e) => {
@@ -1466,7 +1469,7 @@ barGrip.addEventListener('pointerdown', (e) => {
 });
 barGrip.addEventListener('dblclick', (e) => { e.stopPropagation(); barSet('r', 0); });
 barGrip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); barSet('rblt'['rblt'.indexOf(barPos.side) + 1] || 'r', barPos.side === 'r' || barPos.side === 'l' ? .5 : .3); } });
-new ResizeObserver(barApply).observe(stage); new MutationObserver(barApply).observe($('chat'), { attributes: true, attributeFilter: ['data-open'] }); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
+new ResizeObserver(barApply).observe(stage); new MutationObserver(() => { if (barGrip.parentNode !== $('bar')) $('bar').prepend(barGrip); barApply(); }).observe($('bar'), { childList: true }); barApply();
 // 0.9: текст (кегль, жирность, курсив), цвет артборда
 const WT = [[300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extrabold']];
 let fszKeep = false;
@@ -1516,7 +1519,7 @@ async function clipDescribe(frames, dur) {
 }
 const REC = { on: false }, recPill = el('div', { id: 'recPill', hidden: true }, el('i'), el('span', { id: 'recT', textContent: '0:00' }), el('button', { type: 'button', id: 'recStop', textContent: 'Стоп', onclick: () => recStop() }));
 document.body.append(recPill);
-const recBtn = el('button', { id: 'recBtn', className: 'ib', title: 'Записать экран: клип с анимацией упадёт в лоток', innerHTML: '' + ic('rec'), onclick: () => (REC.on ? recStop() : recStart()) }); recBtn.setAttribute('aria-label', 'Записать экран'); $('trayAdd').before(recBtn);
+const recBtn = el('button', { id: 'recBtn', className: 'ib', title: 'Записать экран: клип с анимацией упадёт в лоток', innerHTML: '' + ic('rec'), onclick: () => (REC.on ? recStop() : recStart()) }); recBtn.setAttribute('aria-label', 'Записать экран'); recBtn.hidden = true; $('trayAdd').before(recBtn);
 function recUi() { recPill.hidden = !REC.on; recBtn.classList.toggle('on', REC.on); if (REC.on) { const s = Math.floor((performance.now() - REC.t0) / 1000); $('recT').textContent = '0:' + String(s).padStart(2, '0'); } }
 async function recStart() {
   if (REC.on) return; if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) return tell('Этот браузер не умеет записывать экран. Открой Набросок в Chrome на компьютере.');
@@ -1646,7 +1649,7 @@ function cssLine(c) { if (!c) return ''; const f = (c.fonts || []).map((q) => `$
 /* --- категории и фильтр лотка --- */
 let shelfF = '';
 const cats = () => [...new Set(tray.map((T) => T.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b)), shelfOk = (T) => !shelfF || (shelfF === '@p' ? (T.pj || []).includes(PJ.cur) : shelfF === '@c' ? !!T.frames : shelfF === '@n' ? !T.cat : T.cat === shelfF.slice(1));
-const catBtn = el('button', { id: 'catBtn', className: 'dd', title: 'Что показать в лотке: всё, этот проект или категорию' }, el('span', { textContent: 'Все' })); catBtn.setAttribute('aria-haspopup', 'menu'); catBtn.insertAdjacentHTML('beforeend', ic('caret')); $('trayMore').before(catBtn);
+const catBtn = el('button', { id: 'catBtn', className: 'dd', title: 'Что показать в лотке: всё, этот проект или категорию' }, el('span', { textContent: 'Все' })); catBtn.setAttribute('aria-haspopup', 'menu'); catBtn.insertAdjacentHTML('beforeend', ic('caret')); $('trayMore').before(catBtn); /* в узком лотке вместо подписи иконка */ for (const [n, k] of [[catBtn, 'filter'], [$('trayMore'), 'globe']]) n.lastElementChild.insertAdjacentHTML('beforebegin', ic(k, 'i nar'));
 const shelfSet = (v, t) => { shelfF = v; catBtn.firstChild.textContent = t; catBtn.classList.toggle('on', !!v); trayDraw(); slimFit(); };
 catBtn.onclick = () => menu(catBtn, [{ text: 'Все', key: !shelfF ? '✓' : '', fn: () => shelfSet('', 'Все') }, { text: 'Этот проект', key: shelfF === '@p' ? '✓' : '', fn: () => shelfSet('@p', 'Этот проект') }, ...(tray.some((T) => T.frames) ? [{ text: 'Клипы', key: shelfF === '@c' ? '✓' : '', fn: () => shelfSet('@c', 'Клипы') }] : []), ...(cats().length ? [null, ...cats().map((c) => ({ text: c, key: shelfF === '=' + c ? '✓' : '', fn: () => shelfSet('=' + c, c) })), { text: 'Без категории', key: shelfF === '@n' ? '✓' : '', fn: () => shelfSet('@n', 'Без категории') }] : [])]);
 const shelfPut = (T) => { tdb('readwrite', (q) => q.put(clean(T))).then(() => bus.postMessage({ t: 'tray' })).catch(() => {}); };
@@ -1753,15 +1756,15 @@ function askGo(n) { QZ.step = n; if (n >= QZ.qs.length) askSum(); else QZ.sum = 
 function askSave() { const p = pjNow(); if (!p) return; const list = QZ.sum.map((x) => ({ ...x, a: x.a.trim() })).filter((x) => x.a); if (QZ.more.trim()) list.push({ k: 'rules', q: '', a: QZ.more.trim() }); p.ctx = list.length || QZ.files.length ? { ts: Date.now(), list, ...(QZ.files.length ? { files: QZ.files } : {}) } : null; pjSave(); if (!$('md').hidden) mdDraw(); }
 function askDraw(grab) {
   const had = grab || pgAsk.contains(document.activeElement); pgAsk.textContent = ''; pgAsk.hidden = false; $('board').classList.add('asking');
-  const btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), row = (...k) => el('div', { className: 'row' }, ...k), h = el('h2', { tabIndex: -1 }), x = btn('qx', '×', askHide, 'askX'); x.title = 'Закрыть'; x.setAttribute('aria-label', 'Закрыть');
-  const top = (t) => el('div', { className: 'qtop' }, el('small', { textContent: t }), el('span', { className: 'sp' }), ...(QZ.edit ? [] : [btn('qskip', 'Собрать без вопросов', () => { if (!QZ.load && (QZ.have.length || QZ.files.length)) { if (!QZ.sum) askSum(); askSave(); } askBuild(); }, 'askSkip')]), x);
+  const btn = (cls, t, fn, id) => el('button', { type: 'button', className: cls, textContent: t, onclick: fn, ...(id ? { id } : {}) }), row = (...k) => el('div', { className: 'row' }, ...k), h = el('h2', { tabIndex: -1 }), x = btn('ib qx', '', askHide, 'askX'); x.innerHTML = ic('x'); x.title = 'Закрыть'; x.setAttribute('aria-label', 'Закрыть');
+  const top = (t) => el('div', { className: 'qh' }, el('div', { className: 'qtop' }, h, x), el('div', { className: 'qtip' }, el('small', { textContent: t }), el('span', { className: 'sp' }), ...(QZ.edit ? [] : [btn('qskip', 'Собрать без вопросов', () => { if (!QZ.load && (QZ.have.length || QZ.files.length)) { if (!QZ.sum) askSum(); askSave(); } askBuild(); }, 'askSkip')])));
   const docs = el('div', { className: 'qdocs' }, ...QZ.files.map((d) => { const c = btn('', '', () => docDel(d.name)); c.innerHTML = ic('x'); c.title = 'Убрать файл'; c.setAttribute('aria-label', 'Убрать файл ' + d.name); return el('span', { className: 'qf' }, el('span', { textContent: d.name }), c); }), btn('qadd', QZ.files.length ? 'Добавить ещё' : 'Загрузить MD файл', docPick, 'askDoc'), linkBtn());
-  if (QZ.load) { h.textContent = QZ.read ? 'Claude читает ' + QZ.read : 'Claude смотрит на набросок'; pgAsk.append(top(QZ.read ? 'Разложит по пунктам и спросит только недостающее' : 'Сейчас спросит о проекте'), h, ...(QZ.read ? [] : [docs])); }
+  if (QZ.load) { h.textContent = QZ.read ? 'Claude читает ' + QZ.read : 'Claude смотрит на набросок'; pgAsk.append(top(QZ.read ? 'Разложит по пунктам и спросит только недостающее' : 'Сейчас спросит о проекте'), ...(QZ.read ? [] : [docs])); }
   else if (QZ.sum) {
     h.textContent = QZ.edit ? 'Контекст проекта' : 'Вот что я понял о проекте'; const list = el('div', { className: 'ql' }), line = (name, t, sub) => list.append(el('label', { className: 'qs' }, el('b', { textContent: name }), el('div', {}, ...(sub ? [el('small', { textContent: sub })] : []), t)));
     for (const v of QZ.sum) { const t = el('textarea', { rows: 1, value: v.a, title: v.q, oninput: () => { v.a = t.value; } }); if (v.q) t.setAttribute('aria-label', v.q); line(QG[v.k] || QG.project, t, v.src || (QZ.sum.filter((o) => o.k === v.k).length > 1 ? v.q : '')); }
     const m = el('textarea', { id: 'askMore', rows: 1, value: QZ.more, placeholder: 'Факты, цифры, ссылки, пожелания', oninput: () => { QZ.more = m.value; } }); line('Что ещё важно', m);
-    pgAsk.append(top(QZ.edit ? 'Claude помнит это при каждой сборке и в чате' : 'Проверь и поправь'), h, docs, ...(QZ.edit && !QZ.sum.length ? [el('p', { className: 'qe', textContent: 'Загрузи CLAUDE.md, бриф или заметки, и Claude разложит их по пунктам. Можно просто перетащить файл сюда.' })] : []), list, QZ.edit
+    pgAsk.append(top(QZ.edit ? 'Claude помнит это при каждой сборке и в чате' : 'Проверь и поправь'), docs, ...(QZ.edit && !QZ.sum.length ? [el('p', { className: 'qe', textContent: 'Загрузи CLAUDE.md, бриф или заметки, и Claude разложит их по пунктам. Можно просто перетащить файл сюда.' })] : []), list, QZ.edit
       ? row(btn('plain', QZ.gap?.length ? 'Уточнить недостающее, ' + QZ.gap.length : QZ.sum.length ? 'Ответить заново' : 'Ответить на вопросы', () => { if (!QZ.gap?.length) return askStart('art'); askSave(); const g = QZ.gap, c = pjCtx(); $('vS').click(); Object.assign(QZ, { edit: false, from: 'art', f: cur, qs: g, ans: g.map(() => ({ pick: [], own: '' })), have: c.list.map((x) => ({ ...x })), sum: null, step: 0, gap: [], own: false, more: '' }); askDraw(true); }), el('span', { className: 'sp' }), btn('dark', 'Сохранить', () => { askSave(); askStop(); pgDraw(); tell('Контекст сохранён. Он сработает при следующей сборке.'); }, 'askSave'))
       : row(...(QZ.qs.length ? [btn('plain', 'Назад', () => askGo(QZ.qs.length - 1), 'askBack')] : []), el('span', { className: 'sp' }), btn('dark', 'Собрать страницу', () => { askSave(); askBuild(); }, 'askBuild')));
   } else {
@@ -1769,7 +1772,7 @@ function askDraw(grab) {
     const os = el('div', { className: 'qo' }); os.setAttribute('role', 'group'); os.setAttribute('aria-label', q.q); const mark = () => { [...os.children].forEach((b, k) => b.setAttribute('aria-pressed', a.pick.includes(q.options[k]))); lab(); };
     for (const o of q.options) os.append(btn('qb', o, () => { const has = a.pick.includes(o); if (q.multi) a.pick = has ? a.pick.filter((v) => v !== o) : [...a.pick, o]; else a.pick = has ? [] : [o]; mark(); if (!q.multi && !has && !a.own.trim()) { const run = QZ.run; setTimeout(() => { if (run === QZ.run && QZ.step === n && !QZ.sum && a.pick[0] === o && !a.own.trim()) askGo(n + 1); }, 260); } }));
     const own = el('input', { id: 'askOwn', autocomplete: 'off', value: a.own, placeholder: 'Свой ответ', oninput: () => { a.own = own.value; lab(); } }); own.setAttribute('aria-label', 'Свой ответ'); own.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); askGo(n + 1); } };
-    mark(); pgAsk.append(top('Вопрос ' + (n + 1) + ' / ' + QZ.qs.length + (q.multi ? '. Можно несколько' : '')), h, ...(QZ.own && !n ? [el('small', { textContent: 'Подобрать вопросы под набросок не вышло, поэтому они общие.' })] : []), ...(n ? [] : [docs]), os, row(...(n ? [btn('plain', 'Назад', () => askGo(n - 1), 'askBack')] : []), own, next));
+    mark(); pgAsk.append(top('Вопрос ' + (n + 1) + ' / ' + QZ.qs.length + (q.multi ? '. Можно несколько' : '')), ...(QZ.own && !n ? [el('small', { textContent: 'Подобрать вопросы под набросок не вышло, поэтому они общие.' })] : []), ...(n ? [] : [docs]), os, row(...(n ? [btn('plain', 'Назад', () => askGo(n - 1), 'askBack')] : []), own, next));
   }
   pgDraw(); if (had) h.focus({ preventScroll: true });
 }
@@ -1876,11 +1879,21 @@ barApply();
 
 /* --- развернуть окно на всё и вернуть как было --- */
 const MAXI = [ic('max'), ic('min')];
-const MAXT = { b: ['Развернуть артборд на всё окно', 'Вернуть окна как были'], s: ['Развернуть панель на всё окно', 'Вернуть окна как были'] };
+const MAXT = { b: ['Артборд на весь экран', 'Вернуть все окна (Esc)'], s: ['Панель на весь экран', 'Вернуть все окна (Esc)'] };
 const maxBt = { b: el('button', { className: 'ib mx', id: 'maxB' }), s: el('button', { className: 'ib mx', id: 'maxS' }) };
-function maxSync() { const a = $('app'); for (const k of ['b', 's']) { const b = $(k === 'b' ? 'maxB' : 'maxS'); if (!b) continue; const on = a.classList.contains('max' + k); b.innerHTML = MAXI[on ? 1 : 0]; b.title = MAXT[k][on ? 1 : 0]; b.setAttribute('aria-label', MAXT[k][on ? 1 : 0]); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
-function setMax(k) { const a = $('app'), on = !a.classList.contains('max' + k); a.classList.remove('maxb', 'maxs'); if (on) a.classList.add('max' + k); maxSync(); widths(); barApply(); if (k === 'b' || !on) over(); }
-$('give').after(maxBt.b); $('sideX').before(maxBt.s); maxBt.b.onclick = () => setMax('b'); maxBt.s.onclick = () => setMax('s'); maxSync();
+function maxSync() { const a = $('app'); for (const k of ['b', 's']) { const b = $(k === 'b' ? 'maxB' : 'maxS'); if (!b) continue; const on = a.classList.contains('max' + k); b.innerHTML = MAXI[on ? 1 : 0]; b.title = MAXT[k][on ? 1 : 0]; b.setAttribute('aria-label', MAXT[k][on ? 1 : 0]); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } shelfB.hidden = !a.classList.contains('noside') && !a.classList.contains('maxb'); }
+/* Окно растёт, остальные уезжают; обратно так же. Без поддержки браузера или с отключённой анимацией просто меняется раскладка */
+function morph(fn) { const h = document.documentElement; if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn(); h.classList.add('morph'); const t = document.startViewTransition(fn), off = () => h.classList.remove('morph'); t.ready.catch(() => {}); t.finished.then(off, off); }
+/* Что развёрнуто: 'b', 's' или ничего. Анимация меняет раскладку на кадр позже нажатия, поэтому до этого кадра верим намерению: быстрый Esc не теряется */
+let maxTo = null; const maxIs = () => maxTo ?? ($('app').classList.contains('maxb') ? 'b' : $('app').classList.contains('maxs') ? 's' : '');
+function setMax(k) { const to = maxTo = maxIs() === k ? '' : k; morph(() => { const a = $('app'); maxTo = null; a.classList.remove('maxb', 'maxs'); if (to) a.classList.add('max' + to); maxSync(); widths(); barApply(); if (to !== 's') over(); }); }
+/* Кнопка разворачивает окно на весь монитор, если браузер это разрешает, иначе на всё окно Nabro. Выход той же кнопкой или Esc */
+let fsOn = false;
+function fsGo(on) { const h = document.documentElement, off = () => document.fullscreenElement && document.exitFullscreen().catch(() => {}); if (on) { if (!document.fullscreenEnabled || document.fullscreenElement) return; fsOn = true; h.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!fsOn) off(); }, () => { fsOn = false; }); } else if (fsOn) { fsOn = false; off(); } }
+function maxGo(k) { fsGo(maxIs() !== k); setMax(k); }
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement || !fsOn) return; fsOn = false; const k = maxIs(); if (k) setMax(k); if (WN.top) wnFull(); });
+addEventListener('keydown', (e) => { if (e.key !== 'Escape' || mNode || document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || sel.size || tool !== 'move') return; const k = maxIs(); if (k) { fsGo(false); setMax(k); } }, true);
+$('give').before(maxBt.b); $('sideX').before(maxBt.s); maxBt.b.onclick = () => maxGo('b'); maxBt.s.onclick = () => maxGo('s'); maxSync();
 for (const [h, k] of [[$('board').querySelector('.head'), 'b'], [$('tray').querySelector('.head'), 's']]) h.addEventListener('dblclick', (e) => { if (e.target.closest('button,input,.qn,.seg,.grip')) return; setMax(k); });
 
 /* --- вкладки панели: Shelf, Библиотека, Правки, Claude --- */
@@ -1895,9 +1908,9 @@ function sideTab(n) { showTalk(n === 'talk'); if (n !== 'lib' && n !== 'fb') ret
 tLib.onclick = () => sideTab('lib'); tFb.onclick = () => sideTab('fb');
 const slimFit = () => { const t = $('tray'), h = t.querySelector('.head'); t.classList.toggle('slim', t.clientWidth < 700); t.classList.remove('slim2', 'slim3'); const ov = () => { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); return l.reduce((n, q) => n + q.offsetWidth, 0) + 8 * l.length + 20 > h.clientWidth; }; if (ov()) { t.classList.add('slim2'); if (ov()) t.classList.add('slim3'); } };
 new ResizeObserver(slimFit).observe($('tray')); new MutationObserver(slimFit).observe($('count'), { childList: true, characterData: true, subtree: true });
-$('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2'), slim3 = $('tray').classList.contains('slim3'); menu($('trayMore'), [{ cap: 'Открыть сайт' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null,
+$('trayMore').onclick = () => { const slim = $('tray').classList.contains('slim2'); menu($('trayMore'), [{ cap: 'Открыть сайт' }, ...SITES.map(([n, u]) => ({ icon: 'link', text: n, fn: () => openSite(u) })), null,
   { text: 'Новое окно', fn: () => setTimeout(() => winMenu($('trayMore')), 0) }, null,
-  ...(slim ? [...(slim3 ? [{ text: 'Развернуть на весь экран', fn: () => setMax('s') }, { text: 'Настройки', fn: () => openCfg() }] : []), { text: 'Записать экран', fn: () => recBtn.click() }, ...($('capBtn') ? [{ text: 'Захватить область на сайте', fn: () => $('capBtn').click() }] : []), null] : []),
+  ...(slim ? [...($('capBtn') ? [{ text: 'Захватить область на сайте', fn: () => $('capBtn').click() }] : []), null] : []),
   ...(PANEL ? [{ icon: 'out', text: 'Открыть на всю вкладку', fn: () => openSite(chrome.runtime.getURL('app.html')) }] : []),
   { icon: 'trash', text: 'Очистить лоток', fn: async () => { const old = tray.map(clean); await tdb('readwrite', (s) => s.clear()); await trayLoad(); bus.postMessage({ t: 'tray' }); if (old.length) undoTray(old); } }]); };
 function askAs(show, text) { if (!aiOn()) return run(text); bubble('me', esc(show)); CH.q.push(text); pump(); }
@@ -2051,7 +2064,7 @@ async function libSave() {
   const l = selItems().filter((i) => i.t !== 'frame'); if (!l.length) return; const n = await askName('Название модуля', l.find((i) => i.name)?.name || 'Модуль ' + (LIB.mods.length + 1)); if (!n) return; const b = bbox(l);
   LIB.mods.push({ id: 'm' + Date.now().toString(36), name: n, items: l.map((i) => { const c = { ...i, x: R(i.x - b.x), y: R(i.y - b.y) }; delete c.id; delete c.gid; return c; }) }); await libDb(); LIB.tab = 'my'; if (!libP.hidden) libDraw(); tell('Сохранил в библиотеку, вкладка «Мои». Модуль доступен во всех проектах.');
 }
-const libTabs = el('div', { id: 'libT', className: 'chips' }), libGrid = el('div', { id: 'libG' }); libTabs.setAttribute('role', 'group'); libTabs.setAttribute('aria-label', 'Раздел библиотеки'); libP.append(libTabs, libGrid);
+const libTabs = el('div', { id: 'libT' }), libGrid = el('div', { id: 'libG' }); libTabs.setAttribute('role', 'group'); libTabs.setAttribute('aria-label', 'Раздел библиотеки'); libP.append(libTabs, libGrid);
 function libDraw() {
   if (libP.hidden) return; libTabs.textContent = ''; for (const [k, t] of LIBT) { const b = el('button', { textContent: t, onclick: () => { LIB.tab = k; libDraw(); } }); b.dataset.k = k; b.setAttribute('aria-pressed', LIB.tab === k); libTabs.append(b); }
   for (const a of libGrid.getAnimations({ subtree: true })) a.cancel(); libGrid.textContent = ''; const f = by(cur), M = f.m ? 16 : gridOf(f).m || 80, hint = (t) => libGrid.append(el('p', { className: 'fbE', textContent: t }));
@@ -2204,13 +2217,13 @@ $('cTest').onclick = async () => {
 };
 /* ===================== 0.17: окна. Артборд и лоток стоят в сетке, рядом с ними сколько угодно окон референсов ===================== */
 // Окно стоит справа от артборда (dock r), рядом с лотком (dock s) или свободно поверх всего (dock f). w и h пустые, пока человек сам не потянул за край.
-const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, bx: 0, tx: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 820;
+const WN = { list: [], rw: 320, rh: 190, tw: 0, th: 0, bx: 0, tx: 0, ty: 0, open: false, z: 1, top: 0 }, wnEl = new Map(), wnNarrow = () => innerWidth <= 600;
 const midW = el('div', { id: 'mid' }), refsW = el('div', { id: 'refs' }), splitR = el('div', { id: 'splitR', className: 'splitR' }), floatsW = el('div', { id: 'floats' }), boardEdge = el('div', { className: 'rz e', id: 'boardEdge', title: 'Потяни, чтобы сузить окно. Справа появится место для других окон' });
 const boardLeft = el('div', { className: 'rz w', id: 'boardLeft', title: 'Потяни, чтобы сузить окно' }), trayLeft = el('div', { className: 'rz w', id: 'trayLeft', title: 'Потяни, чтобы сузить окно' }); $('tray').append(trayLeft);
 splitR.title = 'Потяни, чтобы изменить размер окон'; splitR.setAttribute('role', 'separator'); refsW.setAttribute('aria-label', 'Окна референсов');
 $('board').before(midW); midW.append($('board'), splitR, refsW); $('app').append(floatsW); $('board').append(boardEdge, boardLeft);
 const IBLK = /(^|\.)(dribbble\.com|pinterest\.[a-z.]+|behance\.net|instagram\.com|google\.[a-z.]+|x\.com|twitter\.com|facebook\.com|linkedin\.com)$/;
-const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, bx, tx, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, bx, tx, open }, 'wins')).catch(() => {}); }, 60); };
+const wnSave = () => { clearTimeout(wnSave.t); wnSave.t = setTimeout(() => { const { list, rw, rh, tw, th, bx, tx, ty, open } = WN; store('readwrite', (s) => s.put({ list, rw, rh, tw, th, bx, tx, ty, open }, 'wins')).catch(() => {}); }, 60); };
 const winIcon = ic('win');
 const ibBtn = (html, title, fn) => { const b = el('button', { className: 'ib', innerHTML: html, title, onclick: fn }); b.setAttribute('aria-label', title); return b; };
 
@@ -2250,8 +2263,8 @@ function wnDraw() {
   const order = (box, l, tail) => { const want = [...l.map((w) => wnEl.get(w.id) || wnMake(w)), ...tail]; const have = [...box.children].filter((c) => c !== $('tray')); if (want.length !== have.length || want.some((n, k) => n !== have[k])) { for (const c of have) if (!want.includes(c)) c.remove(); want.forEach((n, k) => { const at = [...box.children].filter((c) => c !== $('tray'))[k]; if (at !== n) box.insertBefore(n, at || null); }); } };
   const multi = S1.length > 0 || (!nar && !!(v ? WN.tw : WN.th)); order(refsW, R1, on ? [tileR] : []); order(side, S1, multi ? [tileS] : []); order(floatsW, F1, []);
   app.classList.toggle('refs', on); side.classList.toggle('multi', multi); boardEdge.hidden = on || nar;
-  midW.style.marginLeft = v && WN.bx ? clamp(WN.bx, 0, innerWidth - 480) + 'px' : ''; side.style.marginLeft = v && WN.tx ? clamp(WN.tx, 0, innerWidth - 320) + 'px' : ''; for (const z of [boardLeft, trayLeft]) z.hidden = !v;
-  WN.rw = clamp(WN.rw, 130, Math.max(130, midW.clientWidth - 330)); refsW.style.width = on && !nar ? WN.rw + 'px' : ''; refsW.style.height = on && nar ? clamp(WN.rh, 110, Math.max(110, innerHeight - 330)) + 'px' : '';
+  midW.style.marginLeft = v && WN.bx ? clamp(WN.bx, 0, Math.max(0, innerWidth - 490 - (on ? 140 : 0))) + 'px' : ''; side.style.marginLeft = v && WN.tx ? clamp(WN.tx, 0, innerWidth - 320) + 'px' : ''; side.style.marginBottom = v && !swapped && WN.ty ? clamp(WN.ty, 0, innerHeight - 380) + 'px' : ''; for (const z of [boardLeft, trayLeft]) z.hidden = !v;
+  WN.rw = clamp(WN.rw, 130, Math.max(130, midW.clientWidth - 470)); refsW.style.width = on && !nar ? WN.rw + 'px' : ''; refsW.style.height = on && nar ? clamp(WN.rh, 110, Math.max(110, innerHeight - 330)) + 'px' : '';
   const tr = $('tray'); tr.style.flex = tr.style.width = tr.style.height = '';
   if (multi) { if (nar || v) { tr.style.height = '100%'; if (WN.tw && !nar) { tr.style.flex = 'none'; tr.style.width = WN.tw + 'px'; } else tr.style.flex = '1 1 300px'; } else { tr.style.flex = 'none'; tr.style.width = '100%'; tr.style.height = WN.th ? WN.th + 'px' : '55%'; } }
   const autoR = R1.filter((w) => !w.h).length;
@@ -2264,8 +2277,9 @@ function wnDraw() {
   wnPages();
 }
 function wnAdd(o, dock, at) { const w = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), dock: dock || 'r', ...o }; at != null && at >= 0 ? WN.list.splice(at, 0, w) : WN.list.push(w); if (dock === 's') setSide(true); $('app').classList.remove('maxb', 'maxs'); maxSync(); wnDraw(); wnSave(); widths(); return w; }
-function wnClose(w) { if (WN.top === w.id) WN.top = 0; const k = WN.list.indexOf(w); WN.list = WN.list.filter((q) => q !== w); if (w.dock === 'r' && !WN.list.some((q) => q.dock === 'r')) WN.open = false; wnDraw(); wnSave(); over(); tell('Окно закрыто.'); const b = el('button', { textContent: 'Вернуть', onclick: () => { WN.list.splice(k, 0, w); wnDraw(); wnSave(); over(); $('say').hidden = true; } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); }
-function wnFull(w) { WN.top = WN.top === w.id ? 0 : w.id; wnDraw(); }
+function wnClose(w) { if (WN.top === w.id) WN.top = 0; const k = WN.list.indexOf(w); WN.list = WN.list.filter((q) => q !== w); if (w.dock === 'r' && !WN.list.some((q) => q.dock === 'r')) WN.open = false; wnDraw(); wnSave(); over(); tell('Окно закрыто.'); const b = el('button', { textContent: 'Вернуть', onclick: () => { WN.list.splice(k, 0, w); wnDraw(); wnSave(); over(); $('say').hidden = true; } }); $('say').append(b); }
+function wnFull(w) { const on = !!w && WN.top !== w.id; fsGo(on); WN.top = on ? w.id : 0; morph(wnDraw); }
+function wnReset() { Object.assign(WN, { rw: 320, rh: 190, tw: 0, th: 0, bx: 0, tx: 0, ty: 0 }); for (const w of WN.list) if (w.dock !== 'f') w.w = w.h = 0; if (!WN.list.some((w) => w.dock === 'r')) WN.open = false; split = .68; try { localStorage.sideVH = localStorage.sideH = ''; } catch {} morph(() => { widths(); wnDraw(); over(); }); wnSave(); save(); }
 function wnDock(w, d, at) { const n = wnEl.get(w.id), b = n.getBoundingClientRect(); if (d === 'f' && w.dock !== 'f') { w.w = R(clamp(b.width, 160, 420)); w.h = R(clamp(b.height, 130, 420)); if (at) { w.x = at.x; w.y = at.y; } else { w.x = R(clamp(b.x - 60, 6, innerWidth - w.w - 6)); w.y = R(b.y + 30); } w.z = ++WN.z; } else if (d === 'f' && at) { w.x = at.x; w.y = at.y; } else if (d !== 'f' && w.dock === 'f') { w.w = w.h = 0; } w.dock = d; if (d === 's') setSide(true); wnDraw(); wnSave(); over(); }
 const picW = (T) => ({ kind: 'img', T, name: T.title || T.name || 'Референс' });
 const imgW = (i) => picW({ id: crypto.randomUUID(), name: i.name || '', url: i.url || '', title: '', tags: [], ts: Date.now(), src: i.src, w: i.w, h: i.h });
@@ -2290,14 +2304,15 @@ function wnMove(e, w) {
   wnDrag(e, (dx, dy, q) => { if (!gh && Math.hypot(dx, dy) < 6) return; if (!gh) { shut(); gh = el('div', { id: 'rwg', textContent: w.name || '' }); gh.style.width = Math.min(b.width, 420) + 'px'; gh.style.height = Math.min(b.height, 420) + 'px'; document.body.append(gh); } gh.style.left = q.clientX - Math.min(ox, 400) + 'px'; gh.style.top = q.clientY - oy + 'px'; to?.t?.classList.remove('over'); to = spot2(q); to.t?.classList.add('over'); },
     (q) => { gh?.remove(); to?.t?.classList.remove('over'); if (!gh || !to || q.type === 'pointercancel') return; if (to.d === 'f') return wnDock(w, 'f', { x: R(q.clientX - Math.min(ox, 400)), y: R(q.clientY - oy) }); const l = WN.list.filter((x) => x !== w), k = to.tw ? l.indexOf(to.tw) + (to.before ? 0 : 1) : l.length; l.splice(k, 0, w); WN.list = l; wnDock(w, to.d); });
 }
-const refDrag = (e) => { const w0 = refsW.offsetWidth, h0 = refsW.offsetHeight, nar = wnNarrow(); wnDrag(e, (dx, dy) => { if (nar) WN.rh = clamp(h0 - dy, 110, innerHeight - 330); else { const W = w0 - dx; if (W < 90 && !WN.list.some((q) => q.dock === 'r')) { WN.open = false; wnDraw(); return; } WN.open = true; WN.rw = clamp(W, 130, midW.clientWidth - 330); } wnDraw(); over(); }); };
+const refDrag = (e) => { const w0 = refsW.offsetWidth, h0 = refsW.offsetHeight, nar = wnNarrow(); wnDrag(e, (dx, dy) => { if (nar) WN.rh = clamp(h0 - dy, 110, innerHeight - 330); else { const W = w0 - dx; if (W < 90 && !WN.list.some((q) => q.dock === 'r')) { WN.open = false; wnDraw(); return; } WN.open = true; WN.rw = clamp(W, 130, Math.max(130, midW.clientWidth - 470)); } wnDraw(); over(); }); };
 splitR.onpointerdown = refDrag; boardEdge.onpointerdown = refDrag;
 $('split').addEventListener('pointerdown', () => { document.body.classList.add('rsz'); const off = () => { document.body.classList.remove('rsz'); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); wnDraw(); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
 /* Артборд и лоток сужаются и слева: слева остаётся пустое место */
 boardLeft.onpointerdown = (e) => { const x0 = WN.bx, most = midW.clientWidth + x0 - (refsW.offsetWidth || 0) - 460; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.bx = X < 16 ? 0 : R(X); wnDraw(); over(); }); };
 trayLeft.onpointerdown = (e) => { const x0 = WN.tx, w0 = WN.tw, most = $('tray').offsetWidth + x0 - 280; wnDrag(e, (dx) => { const X = clamp(x0 + dx, 0, Math.max(0, most)); WN.tx = X < 16 ? 0 : R(X); if (w0) WN.tw = w0 - (WN.tx - x0); wnDraw(); over(); }); };
+for (const [z, f] of [[boardLeft, () => { WN.bx = 0; }], [trayLeft, () => { WN.tx = 0; }]]) z.addEventListener('dblclick', () => { f(); wnDraw(); wnSave(); over(); });
 /* лоток тоже тянется за правый край, низ и угол */
-for (const d of ['e', 's', 'se']) { const z = el('div', { className: 'rz ' + d }); z.onpointerdown = (e) => { const b = $('tray').getBoundingClientRect(), box = side.getBoundingClientRect(), v = dockV(); wnDrag(e, (dx, dy) => { if (d.includes('e')) { if (v) { const W = clamp(b.width + dx, 280, box.width); WN.tw = W > box.width - 24 ? 0 : R(W); } else if (swapped) { split = clamp(1 - (b.width + dx) / (innerWidth - 30), .22, .94); widths(); } } if (d.includes('s')) { if (v) { if (swapped) { try { localStorage.sideVH = R(clamp(b.height + dy, 60, innerHeight - 320)); } catch {} widths(); } } else { const H = clamp(b.height + dy, 120, box.height); WN.th = H > box.height - 24 ? 0 : R(H); } } wnDraw(); }, () => save()); }; $('tray').append(z); }
+for (const d of ['e', 's', 'se']) { const z = el('div', { className: 'rz ' + d }); z.onpointerdown = (e) => { const b = $('tray').getBoundingClientRect(), box = side.getBoundingClientRect(), v = dockV(), T = box.height + WN.ty; wnDrag(e, (dx, dy) => { if (d.includes('e')) { if (v) { const W = clamp(b.width + dx, 280, box.width); WN.tw = W > box.width - 24 ? 0 : R(W); } else if (swapped) { split = clamp(1 - (b.width + dx) / (innerWidth - 30), .22, .94); widths(); } } if (d.includes('s')) { if (v) { if (swapped) { try { localStorage.sideVH = R(clamp(b.height + dy, 60, innerHeight - 320)); } catch {} widths(); } else { const Y = clamp(T - box.height - dy, 0, Math.max(0, T - 120)); WN.ty = Y < 12 ? 0 : R(Y); try { localStorage.sideVH = R(T - WN.ty); } catch {} widths(); } } else { const H = clamp(b.height + dy, 120, box.height); WN.th = H > box.height - 24 ? 0 : R(H); } } wnDraw(); }, () => save()); }; $('tray').append(z); }
 
 /* --- картинка из лотка, с сайта или с компьютера прямо в окно --- */
 const wnZone = (x, y) => { const n = document.elementFromPoint(x, y); return n?.closest?.('.rwadd, #refs, #floats .rw') ? (n.closest('#side') ? 's' : 'r') : n?.closest?.('#side .rw') ? 's' : ''; };
@@ -2305,8 +2320,14 @@ addEventListener('drop', async (e) => {
   const d = wnZone(e.clientX, e.clientY); if (!d) return; e.preventDefault(); e.stopImmediatePropagation(); unlit(); const uri = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim(), r = await pull(e.dataTransfer);
   if (r.T) { delete r.T.tmp; return wnAdd(picW(clean(r.T)), d); } if (r.imgs) return r.imgs.forEach((i) => wnAdd(imgW(i), d)); if (/^https?:\/\/\S+$/.test(uri)) return siteW(uri, d); tell(NOIMG());
 }, true);
-const winBtn = ibBtn(winIcon, 'Добавить окно: картинка, сайт или страница', () => winMenu(winBtn)); winBtn.id = 'winAdd'; $('maxB').before(winBtn);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && WN.top && !mNode) { WN.top = 0; wnDraw(); e.stopImmediatePropagation(); } }, true);
+const winBtn = ibBtn(winIcon, 'Добавить окно: картинка, сайт или страница', () => winMenu(winBtn)); winBtn.id = 'winAdd'; winBtn.hidden = true; $('maxB').before(winBtn);
+/* --- профиль: всё, что нужно раз в день, а не каждую минуту. Сами кнопки остаются в разметке скрытыми, их меню открываются отсюда --- */
+const meB = ibBtn(ic('user'), 'Профиль: отзыв, скиллы, настройки', () => meMenu()); meB.id = 'meB'; meB.setAttribute('aria-haspopup', 'menu'); $('give').after(meB); for (const id of ['skillBtn', 'fbBtn']) if ($(id)) $(id).hidden = true;
+function meMenu() { const go = (id) => () => setTimeout(() => $(id).click(), 0);
+  menu(meB, [...($('fbBtn') ? [{ icon: 'note', text: 'Написать отзыв', fn: go('fbBtn') }] : []), { icon: 'spark', text: 'Скиллы', key: S.skills.length ? String(S.skills.length) : '', fn: go('skillBtn') }, { icon: 'cfg', text: 'Настройки', fn: go('cfgBtn') }, null,
+    { icon: 'hist', text: 'История версий', key: SV.lock || SV.fail ? 'Не сохранено' : 'Сохранено', fn: () => setTimeout(svMenu, 0) }, { icon: 'win', text: 'Добавить окно', fn: go('winAdd') }, { icon: 'panes', text: 'Расположение окон', fn: () => setTimeout(() => layMenu(meB), 0) }, { icon: 'rec', text: REC.on ? 'Остановить запись' : 'Записать экран', fn: go('recBtn') }, null,
+    { icon: 'keys', text: 'Клавиши и тур', key: '?', fn: go('keysBtn') }]); }
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && WN.top && !mNode) { wnFull(); e.stopImmediatePropagation(); } }, true);
 let wnRs = 0; addEventListener('resize', () => { cancelAnimationFrame(wnRs); wnRs = requestAnimationFrame(wnDraw); });
 store('readonly', (s) => s.get('wins')).then((d) => { if (d?.list) { Object.assign(WN, d); WN.z = Math.max(1, ...WN.list.map((w) => w.z || 1)); } wnDraw(); if (d?.list?.length || d?.open || d?.tw || d?.th) { widths(); fit(); } }, () => wnDraw());
 /* ===================== 0.17: вкладка с готовой страницей. Масштаб, клик по элементу, версии, отправка на артборд ===================== */
@@ -2526,7 +2547,7 @@ if (LK.ext) { addEventListener('focus', () => { LK.focus = Date.now(); lkScan();
 /* ===================== 0.21: готовая страница по ссылке. Вставил адрес, вся страница легла на артборд слоями, картинки меняются на месте ===================== */
 const WEB = { busy: false, win: 0, stop: false }, webExt = () => !!(globalThis.chrome?.runtime?.id && chrome.windows && chrome.scripting);
 const webUrl = (t) => (/^https?:\/\/[^\s<>"']+$/i.test(t) && !/^https?:\/\/[^/]*figma\.com\/(design|file|proto|board)/i.test(t) ? t : '');
-const webNote = (t, act, fn) => { tell(t); const b = el('button', { textContent: act, onclick: () => { $('say').hidden = true; fn(); } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 9000); };
+const webNote = (t, act, fn) => { tell(t); const b = el('button', { textContent: act, onclick: () => { $('say').hidden = true; fn(); } }); $('say').append(b); clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 9000); };
 const webText = (t) => { const r = stage.getBoundingClientRect(), i = { t: 'text', fs: by(cur).m ? 16 : 24, text: t.slice(0, 2000) }; add({ ...i, x: R((r.width / 3 - view.x) / view.z), y: R((r.height / 3 - view.y) / view.z), ...measure(i) }); };
 async function webPaste(u) {
   if (/\.(png|jpe?g|webp|gif|avif|svg)(\?[^/]*)?$/i.test(u)) try { return put({ ...(await take(u, host(u))), url: u }); } catch {}
@@ -2620,16 +2641,14 @@ if (GLS) document.documentElement.classList.add('glass');
 for (const h of document.querySelectorAll('#board > .head, #tray > .head')) for (let n = h.firstElementChild; n; n = n.nextElementSibling) {
   if (!n.matches('.ib, .grip, #svB')) continue; const g = el('div', { className: 'hg' }); n.before(g); while (g.nextElementSibling?.matches('.ib, .grip, #svB')) g.append(g.nextElementSibling); n = g;
 }
-/* на телефоне Feedback остаётся иконкой (в расширении этой кнопки нет) */
-if ($('fbBtn')) { const b = $('fbBtn'), t = b.textContent; b.title ||= t; b.innerHTML = ic('note') + `<span>${t}</span>`; }
-/* шапка артборда ужимается по шагам, пока всё не поместится: сначала уходит Saved, потом подпись Feedback, имя проекта и Skills */
-const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3', 'c4'); if (innerWidth <= 820) return; for (const c of ['c1', 'c2', 'c3', 'c4']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
+/* шапка артборда ужимается по шагам, пока всё не поместится: сначала имя проекта, потом about.md, потом вкладка, на которой ты уже стоишь */
+const headFit = () => { const b = $('board'), h = b.querySelector('.head'); b.classList.remove('c1', 'c2', 'c3'); if (innerWidth <= 600) return; for (const c of ['c1', 'c2', 'c3']) { const l = [...h.children].filter((n) => n.offsetWidth && !n.matches('.sp, canvas')); if (l.reduce((n, q) => n + q.offsetWidth + 8, 12) <= h.clientWidth) return; b.classList.add(c); } };
 new ResizeObserver(headFit).observe($('board')); new MutationObserver(headFit).observe($('board').querySelector('.head'), { childList: true, characterData: true, subtree: true }); headFit();
-const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['.hot, .dark, dialog .plain', 'tinted'], ['#shelfBtn, #fbBtn, #pgNone .plain, #pgBar .tb', 'button']];
-const GLA = '#projBtn, #frameBtn, #skillBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #bar, #libT';
+const GLK = [['#zoomer, #ctx, #penopt, #pgZoom, #pgVs, #say, #pgSay, #recPill, .hg, #bar', 'panel'], ['#cm, #pgAsk, #pgPick, dialog, #tourBar', 'card'], ['#give', 'tinted'], ['#shelfBtn, #pgBar .tb', 'button']];
+const GLA = '#projBtn, #frameBtn, #catBtn, #trayMore', GLC = 'select, input[type=checkbox], input[type=range]', GLSEG = '.seg, #libT';
 function glAdd(root) {
   const all = (q, fn) => { if (root.matches?.(q)) fn(root); root.querySelectorAll?.(q).forEach(fn); };
-  all(GLA, (n) => NBG.anchor(n, false)); all('#askB', (n) => NBG.anchor(n, false, true)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
+  all(GLA, (n) => NBG.anchor(n, false)); all(GLSEG, (n) => NBG.lens(n, true)); for (const [q, k] of GLK) all(q, (n) => NBG.layer(n, k)); all(GLC, (n) => NBG.control(n));
 }
 if (GLS) {
   document.querySelectorAll('dialog').forEach((d) => { d.dataset.glassSkip = ''; }); $('svg').dataset.glassSkip = ''; $('ui').dataset.glassSkip = ''; $('pins').dataset.glassSkip = '';
@@ -2658,7 +2677,7 @@ function mirDraw() {
   }
   $('board').dispatchEvent(new Event('scroll')); MIR.at = performance.now();
 }
-// Пока артборд едет, стекло обновляется не на каждом кадре, а раз в 40 мс, и ещё раз в конце
-function mir() { if (!GLS || MIR.on) return; MIR.on = true; setTimeout(() => requestAnimationFrame(mirDraw), Math.max(0, 40 - performance.now() + (MIR.at || 0))); }
+// Пока артборд едет, стекло обновляется не на каждом кадре, а раз в 40 мс, и ещё раз в конце. Не раньше следующего кадра: сначала человек видит нажатую кнопку
+function mir() { if (!GLS || MIR.on) return; MIR.on = true; setTimeout(() => requestAnimationFrame(mirDraw), Math.max(16, 40 - performance.now() + (MIR.at || 0))); }
 if (GLS) { stage.prepend(MIR.cv); const over0 = over; over = () => { over0(); mir(); }; new ResizeObserver(mir).observe(stage); mir(); }
 }

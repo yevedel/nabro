@@ -50,8 +50,8 @@ function drop(host: Element) {
 /** What a dialog, a card or a menu that opens out of nothing is made of. */
 const card = () => surfaceCard({ color: '#171717', tint: 0.6 } as Parameters<typeof surfaceCard>[0])
 
-/** A dialog of Nabro holds small text and fields over anything the artboard shows: more cover, more frost. */
-const DENSE = { tint: 0.8, blur: 20 }
+/** A pane of Nabro holds small text and fields over the toolbar and anything the artboard shows: only its rim is glass, or icons behind it show through the text. */
+const DENSE = { tint: 0.97, blur: 20 }
 
 /** Glass shades its rim in proportion to its height, which on a tall pane is a wide grey band. Shaded for a control's height, a pane has the thin rim of the menus. */
 const THIN = 40
@@ -59,7 +59,7 @@ const THIN = 40
 type Kind = 'button' | 'panel' | 'tinted' | 'card'
 const looks: Record<Kind, GlassLayerProps> = {
   button: { surface: 'hybrid' },
-  panel: { surface: 'hybrid', swell: false },
+  panel: { surface: 'hybrid', swell: false, optics: { pointerLight: false } },
   tinted: { material: 'tinted', optics: { fresnel: 0, inner: 0, bevel: 0.5, rim: 0.35, reflection: 0.5 } },
   card: { swell: false, restHeight: THIN },
 }
@@ -67,8 +67,8 @@ function layer(host: HTMLElement, kind: Kind, more: GlassLayerProps = {}) {
   if (mounts.has(host)) return
   host.setAttribute('data-glass-host', '')
   const pane = kind === 'card' ? card() : {}
-  if ('optics' in pane) pane.optics = { ...pane.optics, fresnel: 0, inner: 0, reflection: 0.3 }
-  put(host, <GlassLayer {...looks[kind]} {...pane} {...(host.tagName === 'DIALOG' ? DENSE : {})} {...more} />)
+  if ('optics' in pane) pane.optics = { ...pane.optics, fresnel: 0, inner: 0, reflection: 0 }
+  put(host, <GlassLayer {...looks[kind]} {...pane} {...(kind === 'card' ? DENSE : {})} {...more} />)
 }
 
 function Anchor({ got, up }: { got: (p: GlassPopup) => void; up: boolean }) {
