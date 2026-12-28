@@ -1,6 +1,7 @@
 # английская сборка: переводит интерфейс в копии расширения и в одиночном HTML. В переводах нельзя использовать кавычки, апостроф, < > { } $
 import re, json, shutil, os, sys
 D = {
+'Свернуть (Esc)':'Close (Esc)','Артборд на весь экран':'Artboard full screen','Вернуть все окна (Esc)':'Bring all windows back (Esc)','Панель на весь экран':'Panel full screen','Где стоит лоток':'Where the shelf stands','Снизу':'Bottom','Сверху':'Top','Справа':'Right','Сбросить размеры окон':'Reset window sizes','Профиль: отзыв, скиллы, настройки':'Profile: feedback, skills, settings','Написать отзыв':'Send feedback','История версий':'Version history','Остановить запись':'Stop recording','Клавиши и тур':'Shortcuts and tour',
 'Написать Claude (C)':'Message Claude (C)','Написать Claude':'Message Claude','Подробнее: ':'More about: ','Потяни, чтобы сузить окно. Справа появится место для других окон':'Drag to make this window narrower. Space for other windows opens on the right','Потяни, чтобы сузить окно':'Drag to make this window narrower',
 'Блок':'Block','Прямоугольник':'Rectangle','Круг':'Ellipse','Линия':'Line','Стрелка':'Arrow','Треугольник':'Triangle','Звезда':'Star','Карандаш':'Pencil','Текст':'Text','Картинка':'Image','Блок из Figma':'Figma block',
 'Композиция':'Layout','Шрифт':'Type','Цвет':'Color','Настроение':'Mood','композицию':'layout','шрифт':'type','цвет':'color','настроение':'mood',

@@ -24,11 +24,11 @@ with sync_playwright() as p:
     ok('two small cards stand side by side', abs(x['y'] - y['y']) < 3 and y['x'] >= x['x'] + x['width'], (x, y))
     s = B('#splitR'); drag(s['x'] + 5, s['y'] + 200, -160, 0); ok('the column of windows gets wider', B('#refs')['width'] > 440)
     # sites
-    a.click('#winAdd'); a.fill('.menu input', 'ok.test'); a.keyboard.press('Enter'); w(600); ok('a site that allows it opens live', a.frame_locator('.rw iframe').locator('body').inner_text() == 'live site')
-    a.click('#winAdd'); a.fill('.menu input', 'https://dribbble.com/shots'); a.keyboard.press('Enter'); w(200); ok('a site that forbids it says so and offers a tab', 'does not allow' in W(3).inner_text() and a.locator('.rw >> text=Open in a tab').last.is_visible()); shot('w2')
+    a.click('#meB'); a.click('.menu >> text=Add a window'); a.wait_for_timeout(60); a.fill('.menu input', 'ok.test'); a.keyboard.press('Enter'); w(600); ok('a site that allows it opens live', a.frame_locator('.rw iframe').locator('body').inner_text() == 'live site')
+    a.click('#meB'); a.click('.menu >> text=Add a window'); a.wait_for_timeout(60); a.fill('.menu input', 'https://dribbble.com/shots'); a.keyboard.press('Enter'); w(200); ok('a site that forbids it says so and offers a tab', 'does not allow' in W(3).inner_text() and a.locator('.rw >> text=Open in a tab').last.is_visible()); shot('w2')
     # full width and back
     q = W(0).bounding_box(); W(0).locator('.rwm').click(); w(150); f = W(0).bounding_box(); shot('w3'); ok('one button gives a window the whole screen', f['width'] == 1380 and f['height'] == 840, f); W(0).locator('.rwm').click(); w(150); ok('and the same button puts it back', W(0).bounding_box() == q)
-    W(0).locator('.rwm').click(); a.keyboard.press('Escape'); w(150); ok('Esc puts it back too', W(0).bounding_box() == q)
+    W(0).locator('.rwm').click(); a.keyboard.press('Escape'); w(500); ok('Esc puts it back too', W(0).bounding_box() == q)
     # anywhere on the screen
     h = W(0).bounding_box(); drag(h['x'] + 30, h['y'] + 14, 300 - h['x'], 260 - h['y']); fl = a.locator('#floats .rw'); g = fl.bounding_box(); ok('a window dragged over the artboard floats there', fl.count() == 1 and 250 < g['x'] < 350, g)
     drag(g['x'] + 2, g['y'] + 60, -90, 0); g2 = fl.bounding_box(); ok('a floating window grows from the left edge too', abs(g2['width'] - g['width'] - 90) < 4 and abs(g2['x'] + 90 - g['x']) < 4, (g, g2)); shot('w4')
@@ -37,8 +37,14 @@ with sync_playwright() as p:
     t0 = B('#tray'); drag(t0['x'] + t0['width'] - 3, t0['y'] + 100, -400, 0); ok('the shelf narrows as well', B('#tray')['width'] < t0['width'] - 350, (t0, B('#tray'))); shot('w5')
     b = a.locator('#side .rw img').bounding_box(); k = a.evaluate("() => document.querySelectorAll('#world > *').length"); drag(b['x'] + 30, b['y'] + 30, 300 - b['x'], 300 - b['y']); w(300); ok('the image goes from the window onto the artboard', a.evaluate("() => document.querySelectorAll('#world > *').length") > k)
     a.locator('#side .rw [aria-label="Close window"]').click(); w(150); ok('close', a.locator('#side .rw').count() == 0); shot('w7'); a.click('#say button'); w(150); ok('and undo', a.locator('#side .rw').count() == 1)
-    a.click('#winAdd'); a.click('.menu >> text=Built page'); w(200); ok('the built page can stand next to the board', a.locator('.rwb.pg').is_visible() and a.locator('#stage').is_visible())
-    a.click('#maxB'); w(100); ok('the artboard takes the full width with one button', B('#board')['width'] == 1380); a.click('#maxB'); w(100)
+    a.click('#meB'); a.click('.menu >> text=Add a window'); a.wait_for_timeout(60); a.click('.menu >> text=Built page'); w(200); ok('the built page can stand next to the board', a.locator('.rwb.pg').is_visible() and a.locator('#stage').is_visible())
+    a.click('#maxB'); w(500); ok('the artboard takes the full width with one button', B('#board')['width'] == 1380); a.click('#maxB'); w(500)
     a.set_viewport_size({'width': 390, 'height': 800}); w(400); shot('w6'); ok('on a narrow panel windows line up in a row under the artboard', B('#refs')['y'] > B('#board')['y'] + B('#board')['height'] - 1 and B('#board')['height'] > 200 and a.evaluate("document.documentElement.scrollWidth") <= 390, (B('#refs'), B('#board')))
+    # 0.22.6: Nabro next to another site is about 760 px wide, and there everything works as on a wide screen
+    a.close(); cx = br.new_context(viewport={'width': 764, 'height': 920}); a = cx.new_page(); a.set_default_timeout(4000); a.on('pageerror', lambda e: errs.append(str(e))); a.goto(PAGE); w = a.wait_for_timeout; w(800);
+    b0, t0 = B('#board'), B('#tray'); mid = lambda s: (B(s)['x'] + B(s)['width'] / 2, B(s)['y'] + B(s)['height'] / 2); drag(*mid('#boardLeft'), 90, 0); drag(*mid('#trayLeft'), 120, 0); drag(*mid('#tray > .rz.s'), 0, -70); b1, t1 = B('#board'), B('#tray'); shot('w7')
+    ok('a 764 px frame has the handles: left, right and bottom', a.locator('#maxB').is_visible() and abs(b1['x'] - b0['x'] - 90) < 3 and abs(t1['x'] - t0['x'] - 120) < 3 and abs(t0['y'] + t0['height'] - t1['y'] - t1['height'] - 70) < 6, (b0, b1, t0, t1))
+    a.click('#maxB'); w(600); full = B('#board'); ok('full screen hides the other windows and says how to get them back', full['x'] == 10 and full['width'] == 744 and not a.locator('#tray').is_visible() and a.locator('#shelfBtn').is_visible(), full); a.click('#shelfBtn'); w(500); ok('the shelf button brings them back at their size', B('#board') == b1 and B('#tray') == t1, (B('#board'), B('#tray')))
+    a.click('#meB'); a.click('.menu >> text=Window layout'); w(60); a.click('.menu >> text=Reset window sizes'); w(500); ok('one line puts all sizes back', B('#board') == b0 and B('#tray')['width'] == t0['width'], (B('#board'), B('#tray')))
     ok('no page errors', not errs, errs); br.close()
 print(sum(res), 'of', len(res)); sys.exit(0 if all(res) else 1)

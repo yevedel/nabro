@@ -2,7 +2,7 @@
 
 A design tool that lives next to the browser: save references from any site, try them on an artboard, sketch the page, and hand the result to Claude as a brief or a built page. Ships as a Chrome extension and as a single HTML file with the same editor.
 
-Version 0.24.1. Prototype stage: the feature set is being settled before the final UI design.
+Version 0.24.2. Prototype stage: the feature set is being settled before the final UI design.
 
 ## Try it
 

@@ -1,7 +1,7 @@
 /* ===================== 0.21: готовая страница по ссылке. Вставил адрес, вся страница легла на артборд слоями, картинки меняются на месте ===================== */
 const WEB = { busy: false, win: 0, stop: false }, webExt = () => !!(globalThis.chrome?.runtime?.id && chrome.windows && chrome.scripting);
 const webUrl = (t) => (/^https?:\/\/[^\s<>"']+$/i.test(t) && !/^https?:\/\/[^/]*figma\.com\/(design|file|proto|board)/i.test(t) ? t : '');
-const webNote = (t, act, fn) => { tell(t); const b = el('button', { textContent: act, onclick: () => { $('say').hidden = true; fn(); } }); b.style.cssText = 'text-decoration:underline;padding:2px 6px;margin-left:6px'; $('say').append(b); clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 9000); };
+const webNote = (t, act, fn) => { tell(t); const b = el('button', { textContent: act, onclick: () => { $('say').hidden = true; fn(); } }); $('say').append(b); clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 9000); };
 const webText = (t) => { const r = stage.getBoundingClientRect(), i = { t: 'text', fs: by(cur).m ? 16 : 24, text: t.slice(0, 2000) }; add({ ...i, x: R((r.width / 3 - view.x) / view.z), y: R((r.height / 3 - view.y) / view.z), ...measure(i) }); };
 async function webPaste(u) {
   if (/\.(png|jpe?g|webp|gif|avif|svg)(\?[^/]*)?$/i.test(u)) try { return put({ ...(await take(u, host(u))), url: u }); } catch {}

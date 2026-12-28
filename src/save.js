@@ -81,7 +81,7 @@ const svTab = (id) => { try { if (id && id !== 'demo') sessionStorage.pj = id; r
 /* Прочитать проект вместе с журналом */
 async function svLoad(id) { let d, m; await svTry(() => store('readonly', (s) => { const a = s.get('p:' + id), b = s.get('m:' + id); a.onsuccess = () => { d = a.result; }; b.onsuccess = () => { m = b.result; }; return b; })); if (!d?.S?.items?.length) return {}; m = m || { rev: d.rev || '', none: true }; return { d, m, late: await svTry(() => svPlay(d, m, id)) }; }
 function svHave(id, { d, m, late } = {}) { SV.base = m?.rev || ''; SV.stale = ''; SV.was = d ? { ...d, pj: id, rev: SV.base } : null; SV.ts = d?.ts || 0; SV.seen = null; SV.js = new Set(late?.used); SV.late = !!late; if (late) setTimeout(() => { if (SV.on && !SV.dirty && PJ.cur === id && SV.base === m.rev && !SV.stale) save(); }, 3000); }
-/* До 0.22.6 открытый проект лежал отдельно, под ключом v1. Переносим на место, старая копия уходит в историю */
+/* До 0.24.1 открытый проект лежал отдельно, под ключом v1. Переносим на место, старая копия уходит в историю */
 async function svMove() {
   await svTry(() => store('readwrite', (s) => { const a = s.get('v1'), b = s.get('v1m'); b.onsuccess = () => {
     const v = a.result, id = b.result?.pj || v?.pj || PJ.cur; if (!v) return; const p = s.get('p:' + id), m = s.get('m:' + id); m.onsuccess = () => {
@@ -149,7 +149,7 @@ const svWhy = { a: 'по ходу работы', i: 'перед импортом
 async function svMenu() {
   if (SV.dirty) await svPut(); let l = [], x = []; try { l = await svList(PJ.cur); x = await store('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('x:', 'x:\uffff'))); x = await Promise.all(x.map(async (k) => [k.slice(2), (await store('readonly', (s) => s.get(k))).proj.name])); } catch {}
   const tm = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  menu(svB.offsetParent ? svB : projBtn, [{ cap: 'Вернуться к версии' }, ...(l.length ? l.map((v) => ({ text: tm(v.ts) + ', ' + svWhy[v.why], fn: () => svBack(v.k) })) : [{ cap: 'Пока пусто. Версии появятся по ходу работы, Cmd+S добавит свою.' }]), null, { text: 'Скачать копию проекта', fn: svFile }, { text: 'Открыть копию из файла', fn: () => svIn.click() }, ...(x.length ? [null, { cap: 'Удалённые проекты' }, ...x.map(([id, n]) => ({ text: n, fn: () => svUntrash(id) }))] : [])]);
+  menu(svB, [{ cap: 'Вернуться к версии' }, ...(l.length ? l.map((v) => ({ text: tm(v.ts) + ', ' + svWhy[v.why], fn: () => svBack(v.k) })) : [{ cap: 'Пока пусто. Версии появятся по ходу работы, Cmd+S добавит свою.' }]), null, { text: 'Скачать копию проекта', fn: svFile }, { text: 'Открыть копию из файла', fn: () => svIn.click() }, ...(x.length ? [null, { cap: 'Удалённые проекты' }, ...x.map(([id, n]) => ({ text: n, fn: () => svUntrash(id) }))] : [])]);
 }
 addEventListener('keydown', (e) => { if (e.code !== 'KeyS' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return; e.preventDefault(); if (editing) endEdit(); svPut({ mark: 's' }).then((ok) => ok && tell('Сохранил.')); }, true);
 /* Распаковали новую версию и открыли app.html двойным кликом: это обычная страница с отдельной памятью, а расширение осталось старым */
