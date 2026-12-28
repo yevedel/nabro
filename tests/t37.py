@@ -14,7 +14,7 @@ def rect(a, x=500, y=330): a.keyboard.press('Escape'); a.keyboard.press('r'); a.
 def say(a, t): a.wait_for_function("(t) => document.getElementById('say').textContent.includes(t)", arg=t)
 def saved(a): a.wait_for_function("() => document.getElementById('svB').textContent === 'Saved'"); a.wait_for_timeout(400)
 def item(a, t): a.click('#shBtn'); a.click(f'.menu >> text={t}')
-def code(a): a.click('#cfgBtn'); a.fill('#cCode', 'studio-2027'); a.click('#cfg button[value=ok]')
+def code(a): a.click('#meB'); a.click('.menu >> text=Settings'); a.fill('#cCode', 'studio-2027'); a.click('#cfg button[value=ok]')
 try:
   with sync_playwright() as p:
     br = p.chromium.launch(executable_path=BIN, args=['--no-proxy-server']); cx = br.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=2 if SHOTS else 1, permissions=['clipboard-read', 'clipboard-write']); cx.set_default_timeout(8000); route(cx)
@@ -37,6 +37,7 @@ try:
     item(a, 'Update to the current version'); say(a, 'Updated'); g.reload(); f.locator('text=Second round').wait_for(); ok('later edits show only after Update, on the same link', old == 0 and len(keys()) == 2, keys())
     g.set_viewport_size({'width': 390, 'height': 844}); g.reload(); g.wait_for_selector('header:visible'); g.wait_for_timeout(400); ok('the viewer fits a phone', g.evaluate('() => document.documentElement.scrollWidth <= 390')); shot(g, 'viewer-phone')
     a.reload(); saved(a); item(a, 'Stop sharing'); say(a, 'Access closed'); g.reload(); g.wait_for_selector('text=This link is closed'); ok('a closed link opens for nobody', keys() == []); item(a, 'Create link'); say(a, 'Link copied'); n = len(keys()); a.click('#projBtn'); a.click('.menu >> text=New project'); a.fill('#nmI', 'Second'); a.keyboard.press('Enter'); a.wait_for_timeout(500); a.click('#projBtn'); a.click('.menu >> text=Client site'); a.wait_for_timeout(500)
+    a.set_viewport_size({'width': 390, 'height': 844}); a.wait_for_timeout(300); a.click('#meB'); a.click('.menu >> text=Share'); a.wait_for_selector('.menu >> text=Stop sharing'); ok('on a phone Share is in the profile menu', not a.is_visible('#shBtn') and a.locator('.menu >> text=Stop sharing').count() == 1); a.wait_for_timeout(400); shot(a, 'share-phone'); a.keyboard.press('Escape'); a.set_viewport_size({'width': 1440, 'height': 900}); a.wait_for_timeout(300)
     a.click('#projBtn'); a.click('.menu >> text=Delete this project'); a.click('.menu >> text=Yes, delete'); say(a, 'Project deleted'); ok('deleting a project closes its link', n == 2 and keys() == [], (n, keys())); ok('no page errors', not errs and not ge, (errs, ge)); br.close()
     x = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path=BIN, headless=True, channel=None if BIN else 'chromium', viewport={'width': 1440, 'height': 900}, args=[f'--disable-extensions-except={EXT}', f'--load-extension={EXT}', '--no-proxy-server']); x.set_default_timeout(8000); route(x)
     sw = x.service_workers[0] if x.service_workers else x.wait_for_event('serviceworker'); e = x.new_page(); e.goto(f'chrome-extension://{sw.url.split("/")[2]}/app.html'); saved(e); rect(e); saved(e); code(e); item(e, 'Create link'); e.wait_for_function("() => /Link copied|link is ready/.test(document.getElementById('say').textContent)")
