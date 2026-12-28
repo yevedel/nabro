@@ -2,7 +2,7 @@
 
 A design tool that lives next to the browser: save references from any site, try them on an artboard, sketch the page, and hand the result to Claude as a brief or a built page. Ships as a Chrome extension and as a single HTML file with the same editor.
 
-Version 0.22.6. Prototype stage: the feature set is being settled before the final UI design.
+Version 0.23. Prototype stage: the feature set is being settled before the final UI design.
 
 ## Try it
 
@@ -59,6 +59,15 @@ Redeploy after changing variables. Without `NABRO_CODE` and a key the functions 
 Limits to know: a request body over about 4.5 MB is refused by the platform (very large boards with many pictures), and anyone who has the code spends the author's credits, so set a spend limit in Claude Console and rotate the code when needed.
 
 `node tests/fn.test.mjs` checks the functions with a stubbed upstream.
+
+## Share links
+
+"Share" next to Export makes a link that shows a snapshot of the project: every artboard, the built pages and the brief. It is view only, needs no account, and changes only when the author presses Update. The project context and the skills are left out, they often hold client files. Stop sharing, or deleting the project, removes the copy from the server.
+
+- `src/share.js` is the button, `src/share/` is the viewer (`/s/<id>`), `api/share.js` keeps the snapshot in a private Vercel Blob store connected to the project (Vercel adds `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` itself). Without a store the button says that links are not connected yet.
+- Making a link needs the access code. The link id is the hash of a key kept on the author's computer, so only the author can update or close it. Anyone who has the link can open it.
+- Shared pages are drawn in frames without scripts and without access to the site.
+- A snapshot can take up to about 64 MB. `tests/share.test.mjs` checks the rights, `tests/t37.py` the whole path, both on a store in memory.
 
 ## Build
 

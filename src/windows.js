@@ -107,7 +107,7 @@ const winBtn = ibBtn(winIcon, 'Добавить окно: картинка, са
 /* --- профиль: всё, что нужно раз в день, а не каждую минуту. Сами кнопки остаются в разметке скрытыми, их меню открываются отсюда --- */
 const meB = ibBtn(ic('user'), 'Профиль: отзыв, скиллы, настройки', () => meMenu()); meB.id = 'meB'; meB.setAttribute('aria-haspopup', 'menu'); $('give').after(meB); for (const id of ['skillBtn', 'fbBtn']) if ($(id)) $(id).hidden = true;
 function meMenu() { const go = (id) => () => setTimeout(() => $(id).click(), 0);
-  menu(meB, [...($('fbBtn') ? [{ icon: 'note', text: 'Написать отзыв', fn: go('fbBtn') }] : []), { icon: 'spark', text: 'Скиллы', key: S.skills.length ? String(S.skills.length) : '', fn: go('skillBtn') }, { icon: 'cfg', text: 'Настройки', fn: go('cfgBtn') }, null,
+  menu(meB, [...(shBtn.offsetWidth ? [] : [{ icon: 'share', text: 'Поделиться', fn: () => setTimeout(shMenu, 0) }]), ...($('fbBtn') ? [{ icon: 'note', text: 'Написать отзыв', fn: go('fbBtn') }] : []), { icon: 'spark', text: 'Скиллы', key: S.skills.length ? String(S.skills.length) : '', fn: go('skillBtn') }, { icon: 'cfg', text: 'Настройки', fn: go('cfgBtn') }, null,
     { icon: 'hist', text: 'История версий', key: SV.lock || SV.fail ? 'Не сохранено' : 'Сохранено', fn: () => setTimeout(svMenu, 0) }, { icon: 'win', text: 'Добавить окно', fn: go('winAdd') }, { icon: 'panes', text: 'Расположение окон', fn: () => setTimeout(() => layMenu(meB), 0) }, { icon: 'rec', text: REC.on ? 'Остановить запись' : 'Записать экран', fn: go('recBtn') }, null,
     { icon: 'keys', text: 'Клавиши и тур', key: '?', fn: go('keysBtn') }]); }
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && WN.top && !mNode) { wnFull(); e.stopImmediatePropagation(); } }, true);

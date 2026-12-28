@@ -219,3 +219,7 @@ dialog input[type=color]{appearance:none;-webkit-appearance:none;width:40px!impo
 ::view-transition{pointer-events:none}::view-transition-group(*){animation-duration:.28s;animation-timing-function:cubic-bezier(.23,1,.32,1)}::view-transition-old(nb-board),::view-transition-new(nb-board),::view-transition-old(nb-side),::view-transition-new(nb-side){height:100%;object-fit:cover;object-position:0 0}
 ::view-transition-old(nb-side):only-child,::view-transition-old(nb-board):only-child{animation:nbOut .22s cubic-bezier(.4,0,1,1) both}::view-transition-new(nb-side):only-child,::view-transition-new(nb-board):only-child{animation:nbIn .28s cubic-bezier(.23,1,.32,1) both}
 @keyframes nbOut{to{opacity:0;transform:translateY(24px)}}@keyframes nbIn{from{opacity:0;transform:translateY(24px)}}
+/* --- 0.23: Share рядом с Export, в тесной шапке остаётся иконкой, на телефоне живёт в профиле --- */
+#shBtn i{display:grid;place-items:center}#shBtn svg.i{width:17px;height:17px}#shBtn[aria-busy]{opacity:.6}
+#board.c1 #shBtn{width:40px;padding:0!important;justify-content:center}#board.c1 #shBtn>span{display:none}
+@media(max-width:600px){#shBtn{display:none}}

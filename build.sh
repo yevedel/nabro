@@ -7,5 +7,6 @@ node --check src/extension/app.js
 python3 src/build_html.py
 python3 src/en.py
 cp src/mcp/nabro-mcp.mjs dist/nabro-mcp.mjs
+cp src/share/share.html src/share/share.js dist/
 (cd dist && rm -f nabro-extension.zip && zip -qr nabro-extension.zip nabrosok)
 echo "dist/ is ready"
